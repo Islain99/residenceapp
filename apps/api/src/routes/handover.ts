@@ -25,6 +25,7 @@ import { badRequest, HttpError } from '../lib/errors.js';
 import { FollowUpBody, followUpQuery, orderFollowUps, toFollowUp } from '../lib/follow-up-view.js';
 import { NoteBody, noteQuery, toNote, validReadSql } from '../lib/note-view.js';
 import { Nullable } from '../lib/schemas.js';
+import { withResidence } from '../lib/rls.js';
 
 const FIRST_HANDOVER_LOOKBACK_MS = 24 * 60 * 60 * 1000;   // aucune relève encore : dernières 24 h
 const MAX_NOTES = 200;
@@ -72,7 +73,7 @@ const handoverRoutes: FastifyPluginAsyncTypebox = async (app) => {
         }),
       },
     },
-  }, async (request) => {
+  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
     const residenceId = residenceOf(request);
     const userId = request.user.sub;
     const generatedAt = await dbNow(db);
@@ -113,7 +114,7 @@ const handoverRoutes: FastifyPluginAsyncTypebox = async (app) => {
       followUps: followUps.map((f) => toFollowUp(f, generatedAt)),
       appointments: appointments.map(toAppointment),
     };
-  });
+  }));
 
   app.post('/handover/ack', {
     schema: {

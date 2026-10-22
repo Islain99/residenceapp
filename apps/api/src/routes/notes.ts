@@ -19,6 +19,7 @@ import { badRequest, forbidden, HttpError, notFound } from '../lib/errors.js';
 import { FollowUpBody, followUpQuery, orderFollowUps, toFollowUp } from '../lib/follow-up-view.js';
 import { findNote, NoteBody, noteQuery, toNote, validReadSql, type Db, type NoteRow } from '../lib/note-view.js';
 import { IdParams, Nullable, optionalText, Person, Text, Uuid } from '../lib/schemas.js';
+import { withResidence } from '../lib/rls.js';
 
 const AUTHOR_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -132,7 +133,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }),
       response: { 200: Type.Object({ items: Type.Array(NoteBody), nextCursor: Nullable(Type.String()) }) },
     },
-  }, async (request) => {
+  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
     const f = request.query;
     const userId = request.user.sub;
     let query = noteQuery(db, residenceOf(request), userId);
@@ -160,7 +161,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       items: page.map(toNote),
       nextCursor: rows.length > f.limit && last ? encodeCursor(last) : null,
     };
-  });
+  }));
 
   // Une note, l'historique de ses corrections, ses suivis et qui l'a lue
   app.get('/notes/:id', {
@@ -177,7 +178,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
         })]),
       },
     },
-  }, async (request) => {
+  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
     const residenceId = residenceOf(request);
     const note = await findNote(db, residenceId, request.user.sub, request.params.id);
     const priorityActive = note.isPriority && note.status === 'active';
@@ -239,7 +240,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       })),
       unreadBy: unreadBy.map((u) => ({ id: u.id, firstName: u.first_name, lastName: u.last_name })),
     };
-  });
+  }));
 
   // Nouvelle note (auteur = utilisateur connecté)
   app.post('/notes', {
@@ -255,11 +256,11 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }),
       response: { 201: NoteBody },
     },
-  }, async (request, reply) => {
+  }, async (request, reply) => withResidence(db, residenceOf(request), async (db) => {
     const residenceId = residenceOf(request);
     const b = request.body;
     if (b.isPriority) assertCanMarkPriority(request.user.role);
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await withResidence(db, residenceId, async (trx) => {
       await assertCategory(trx, residenceId, b.categoryId);
       if (b.residentId) await assertResident(trx, residenceId, b.residentId);
       const { id } = await trx.insertInto('notes').values({
@@ -285,8 +286,9 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       return id;
     });
     if (b.isPriority) await notifyPriority(residenceId, request.user.sub);
-    return reply.code(201).send(await findNote(db, residenceId, request.user.sub, id));
-  });
+    reply.code(201);   // envoyé après le COMMIT de withResidence
+    return findNote(db, residenceId, request.user.sub, id);
+  }));
 
   // Correction : seuls les champs envoyés changent ; l'ancienne version est conservée
   app.patch('/notes/:id', {
@@ -303,11 +305,11 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }, { minProperties: 1 }),
       response: { 200: NoteBody },
     },
-  }, async (request) => {
+  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
     const residenceId = residenceOf(request);
     const b = request.body;
     let becamePriority = false;
-    await db.transaction().execute(async (trx) => {
+    await withResidence(db, residenceId, async (trx) => {
       const note = await trx.selectFrom('notes').selectAll()
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate()   // deux corrections simultanées : la seconde attend
@@ -383,7 +385,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
     });
     if (becamePriority) await notifyPriority(residenceId, request.user.sub);
     return findNote(db, residenceId, request.user.sub, request.params.id);
-  });
+  }));
 
   // Annulation avec motif (la note reste visible avec le statut « annulee »)
   app.post('/notes/:id/cancel', {
@@ -392,12 +394,12 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       body: Type.Object({ reason: Type.String({ minLength: 3, maxLength: 500 }) }),
       response: { 200: NoteBody },
     },
-  }, async (request) => {
+  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
     const residenceId = residenceOf(request);
     const reason = request.body.reason.trim();
     if (reason.length < 3) throw badRequest('invalid_reason', "Le motif d'annulation est obligatoire.");
 
-    await db.transaction().execute(async (trx) => {
+    await withResidence(db, residenceId, async (trx) => {
       const note = await trx.selectFrom('notes').select(['id', 'author_id', 'created_at', 'status'])
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate()
@@ -414,7 +416,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
     });
     return findNote(db, residenceId, request.user.sub, request.params.id);
-  });
+  }));
 
   // Confirmation de lecture (idempotente ; après une correction de fond, la relecture est enregistrée)
   app.post('/notes/:id/read', {

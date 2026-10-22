@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../src/app.js';
-import { buildTestApp, caller, ensureResidenceB, loginAll, seedIds } from './helpers.js';
+import { buildTestApp, caller, ensureResidenceB, expectResidentNames, loginAll, seedIds } from './helpers.js';
 
 let app: App;
 let call: ReturnType<typeof caller>;
@@ -127,5 +127,16 @@ describe('relève et isolation', () => {
   it('un résident d’une autre résidence est refusé', async () => {
     const res = await call('prepose-b', 'POST', '/appointments', { kind: 'medical', title: 'X', startsAt: at(3), residentId: ids.residentId });
     expect(res.json().error).toBe('invalid_resident');
+  });
+});
+
+describe('nom du résident (RLS sur residents)', () => {
+  it('présent dans l’agenda et le détail dès que le rendez-vous a un résident', async () => {
+    const withResident = await create();
+    await create('prepose1', { residentId: null, title: 'Réunion d’équipe' });
+    const items = (await call('prepose1', 'GET', `/appointments?${range(-1, 48)}`)).json();
+    expect(await expectResidentNames(app, 'appointments', items)).toBeGreaterThan(0);
+    expect(items.some((a: { resident: unknown }) => a.resident === null)).toBe(true);
+    await expectResidentNames(app, 'appointments', [(await call('prepose1', 'GET', `/appointments/${withResident.id}`)).json()]);
   });
 });

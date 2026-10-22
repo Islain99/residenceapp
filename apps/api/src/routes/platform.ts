@@ -97,8 +97,8 @@ function residenceQuery(db: Db) {
       .select((c) => c.fn.countAll<string>().as('c')).as('staff_active'),
     eb.selectFrom('users as u').whereRef('u.residence_id', '=', 'r.id').where('u.is_active', '=', true)
       .where('u.role', '=', 'responsable').select((c) => c.fn.countAll<string>().as('c')).as('responsables_active'),
-    eb.selectFrom('residents as p').whereRef('p.residence_id', '=', 'r.id').where('p.status', '=', 'actif')
-      .select((c) => c.fn.countAll<string>().as('c')).as('residents_active'),
+    // residents est sous RLS : la plateforme n'en lit qu'un total (migration 0014)
+    sql<string>`residents_active_count(r.id)`.as('residents_active'),
     eb.selectFrom('notes as x').whereRef('x.residence_id', '=', 'r.id')
       .where('x.created_at', '>', sql<Date>`now() - interval '30 days'`)
       .select((c) => c.fn.countAll<string>().as('c')).as('notes_30d'),

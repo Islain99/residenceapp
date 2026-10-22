@@ -15,6 +15,7 @@ import { requireRole, residenceOf, SUPERVISOR_ROLES } from '../auth.js';
 import { audit } from '../lib/audit.js';
 import { notFound } from '../lib/errors.js';
 import { DateOnly, IdParams } from '../lib/schemas.js';
+import { withResidence } from '../lib/rls.js';
 
 const SLOTS = ['nuit', 'matin', 'apres_midi', 'soir'] as const;   // 0-6 h, 6-12 h, 12-18 h, 18-24 h
 
@@ -53,7 +54,7 @@ const statsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }),
       response: { 200: StatsBody },
     },
-  }, async (request) => {
+  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
     const residenceId = residenceOf(request);
     const unit = request.query.period;
     const step = unit === 'month' ? '1 month' : '1 year';
@@ -194,7 +195,7 @@ const statsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       followUps: { opened: followUps.opened, closed: followUps.closed, openNow: followUps.open_now },
       appointments: appointments.n,
     };
-  });
+  }));
 };
 
 export default statsRoutes;

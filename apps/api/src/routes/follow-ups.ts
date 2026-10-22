@@ -14,6 +14,7 @@ import { FollowUpBody, followUpQuery, orderFollowUps, toFollowUp } from '../lib/
 import type { Db } from '../lib/note-view.js';
 import { pushIn } from '../lib/locale.js';
 import { IdParams, Nullable, optionalText, Text, Uuid } from '../lib/schemas.js';
+import { withResidence } from '../lib/rls.js';
 
 async function assertAssignee(db: Db, residenceId: string, userId: string): Promise<void> {
   const found = await db.selectFrom('users').select('id')
@@ -38,7 +39,7 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
     app.notifier.notify([assignee], 'follow_ups', { text: pushIn((t) => t.followUpAssigned), url: '/suivis' });
   }
 
-  async function findFollowUp(residenceId: string, id: string) {
+  async function findFollowUp(db: Db, residenceId: string, id: string) {
     const row = await followUpQuery(db, residenceId).where('f.id', '=', id).executeTakeFirst();
     if (!row) throw notFound('Suivi introuvable.');
     return toFollowUp(row);
@@ -56,7 +57,7 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }),
       response: { 200: Type.Array(FollowUpBody) },
     },
-  }, async (request) => {
+  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
     const f = request.query;
     let query = followUpQuery(db, residenceOf(request));
     if (f.status === 'open') query = query.where('f.closed_at', 'is', null);
@@ -67,11 +68,14 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const rows = await orderFollowUps(query).limit(f.limit).execute();
     const now = new Date();
     return rows.map((row) => toFollowUp(row, now));
-  });
+  }));
 
   app.get('/follow-ups/:id', {
     schema: { params: IdParams, response: { 200: FollowUpBody } },
-  }, async (request) => findFollowUp(residenceOf(request), request.params.id));
+  }, async (request) => {
+    const residenceId = residenceOf(request);
+    return withResidence(db, residenceId, (db) => findFollowUp(db, residenceId, request.params.id));
+  });
 
   // Nouveau suivi rattaché à une note active
   app.post('/notes/:id/follow-ups', {
@@ -84,10 +88,10 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }),
       response: { 201: FollowUpBody },
     },
-  }, async (request, reply) => {
+  }, async (request, reply) => withResidence(db, residenceOf(request), async (db) => {
     const residenceId = residenceOf(request);
     const b = request.body;
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await withResidence(db, residenceId, async (trx) => {
       const note = await trx.selectFrom('notes').select(['id', 'status'])
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .executeTakeFirst();
@@ -112,8 +116,9 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
       return id;
     });
     notifyAssigned(b.assignedTo ?? null, request.user.sub);
-    return reply.code(201).send(await findFollowUp(residenceId, id));
-  });
+    reply.code(201);   // envoyé après le COMMIT de withResidence
+    return findFollowUp(db, residenceId, id);
+  }));
 
   // Modifier un suivi ouvert (description, assignation, échéance)
   app.patch('/follow-ups/:id', {
@@ -126,11 +131,11 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }, { minProperties: 1 }),
       response: { 200: FollowUpBody },
     },
-  }, async (request) => {
+  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
     const residenceId = residenceOf(request);
     const b = request.body;
     let newAssignee: string | null = null;
-    await db.transaction().execute(async (trx) => {
+    await withResidence(db, residenceId, async (trx) => {
       const current = await trx.selectFrom('follow_ups').select(['id', 'closed_at', 'assigned_to'])
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate().executeTakeFirst();
@@ -151,8 +156,8 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
     });
     notifyAssigned(newAssignee, request.user.sub);
-    return findFollowUp(residenceId, request.params.id);
-  });
+    return findFollowUp(db, residenceId, request.params.id);
+  }));
 
   // Fermer un suivi (note de clôture facultative)
   app.post('/follow-ups/:id/close', {
@@ -161,9 +166,9 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
       body: Type.Object({ closingNote: Type.Optional(Nullable(Type.String({ maxLength: 1000 }))) }),
       response: { 200: FollowUpBody },
     },
-  }, async (request) => {
+  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
     const residenceId = residenceOf(request);
-    await db.transaction().execute(async (trx) => {
+    await withResidence(db, residenceId, async (trx) => {
       const current = await trx.selectFrom('follow_ups').select(['id', 'closed_at', 'assigned_to'])
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate().executeTakeFirst();
@@ -178,8 +183,8 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
         ip: request.ip,
       });
     });
-    return findFollowUp(residenceId, request.params.id);
-  });
+    return findFollowUp(db, residenceId, request.params.id);
+  }));
 };
 
 export default followUpRoutes;

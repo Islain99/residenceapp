@@ -1,6 +1,7 @@
 // Préparation commune des tests d'intégration. Base : « residence_test »,
 // recréée par global-setup.ts ; même serveur et même compte (app_user) que
 // DATABASE_URL, seul le nom de la base change.
+import { expect } from 'vitest';
 import { buildApp, type App } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { createDb } from '../src/db/index.js';
@@ -8,6 +9,7 @@ import { MemoryMailer } from '../src/lib/mailer.js';
 import { currentStep, encryptSecret, totp } from '../src/lib/mfa.js';
 import { MemoryPushSender } from '../src/lib/notifier.js';
 import { hashPassword } from '../src/lib/passwords.js';
+import { withResidence } from '../src/lib/rls.js';
 import { TEST_DB } from './global-setup.js';
 
 export const PASSWORD = process.env.SEED_USER_PASSWORD ?? 'Residence2026!';
@@ -121,9 +123,47 @@ export function caller(app: App, tokens: Record<string, string>) {
 export async function seedIds(app: App) {
   const category = await app.db.selectFrom('note_categories').select('id')
     .where('residence_id', '=', RESIDENCE_A).orderBy('sort_order').executeTakeFirstOrThrow();
-  const resident = await app.db.selectFrom('residents').select('id')
-    .where('residence_id', '=', RESIDENCE_A).orderBy('last_name').executeTakeFirstOrThrow();
+  const resident = await withResidence(app.db, RESIDENCE_A, (db) => db.selectFrom('residents').select('id')
+    .where('residence_id', '=', RESIDENCE_A).orderBy('last_name').executeTakeFirstOrThrow());
   const users = await app.db.selectFrom('users').select(['id', 'email']).execute();
   const userId = (name: string) => users.find((u) => u.email === `${name}@exemple.test`)!.id;
   return { categoryId: category.id, residentId: resident.id, userId };
+}
+
+// Vues qui joignent residents (notes, suivis, rendez-vous) : avec la RLS, une
+// jointure faite sans app.residence_id ne plante pas, elle donne
+// « resident: null », comme une note générale. On compare donc chaque élément
+// à son resident_id réel en base : présent → le résident (nom compris) doit
+// être dans la réponse ; absent → null. Renvoie le nombre d'éléments qui ont
+// un résident (à vérifier > 0 : sinon le contrôle ne prouve rien).
+type WithResident = { id: string; resident: { id: string; firstName: string; lastName: string } | null };
+
+export async function expectResidentNames(
+  app: App, source: 'notes' | 'follow_ups' | 'appointments', items: WithResident[], residenceId = RESIDENCE_A,
+): Promise<number> {
+  expect(items.length).toBeGreaterThan(0);
+  const ids = items.map((i) => i.id);
+  const rows = await withResidence(app.db, residenceId, (db) => {
+    if (source === 'follow_ups') {
+      return db.selectFrom('follow_ups as f').innerJoin('notes as n', 'n.id', 'f.note_id')
+        .select(['f.id', 'n.resident_id']).where('f.id', 'in', ids).execute();
+    }
+    if (source === 'notes') return db.selectFrom('notes').select(['id', 'resident_id']).where('id', 'in', ids).execute();
+    return db.selectFrom('appointments').select(['id', 'resident_id']).where('id', 'in', ids).execute();
+  });
+  const residentOf = new Map(rows.map((r) => [r.id, r.resident_id]));
+  expect(residentOf.size).toBe(ids.length);
+  let withResident = 0;
+  for (const item of items) {
+    const residentId = residentOf.get(item.id);
+    if (residentId) {
+      withResident++;
+      expect(item.resident, `${source} ${item.id}`).toMatchObject({
+        id: residentId, firstName: expect.stringMatching(/\S/), lastName: expect.stringMatching(/\S/),
+      });
+    } else {
+      expect(item.resident, `${source} ${item.id}`).toBeNull();
+    }
+  }
+  return withResident;
 }
