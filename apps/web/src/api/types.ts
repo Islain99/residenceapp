@@ -361,7 +361,63 @@ export interface PlatformResidence {
   lockedAccounts: number;
   failedLogins24h: number;
   assistanceUntil: string | null;
+  formula: FeatureFormula;
 }
+
+// Fonctionnalités activables (API : lib/features.ts)
+export type FeatureKey = 'handover' | 'journal' | 'priority' | 'followUps' | 'messaging' | 'announcements'
+  | 'agenda' | 'schedule' | 'residents' | 'stats' | 'dictation';
+export type FeatureLevel = 'off' | 'read' | 'full';
+export type FeatureRole = 'prepose' | 'infirmiere' | 'responsable';
+export type FeatureFormula = 'complete' | 'essential' | 'nurseJournal' | 'custom';
+export type FeatureSettings = Partial<Record<FeatureKey, Partial<Record<FeatureRole, FeatureLevel>>>>;
+export type FeatureGrid = Record<FeatureRole, Record<FeatureKey, FeatureLevel>>;
+
+export interface FeatureNeed { feature: FeatureKey; min: FeatureLevel }
+
+export interface FeatureDef {
+  key: FeatureKey;
+  levels: FeatureLevel[];
+  ceiling: Record<FeatureRole, FeatureLevel>;
+  requires: FeatureNeed[];
+  requiresAny: FeatureNeed[];
+}
+
+export interface PlatformFeatures {
+  residence: { id: string; name: string };
+  formula: FeatureFormula;
+  settings: FeatureSettings;
+  effective: FeatureGrid;
+  catalogue: FeatureDef[];
+  formulas: Record<Exclude<FeatureFormula, 'custom'>, FeatureSettings>;
+  updatedAt: string | null;
+  updatedBy: Person | null;
+  exceptions: FeatureException[];
+  staff: (Person & { role: FeatureRole })[];
+}
+
+// Exception pour une personne : remplace le niveau de son rôle pour un module
+export interface FeatureException {
+  id: string;
+  user: Person & { role: FeatureRole };
+  feature: FeatureKey;
+  level: FeatureLevel;
+  roleLevel: FeatureLevel;
+  effective: FeatureLevel;
+  reason: string | null;
+  createdAt: string;
+  createdBy: Person | null;
+}
+
+// Réglages de sa résidence, vus par la responsable (GET /features/residence)
+export interface ResidenceFeatures {
+  formula: FeatureFormula;
+  effective: FeatureGrid;
+  catalogue: FeatureDef[];
+  exceptions: Omit<FeatureException, 'createdBy'>[];
+}
+
+export interface FeatureChange { role: FeatureRole; feature: FeatureKey; from: FeatureLevel; to: FeatureLevel }
 
 export interface PlatformAccount {
   id: string;

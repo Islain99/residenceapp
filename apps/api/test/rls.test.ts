@@ -1,4 +1,4 @@
-// Isolation des résidences par la base (RLS, migration 0014) : table residents.
+// Isolation des résidences par la base (RLS, migration 0015) : table residents.
 // Directement en SQL, avec le compte de l'API (app_user), sans passer par les
 // routes : c'est le filet de sécurité si une requête oubliait son filtre.
 import { Kysely, PostgresDialect, sql } from 'kysely';

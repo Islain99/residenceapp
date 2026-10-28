@@ -157,6 +157,51 @@ Web Push (service worker de l'interface), si les clés VAPID sont configurées. 
 
 L'envoi se fait après la réponse (une notification qui échoue ne fait pas échouer l'action). Abonnement expiré (404/410) : désactivé ; 5 échecs de suite : désactivé. Rappels d'échéance vérifiés toutes les 5 min (`PUSH_REMINDER_INTERVAL_SECONDS`), sans double envoi même avec plusieurs instances de l'API.
 
+## Fonctionnalités activables
+
+L'administration de la plateforme règle, pour chaque résidence, le niveau d'accès de chaque module : `off` (masqué), `read` (consultation), `full` (complet). Catalogue, plafonds des rôles, dépendances et formules : `src/lib/features.ts` (migration 0014).
+
+Niveau effectif d'une personne : son exception (`user_features`) si elle en a une, sinon le réglage de son rôle (`residence_features`), sinon la valeur par défaut (le comportement d'avant) ; ramené au plafond du rôle (un réglage ne donne jamais plus que le rôle), puis par les dépendances (Journal masqué → Relève, Dictée, Consignes et Statistiques masquées ; Résidents masqués → Statistiques masquées ; Annonces sans Messagerie ni Relève → masquées).
+
+| Module | Préposé·e | Infirmière | Responsable | Niveaux |
+| --- | --- | --- | --- | --- |
+| `handover` Relève | full | full | full | off · full |
+| `journal` Journal | full | full | full | off · read · full |
+| `priority` Consignes prioritaires | — | full | full | off · full |
+| `followUps` Suivis | full | full | full | off · read · full |
+| `messaging` Messagerie | full | full | full | off · full |
+| `announcements` Annonces | read | full | full | off · read · full |
+| `agenda` Agenda | full | full | full | off · read · full |
+| `schedule` Horaires | read | read | full | off · read · full |
+| `residents` Résidents | read | full | full | off · read · full |
+| `stats` Statistiques | — | read | read | off · read |
+| `dictation` Dictée | full | full | full | off · full |
+
+Le tableau de bord de la plateforme indique la formule de chaque résidence (`formula` dans `GET /platform/residences`).
+
+Une exception suit la personne : si son rôle change (responsable, ou plateforme qui nomme un employé responsable), ses exceptions sont retirées d'office et le retrait est tracé (`feature_exception_revoke`, motif `role_changed`).
+
+Toujours actifs : journal d'audit, export d'un dossier (Loi 25), gestion de l'équipe, Mon profil, Aide. Formules : `complete` (par défaut), `essential` (sans Agenda, Horaires, Messagerie ni Annonces), `nurseJournal` (préposés : Journal en consultation, Résidents masqués) ; sinon `custom`.
+
+| Route | Rôle |
+| --- | --- |
+| `GET /platform/residences/:id/features` | Admin plateforme : réglages, niveaux effectifs par rôle, catalogue (niveaux, plafonds, dépendances), formules, dernière modification |
+| `PUT /platform/residences/:id/features` | Admin plateforme : `{ settings, acceptCascade? }`, la grille voulue (absent : défaut). `400 invalid_level` (niveau impossible ou au-dessus du rôle), `400 unknown_feature`, `409 dependency_conflict` + `conflicts` (modules masqués par leurs dépendances ; renvoyer avec `acceptCascade: true`). Enregistre les niveaux effectifs, trace `feature_update` (avant → après) et prévient par courriel les responsables actives ; réponse : `changes`, `notified` |
+| `PUT /platform/residences/:id/features/users/:userId` | Admin plateforme : exception pour une personne `{ feature, level, reason? }` (remplace celle en cours pour ce module). Refus : `invalid_user`, `invalid_level` (au-dessus du rôle), `exception_same_as_role`, `exception_blocked` (dépendance manquante). Tracé `feature_exception`, responsables prévenues ; réponse : la grille, `exceptions`, `notified` |
+| `POST /platform/residences/:id/features/exceptions/:exceptionId/revoke` | Admin plateforme : retirer une exception (retour au niveau du rôle). Tracé `feature_exception_revoke`, responsables prévenues |
+| `GET /features` | Tous les comptes d'une résidence (et l'accès d'assistance, avec les niveaux de la responsable) : `{ features: { journal: 'full', … }, locked }`. Admin hors assistance : 403 |
+| `GET /features/residence` | Responsable : réglages de sa résidence par rôle, formule et exceptions en cours (lecture seule ; Admin › Fonctionnalités, Équipe) |
+
+Réglages lus une fois par résidence et gardés 30 s en mémoire ; un changement fait par le même serveur s'applique tout de suite.
+
+**Contrôle des routes** (`src/lib/feature-routes.ts`) : chaque route est rattachée à un module et à un niveau minimal (lecture → `read`, écriture → `full`), ou déclarée toujours active ; une route sans règle empêche l'API de démarrer. Vérifié dans `authenticate`, après la lecture du compte. Refus : `403 { error: 'feature_disabled' | 'feature_read_only', feature }`. Une exigence que le rôle ne peut pas atteindre est laissée au contrôle du rôle (même réponse qu'avant). Dans les routes :
+
+- note prioritaire (création ou correction) : `priority` en Complet ;
+- relève et détail d'une note : sections Suivis et Rendez-vous vides si le module est masqué pour la personne ;
+- liste des résidents : permise avec Résidents, Journal, Agenda ou Suivis (pour choisir un résident) ; la fiche exige Résidents ;
+- conversations : privées, groupes et fil d'équipe avec la Messagerie, canal des annonces avec les Annonces (publier : Annonces en Complet) ; une conversation d'un module masqué répond 404 ;
+- notifications push : aucune pour un module masqué pour la personne (messages → Messagerie, annonces → Annonces, consignes → Journal, suivis → Suivis).
+
 ## Journal de bord
 
 Toutes les routes exigent un jeton et ne voient que **la résidence de l'utilisateur** (une note d'une autre résidence répond 404 ; l'admin plateforme, sans résidence, reçoit 403).

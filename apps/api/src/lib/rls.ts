@@ -1,4 +1,4 @@
-// Isolation des résidences par la base (Row Level Security, migration 0014).
+// Isolation des résidences par la base (Row Level Security, migration 0015).
 //
 // Les tables protégées ne montrent que les lignes de la résidence inscrite
 // dans le réglage « app.residence_id ». Sans ce réglage : aucune ligne, et
