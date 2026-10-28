@@ -53,7 +53,11 @@ declare module '@fastify/jwt' {
 export async function authenticate(request: FastifyRequest): Promise<void> {
   await request.jwtVerify();   // 401 si absent, invalide ou expiré
   if (request.user.typ) throw new HttpError(401, 'unauthorized', 'Connexion requise.');
-  if (request.user.asst) return authenticateAssistance(request, request.user.asst);
+  if (request.user.asst) {
+    await authenticateAssistance(request, request.user.asst);
+    request.residenceId = request.user.rid;   // résidence consultée
+    return;
+  }
   const account = await request.server.db.selectFrom('users as u')
     .leftJoin('residences as r', 'r.id', 'u.residence_id')
     .select(['u.role', 'u.residence_id', 'u.is_active', 'r.is_active as residence_active'])
@@ -66,6 +70,9 @@ export async function authenticate(request: FastifyRequest): Promise<void> {
   request.user.role = account.role as Role;
   // Fonctionnalités activables : module de la route masqué ou en consultation
   await checkRouteFeatures(request);
+  // Le gestionnaire de la route s'exécutera dans la transaction de cette
+  // résidence (lib/rls.ts) ; admin plateforme : aucune
+  request.residenceId = request.user.rid;
 }
 
 // Résidence de l'utilisateur connecté : toute donnée métier est filtrée

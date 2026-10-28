@@ -15,7 +15,7 @@ const staffRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
-    const rows = await app.db.selectFrom('users')
+    const rows = await request.db.selectFrom('users')
       .select(['id', 'first_name', 'last_name', 'role'])
       .where('residence_id', '=', residenceOf(request))
       .where('is_active', '=', true)

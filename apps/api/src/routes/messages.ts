@@ -29,6 +29,7 @@ import { pushIn } from '../lib/locale.js';
 import { badRequest, forbidden, HttpError, notFound } from '../lib/errors.js';
 import type { Db } from '../lib/note-view.js';
 import { IdParams, Nullable, Person, Uuid } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 export const MESSAGE_EDIT_WINDOW_MS = 15 * 60 * 1000;
 const MAX_BODY = 4000;
@@ -242,10 +243,9 @@ const cleanBody = (value: string) => {
 // Routes
 // ---------------------------------------------------------------------
 const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
 
   // Conversation accessible à l'utilisateur, sinon 404 (même réponse qu'inexistante)
-  async function loadConversation(residenceId: string, user: Viewer, id: string) {
+  async function loadConversation(db: Db, residenceId: string, user: Viewer, id: string) {
     const access = await accessOf(app.features, user);
     const row = await conversationQuery(db, residenceId, user.sub, access.kinds).where('c.id', '=', id).executeTakeFirst();
     if (!row) throw notFound('Conversation introuvable.');
@@ -253,27 +253,29 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
     return toConversation(row, members, user, await activeStaffCount(db, residenceId), access.canAnnounce);
   }
 
-  // Notification push : qui écrit et où, jamais le texte du message
-  async function notifyMessage(residenceId: string, authorId: string,
+  // Notification push : qui écrit et où, jamais le texte du message.
+  // Après le COMMIT (destinataires lus avec la base du Notifier)
+  function notifyMessage(residenceId: string, authorId: string,
     conversation: { id: string; kind: string; title: string; members: { id: string; isActive: boolean }[] }) {
-    if (!app.notifier.enabled) return;
-    const author = await db.selectFrom('users').select(['first_name', 'last_name'])
-      .where('id', '=', authorId).executeTakeFirstOrThrow();
-    const who = `${author.first_name} ${author.last_name.charAt(0)}.`;
-    const recipients = isChannel(conversation.kind)
-      ? await app.notifier.activeStaff(residenceId, authorId)
-      : conversation.members.filter((m) => m.isActive && m.id !== authorId).map((m) => m.id);
-    const url = `/messages/${conversation.id}`;
-    if (conversation.kind === 'announcements') {
-      app.notifier.notify(recipients, 'announcements', {
-        text: pushIn((t) => t.announcement(who)), url, tag: `conversation-${conversation.id}`,
-      });
-    } else {
-      app.notifier.notify(recipients, 'messages', {
-        text: pushIn((t) => (conversation.kind === 'direct' ? t.message(who) : t.groupMessage(conversation.title, who))),
-        url, tag: `conversation-${conversation.id}`,
-      });
-    }
+    app.notifier.later(async (db) => {
+      const author = await db.selectFrom('users').select(['first_name', 'last_name'])
+        .where('id', '=', authorId).executeTakeFirstOrThrow();
+      const who = `${author.first_name} ${author.last_name.charAt(0)}.`;
+      const recipients = isChannel(conversation.kind)
+        ? await app.notifier.activeStaff(residenceId, authorId)
+        : conversation.members.filter((m) => m.isActive && m.id !== authorId).map((m) => m.id);
+      const url = `/messages/${conversation.id}`;
+      if (conversation.kind === 'announcements') {
+        app.notifier.notify(recipients, 'announcements', {
+          text: pushIn((t) => t.announcement(who)), url, tag: `conversation-${conversation.id}`,
+        });
+      } else {
+        app.notifier.notify(recipients, 'messages', {
+          text: pushIn((t) => (conversation.kind === 'direct' ? t.message(who) : t.groupMessage(conversation.title, who))),
+          url, tag: `conversation-${conversation.id}`,
+        });
+      }
+    });
   }
 
   async function assertColleagues(trx: Db, residenceId: string, ids: string[]) {
@@ -286,7 +288,7 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
     }
   }
 
-  async function loadOwnMessage(residenceId: string, user: Viewer, id: string) {
+  async function loadOwnMessage(db: Db, residenceId: string, user: Viewer, id: string) {
     const userId = user.sub;
     const row = await db.selectFrom('messages as m').innerJoin('conversations as c', 'c.id', 'm.conversation_id')
       .selectAll('m').select('c.kind')
@@ -309,6 +311,7 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: authenticate,
     schema: { response: { 200: Type.Array(ConversationBody) } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     await ensureChannels(db, residenceId);
     const access = await accessOf(app.features, request.user);
@@ -332,6 +335,7 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const userId = request.user.sub;
     await ensureChannels(db, residenceId);
@@ -365,6 +369,7 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: ConversationBody, 201: ConversationBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const me = request.user.sub;
     const b = request.body;
@@ -375,9 +380,9 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       const existing = await db.selectFrom('conversations').select('id')
         .where('residence_id', '=', residenceId).where('kind', '=', 'direct').where('direct_key', '=', key)
         .executeTakeFirst();
-      if (existing) return reply.code(200).send(await loadConversation(residenceId, request.user, existing.id));
+      if (existing) return reply.code(200).send(await loadConversation(db, residenceId, request.user, existing.id));
 
-      const id = await db.transaction().execute(async (trx) => {
+      const id = await transaction(db, async (trx) => {
         await assertColleagues(trx, residenceId, [b.userId]);
         const created = await trx.insertInto('conversations')
           .values({ residence_id: residenceId, kind: 'direct', direct_key: key, created_by: me })
@@ -396,14 +401,14 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
         });
         return created.id;
       });
-      return reply.code(201).send(await loadConversation(residenceId, request.user, id));
+      return reply.code(201).send(await loadConversation(db, residenceId, request.user, id));
     }
 
     const title = b.title.trim();
     if (!title) throw badRequest('invalid_title', 'Donnez un nom au groupe.');
     const memberIds = [...new Set(b.memberIds.filter((id) => id !== me))];
     if (memberIds.length === 0) throw badRequest('no_members', 'Ajoutez au moins un collègue.');
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       await assertColleagues(trx, residenceId, memberIds);
       const { id } = await trx.insertInto('conversations')
         .values({ residence_id: residenceId, kind: 'group', title, created_by: me })
@@ -417,17 +422,17 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
       return id;
     });
-    return reply.code(201).send(await loadConversation(residenceId, request.user, id));
+    return reply.code(201).send(await loadConversation(db, residenceId, request.user, id));
   });
 
   app.get('/conversations/:id', {
     preHandler: authenticate,
     schema: { params: IdParams, response: { 200: ConversationBody } },
-  }, async (request) => loadConversation(residenceOf(request), request.user, request.params.id));
+  }, async (request) => loadConversation(request.db, residenceOf(request), request.user, request.params.id));
 
   // --- Groupe : renommer, ajouter des collègues, quitter ----------------
-  async function loadGroup(residenceId: string, user: Viewer, id: string) {
-    const conversation = await loadConversation(residenceId, user, id);
+  async function loadGroup(db: Db, residenceId: string, user: Viewer, id: string) {
+    const conversation = await loadConversation(db, residenceId, user, id);
     if (conversation.kind !== 'group') throw badRequest('not_a_group', 'Seul un groupe peut être modifié.');
     return conversation;
   }
@@ -440,18 +445,19 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: ConversationBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    await loadGroup(residenceId, request.user, request.params.id);
+    await loadGroup(db, residenceId, request.user, request.params.id);
     const title = request.body.title.trim();
     if (!title) throw badRequest('invalid_title', 'Donnez un nom au groupe.');
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       await trx.updateTable('conversations').set({ title }).where('id', '=', request.params.id).execute();
       await audit(trx, {
         action: 'update', entity: 'conversation', entityId: request.params.id, userId: request.user.sub,
         residenceId, details: { fields: ['title'] }, ip: request.ip,
       });
     });
-    return loadConversation(residenceId, request.user, request.params.id);
+    return loadConversation(db, residenceId, request.user, request.params.id);
   });
 
   app.post('/conversations/:id/members', {
@@ -462,12 +468,13 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: ConversationBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const conversation = await loadGroup(residenceId, request.user, request.params.id);
+    const conversation = await loadGroup(db, residenceId, request.user, request.params.id);
     const current = new Set(conversation.members.map((m) => m.id));
     const toAdd = [...new Set(request.body.userIds)].filter((id) => !current.has(id));
     if (toAdd.length > 0) {
-      await db.transaction().execute(async (trx) => {
+      await transaction(db, async (trx) => {
         await assertColleagues(trx, residenceId, toAdd);
         await trx.insertInto('conversation_members')
           .values(toAdd.map((user_id) => ({
@@ -484,16 +491,17 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
         });
       });
     }
-    return loadConversation(residenceId, request.user, conversation.id);
+    return loadConversation(db, residenceId, request.user, conversation.id);
   });
 
   app.post('/conversations/:id/leave', {
     preHandler: authenticate,
     schema: { params: IdParams },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const conversation = await loadGroup(residenceId, request.user, request.params.id);
-    await db.transaction().execute(async (trx) => {
+    const conversation = await loadGroup(db, residenceId, request.user, request.params.id);
+    await transaction(db, async (trx) => {
       await trx.updateTable('conversation_members').set({ left_at: new Date() })
         .where('conversation_id', '=', conversation.id).where('user_id', '=', request.user.sub).execute();
       await audit(trx, {
@@ -519,8 +527,9 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const conversation = await loadConversation(residenceId, request.user, request.params.id);
+    const conversation = await loadConversation(db, residenceId, request.user, request.params.id);
     let query = messageQuery(db, conversation.id, request.user.sub);
     if (request.query.before) {
       const [ts, id] = request.query.before.split('|');
@@ -547,16 +556,17 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: MessageBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const me = request.user.sub;
-    const conversation = await loadConversation(residenceId, request.user, request.params.id);
+    const conversation = await loadConversation(db, residenceId, request.user, request.params.id);
     if (!conversation.canPost) {
       throw forbidden(conversation.kind === 'announcements'
         ? 'Seules l\'infirmière et la responsable publient des annonces.'
         : 'Ce collègue n\'a plus de compte actif.');
     }
     const body = cleanBody(request.body.body);
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       const { id, created_at } = await trx.insertInto('messages')
         .values({ residence_id: residenceId, conversation_id: conversation.id, author_id: me, body })
         .returning(['id', 'created_at']).executeTakeFirstOrThrow();
@@ -571,7 +581,7 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       return id;
     });
     const row = await messageQuery(db, conversation.id, me).where('m.id', '=', id).executeTakeFirstOrThrow();
-    await notifyMessage(residenceId, me, conversation);
+    notifyMessage(residenceId, me, conversation);
     return reply.code(201).send(toMessage(row, me));
   });
 
@@ -584,12 +594,13 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: MessageBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const me = request.user.sub;
-    const current = await loadOwnMessage(residenceId, request.user, request.params.id);
+    const current = await loadOwnMessage(db, residenceId, request.user, request.params.id);
     const body = cleanBody(request.body.body);
     if (body !== current.body) {
-      await db.transaction().execute(async (trx) => {
+      await transaction(db, async (trx) => {
         await trx.insertInto('message_versions')
           .values({ residence_id: residenceId, message_id: current.id, previous_body: current.body })
           .execute();
@@ -609,10 +620,11 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: authenticate,
     schema: { params: IdParams, response: { 200: MessageBody } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const me = request.user.sub;
-    const current = await loadOwnMessage(residenceId, request.user, request.params.id);
-    await db.transaction().execute(async (trx) => {
+    const current = await loadOwnMessage(db, residenceId, request.user, request.params.id);
+    await transaction(db, async (trx) => {
       await trx.updateTable('messages').set({ retracted_at: new Date() }).where('id', '=', current.id).execute();
       await audit(trx, {
         action: 'retract', entity: 'message', entityId: current.id, userId: me, residenceId,
@@ -628,8 +640,9 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: authenticate,
     schema: { params: IdParams },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const conversation = await loadConversation(residenceId, request.user, request.params.id);
+    const conversation = await loadConversation(db, residenceId, request.user, request.params.id);
     await db.insertInto('conversation_reads')
       .values({ residence_id: residenceId, conversation_id: conversation.id, user_id: request.user.sub, last_read_at: sql<Date>`now()` })
       .onConflict((oc) => oc.columns(['conversation_id', 'user_id'])
@@ -639,7 +652,7 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
   });
 
   // --- Annonces : confirmer sa lecture, voir qui a confirmé -------------
-  async function loadAnnouncement(residenceId: string, id: string) {
+  async function loadAnnouncement(db: Db, residenceId: string, id: string) {
     const row = await db.selectFrom('messages as m')
       .innerJoin('conversations as c', 'c.id', 'm.conversation_id')
       .select(['m.id', 'm.author_id', 'm.retracted_at', 'm.created_at', 'c.kind'])
@@ -653,8 +666,9 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: authenticate,
     schema: { params: IdParams },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const message = await loadAnnouncement(residenceId, request.params.id);
+    const message = await loadAnnouncement(db, residenceId, request.params.id);
     if (message.retracted_at) throw new HttpError(409, 'message_retracted', 'Annonce retirée.');
     await db.insertInto('message_acks')
       .values({ residence_id: residenceId, message_id: message.id, user_id: request.user.sub })
@@ -675,9 +689,10 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     if (!isSupervisor(request.user.role)) throw forbidden('Réservé à l\'infirmière et à la responsable.');
-    const message = await loadAnnouncement(residenceId, request.params.id);
+    const message = await loadAnnouncement(db, residenceId, request.params.id);
     const [acked, pending] = await Promise.all([
       db.selectFrom('message_acks as a').innerJoin('users as u', 'u.id', 'a.user_id')
         .select(['u.id', 'u.first_name', 'u.last_name', 'a.acked_at'])
@@ -709,6 +724,7 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const rows = await db.selectFrom('conversations as c')
       .select(['c.id', 'c.kind', 'c.title', 'c.last_message_at',
@@ -745,6 +761,7 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const conversation = await db.selectFrom('conversations').select(['id', 'kind'])
       .where('id', '=', request.params.id).where('residence_id', '=', residenceId).executeTakeFirst();

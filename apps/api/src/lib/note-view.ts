@@ -6,7 +6,8 @@ import type { DB } from '../db/types.js';
 import { notFound } from './errors.js';
 import { Nullable, Person } from './schemas.js';
 
-export type Db = Database | Transaction<DB>;
+import type { Db } from '../db/index.js';
+export type { Db };
 
 export const NoteBody = Type.Object({
   id: Type.String(),

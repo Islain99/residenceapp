@@ -19,14 +19,16 @@ import { hashToken } from '../lib/tokens.js';
 import { Avatar, AvatarColor, toUserBody, USER_COLUMNS, UserBody } from '../lib/user-view.js';
 import { REFRESH_COOKIE } from './auth.js';
 import { PASSWORD_MIN_LENGTH } from './password.js';
+import { keepWrites, transaction } from '../lib/rls.js';
+import type { Db } from '../db/index.js';
 
 const PHONE = /^[0-9 +().-]{7,30}$/;   // même règle que la base (0012)
 
 const profileRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db, config, mailer } = app;
+  const { config, mailer } = app;
   app.addHook('preHandler', authenticate);
 
-  async function me(userId: string) {
+  async function me(db: Db, userId: string) {
     return toUserBody(await db.selectFrom('users').select(USER_COLUMNS).where('id', '=', userId).executeTakeFirstOrThrow());
   }
 
@@ -44,6 +46,7 @@ const profileRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: UserBody },
     },
   }, async (request) => {
+    const { db } = request;
     const b = request.body;
     const changes: {
       first_name?: string; last_name?: string; phone?: string | null; avatar?: string | null; avatar_color?: string | null; locale?: string;
@@ -68,7 +71,7 @@ const profileRoutes: FastifyPluginAsyncTypebox = async (app) => {
     // Champs inconnus (courriel, rôle…) : retirés par la validation, il ne reste rien
     if (Object.keys(changes).length === 0) throw badRequest('nothing_to_update', 'Aucun champ modifiable.');
 
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       await trx.updateTable('users').set(changes).where('id', '=', request.user.sub).execute();
       // Le journal note quels champs ont changé, pas leur valeur
       await audit(trx, {
@@ -76,7 +79,7 @@ const profileRoutes: FastifyPluginAsyncTypebox = async (app) => {
         residenceId: request.user.rid, details: { fields: Object.keys(b) }, ip: request.ip,
       });
     });
-    return me(request.user.sub);
+    return me(db, request.user.sub);
   });
 
   // Nouveau mot de passe, avec l'actuel. Un mauvais mot de passe actuel compte
@@ -93,6 +96,7 @@ const profileRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }),
     },
   }, async (request, reply) => {
+    const { db } = request;
     const b = request.body;
     const user = await db.selectFrom('users')
       .select(['id', 'email', 'first_name', 'residence_id', 'password_hash', 'locked_until', 'locale'])
@@ -119,7 +123,8 @@ const profileRoutes: FastifyPluginAsyncTypebox = async (app) => {
         residenceId: user.residence_id, ...(nowLocked ? { details: { locked: true } } : {}), ip: request.ip,
       });
       if (nowLocked) return locked();
-      throw badRequest('invalid_current_password', 'Le mot de passe actuel est incorrect.');
+      // keepWrites : l'échec et son audit restent enregistrés (lib/rls.ts)
+      throw keepWrites(badRequest('invalid_current_password', 'Le mot de passe actuel est incorrect.'));
     }
     if (b.newPassword === b.currentPassword) {
       throw badRequest('same_password', 'Le nouveau mot de passe doit être différent de l’actuel.');
@@ -132,7 +137,7 @@ const profileRoutes: FastifyPluginAsyncTypebox = async (app) => {
     // Session de cet appareil : cookie (navigateur) ou jeton envoyé (application)
     const current = request.cookies[REFRESH_COOKIE] ?? b.refreshToken;
     let closed = 0;
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       await trx.updateTable('users')
         .set({ password_hash: passwordHash, failed_login_count: 0, locked_until: null })
         .where('id', '=', user.id).execute();

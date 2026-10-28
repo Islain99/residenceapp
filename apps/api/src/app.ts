@@ -10,6 +10,7 @@ import { HttpError } from './lib/errors.js';
 import { FeatureStore } from './lib/features.js';
 import { mailerFromConfig, type Mailer } from './lib/mailer.js';
 import { Notifier, webPushSender, type PushSender } from './lib/notifier.js';
+import { residenceTransactions } from './lib/rls.js';
 import agendaRoutes from './routes/agenda.js';
 import assistanceRoutes from './routes/assistance.js';
 import auditRoutes from './routes/audit.js';
@@ -149,6 +150,10 @@ export async function buildApp(
       return reply.code(403).send({ error: 'assistance_read_only', message: 'Accès d’assistance : consultation seulement.' });
     }
   });
+
+  // Chaque route d'une résidence s'exécute dans la transaction de cette
+  // résidence (RLS) : request.db, réponse envoyée après le COMMIT (lib/rls.ts)
+  residenceTransactions(app);
 
   // Toute route doit être rattachée à un module ou déclarée toujours active
   // (lib/feature-routes.ts) : une route oubliée empêche l'API de démarrer.

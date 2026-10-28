@@ -22,7 +22,6 @@ export const AuditEntryBody = Type.Object({
 });
 
 const auditRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
 
   app.get('/audit', {
     preHandler: requireRole('responsable'),
@@ -42,6 +41,7 @@ const auditRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const q = request.query;
     let query = db.selectFrom('audit_log as l')
       .leftJoin('users as u', 'u.id', 'l.user_id')

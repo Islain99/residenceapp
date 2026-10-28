@@ -14,7 +14,7 @@ import { audit } from '../lib/audit.js';
 import { badRequest, forbidden, HttpError, notFound } from '../lib/errors.js';
 import type { Db } from '../lib/note-view.js';
 import { IdParams, Nullable, optionalText, Text, Uuid } from '../lib/schemas.js';
-import { withResidence } from '../lib/rls.js';
+import { transaction } from '../lib/rls.js';
 
 const MAX_RANGE_DAYS = 92;   // une liste couvre au plus un trimestre
 
@@ -47,7 +47,6 @@ function assertCanModify(user: AccessTokenPayload, row: { created_by: string; st
 }
 
 const agendaRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
   app.addHook('preHandler', authenticate);
 
   async function findAppointment(db: Db, residenceId: string, id: string) {
@@ -68,7 +67,8 @@ const agendaRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }),
       response: { 200: Type.Array(AppointmentBody) },
     },
-  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
+  }, async (request) => {
+    const { db } = request;
     const f = request.query;
     const from = new Date(f.from);
     const to = new Date(f.to);
@@ -84,14 +84,11 @@ const agendaRoutes: FastifyPluginAsyncTypebox = async (app) => {
     if (f.status !== 'all') query = query.where('a.status', '=', f.status);
     const rows = await query.orderBy('a.starts_at').orderBy('a.id').execute();
     return rows.map(toAppointment);
-  }));
+  });
 
   app.get('/appointments/:id', {
     schema: { params: IdParams, response: { 200: AppointmentBody } },
-  }, async (request) => {
-    const residenceId = residenceOf(request);
-    return withResidence(db, residenceId, (db) => findAppointment(db, residenceId, request.params.id));
-  });
+  }, async (request) => findAppointment(request.db, residenceOf(request), request.params.id));
 
   app.post('/appointments', {
     schema: {
@@ -106,14 +103,15 @@ const agendaRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }),
       response: { 201: AppointmentBody },
     },
-  }, async (request, reply) => withResidence(db, residenceOf(request), async (db) => {
+  }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     const startsAt = new Date(b.startsAt);
     const endsAt = b.endsAt ? new Date(b.endsAt) : null;
     assertTimes(startsAt, endsAt);
 
-    const id = await withResidence(db, residenceId, async (trx) => {
+    const id = await transaction(db, async (trx) => {
       if (b.residentId) await assertResident(trx, residenceId, b.residentId);
       const { id } = await trx.insertInto('appointments').values({
         residence_id: residenceId,
@@ -132,9 +130,8 @@ const agendaRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
       return id;
     });
-    reply.code(201);   // envoyé après le COMMIT de withResidence
-    return findAppointment(db, residenceId, id);
-  }));
+    return reply.code(201).send(await findAppointment(db, residenceId, id));
+  });
 
   app.patch('/appointments/:id', {
     schema: {
@@ -150,10 +147,11 @@ const agendaRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }, { minProperties: 1 }),
       response: { 200: AppointmentBody },
     },
-  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
+  }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
-    await withResidence(db, residenceId, async (trx) => {
+    await transaction(db, async (trx) => {
       const current = await trx.selectFrom('appointments').selectAll()
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate().executeTakeFirst();
@@ -183,7 +181,7 @@ const agendaRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
     });
     return findAppointment(db, residenceId, request.params.id);
-  }));
+  });
 
   // Annulation avec motif (le rendez-vous reste visible, statut « annule »)
   app.post('/appointments/:id/cancel', {
@@ -192,12 +190,13 @@ const agendaRoutes: FastifyPluginAsyncTypebox = async (app) => {
       body: Type.Object({ reason: Type.String({ minLength: 3, maxLength: 500 }) }),
       response: { 200: AppointmentBody },
     },
-  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
+  }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const reason = request.body.reason.trim();
     if (reason.length < 3) throw badRequest('invalid_reason', "Le motif d'annulation est obligatoire.");
 
-    await withResidence(db, residenceId, async (trx) => {
+    await transaction(db, async (trx) => {
       const current = await trx.selectFrom('appointments').select(['id', 'created_by', 'status'])
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate().executeTakeFirst();
@@ -213,7 +212,7 @@ const agendaRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
     });
     return findAppointment(db, residenceId, request.params.id);
-  }));
+  });
 };
 
 export default agendaRoutes;

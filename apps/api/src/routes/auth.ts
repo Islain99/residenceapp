@@ -26,6 +26,8 @@ import { generateRefreshToken, hashToken } from '../lib/tokens.js';
 import { toUserBody, USER_COLUMNS, UserBody } from '../lib/user-view.js';
 import { authenticate, MFA_ROLES, type AccessTokenPayload, type MfaTokenPayload, type Role } from '../auth.js';
 import QRCode from 'qrcode';
+import { keepWrites, transaction } from '../lib/rls.js';
+import type { Db } from '../db/index.js';
 
 const ErrorBody = Type.Object({ error: Type.String(), message: Type.String() });
 
@@ -71,12 +73,12 @@ const accountLocked = (minutes: number) => ({
 });
 
 const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db, config } = app;
+  const { config } = app;
   const refreshTtlMs = config.REFRESH_TOKEN_TTL_HOURS * 60 * 60 * 1000;
 
   // Émet un jeton d'accès + un jeton de rafraîchissement (stocké haché)
   async function issueTokens(
-    trx: typeof db,
+    trx: Db,
     payload: AccessTokenPayload,
     userAgent: string | undefined,
     sharedDevice: boolean,
@@ -141,6 +143,7 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const email = request.body.email.trim().toLowerCase();
     const user = await db.selectFrom('users as u')
       .leftJoin('residences as r', 'r.id', 'u.residence_id')
@@ -175,7 +178,7 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
     if (!user || reason) {
       // Mauvais mot de passe : compteur du compte ; au maximum, blocage et remise à zéro
-      const lockedNow = user && reason === 'bad_password' ? await registerFailure(user.id) : false;
+      const lockedNow = user && reason === 'bad_password' ? await registerFailure(db, user.id) : false;
       await audit(db, {
         action: 'login_failed', entity: 'user', entityId: user?.id,
         residenceId: user?.residence_id, details: { email, reason, ...(lockedNow ? { locked: true } : {}) },
@@ -200,13 +203,13 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       };
     }
 
-    return completeLogin(reply, user.id, request.body.session === 'cookie', request.body.sharedDevice, request.ip,
+    return completeLogin(db, reply, user.id, request.body.session === 'cookie', request.body.sharedDevice, request.ip,
       request.headers['user-agent']);
   });
 
   // Échec de connexion (mauvais mot de passe ou mauvais code) : compteur du
   // compte ; au maximum, blocage et remise à zéro. Renvoie true si bloqué.
-  async function registerFailure(userId: string): Promise<boolean> {
+  async function registerFailure(db: Db, userId: string): Promise<boolean> {
     const max = config.LOGIN_MAX_ATTEMPTS;
     const row = await db.updateTable('users')
       .set({
@@ -221,13 +224,13 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }
 
   // Connexion réussie : sessions, journal, réponse
-  async function completeLogin(reply: FastifyReply, userId: string, useCookie: boolean, sharedDevice: boolean,
+  async function completeLogin(db: Db, reply: FastifyReply, userId: string, useCookie: boolean, sharedDevice: boolean,
     ip: string, userAgent: string | undefined, details?: Record<string, string | number>) {
     const user = await db.selectFrom('users')
       .select(USER_COLUMNS)
       .where('id', '=', userId).executeTakeFirstOrThrow();
     const payload: AccessTokenPayload = { sub: user.id, rid: user.residence_id, role: user.role as Role };
-    const tokens = await db.transaction().execute(async (trx) => {
+    const tokens = await transaction(db, async (trx) => {
       await trx.updateTable('users')
         .set({ last_login_at: new Date(), failed_login_count: 0, locked_until: null })
         .where('id', '=', user.id).execute();
@@ -263,7 +266,7 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
     throw new HttpError(401, 'mfa_expired', 'Étape de vérification expirée : se reconnecter.');
   }
 
-  async function challengedUser(challenge: MfaTokenPayload) {
+  async function challengedUser(db: Db, challenge: MfaTokenPayload) {
     const user = await db.selectFrom('users as u')
       .leftJoin('residences as r', 'r.id', 'u.residence_id')
       .select(['u.id', 'u.email', 'u.role', 'u.residence_id', 'u.is_active', 'u.locked_until', 'u.mfa_secret',
@@ -278,17 +281,19 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
     return user;
   }
 
-  async function failedCode(user: { id: string; residence_id: string | null }, ip: string) {
-    const locked = await registerFailure(user.id);
+  async function failedCode(db: Db, user: { id: string; residence_id: string | null }, ip: string) {
+    const locked = await registerFailure(db, user.id);
     await audit(db, {
       action: 'login_failed', entity: 'user', entityId: user.id, residenceId: user.residence_id,
       details: { reason: 'bad_mfa_code', ...(locked ? { locked: true } : {}) }, ip,
     });
-    if (locked) throw new HttpError(429, 'account_locked', accountLocked(config.LOGIN_LOCK_MINUTES).message);
-    throw new HttpError(401, 'invalid_mfa_code', 'Code invalide ou déjà utilisé.');
+    // keepWrites : l'échec reste compté même si la route s'exécute dans une
+    // transaction de résidence (/auth/mfa/backup-codes, lib/rls.ts)
+    if (locked) throw keepWrites(new HttpError(429, 'account_locked', accountLocked(config.LOGIN_LOCK_MINUTES).message));
+    throw keepWrites(new HttpError(401, 'invalid_mfa_code', 'Code invalide ou déjà utilisé.'));
   }
 
-  async function storeBackupCodes(trx: typeof db, userId: string): Promise<string[]> {
+  async function storeBackupCodes(trx: Db, userId: string): Promise<string[]> {
     await trx.updateTable('mfa_backup_codes').set({ revoked_at: sql<Date>`now()` })
       .where('user_id', '=', userId).where('used_at', 'is', null).where('revoked_at', 'is', null).execute();
     const codes = generateBackupCodes();
@@ -297,7 +302,7 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
     return codes;
   }
 
-  const remainingBackupCodes = async (userId: string) => {
+  const remainingBackupCodes = async (db: Db, userId: string) => {
     const { n } = await db.selectFrom('mfa_backup_codes').select((c) => c.fn.countAll<string>().as('n'))
       .where('user_id', '=', userId).where('used_at', 'is', null).where('revoked_at', 'is', null)
       .executeTakeFirstOrThrow();
@@ -313,8 +318,9 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Intersect([LoginBody, Type.Object({ backupCodesRemaining: Type.Integer() })]), 401: ErrorBody, 429: ErrorBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const challenge = readChallenge(request.body.mfaToken);
-    const user = await challengedUser(challenge);
+    const user = await challengedUser(db, challenge);
     if (!user.mfa_enabled_at || !user.mfa_secret) throw new HttpError(409, 'mfa_not_enabled', 'Double authentification à configurer.');
 
     let method: 'totp' | 'backup';
@@ -323,23 +329,23 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
         .where('user_id', '=', user.id).where('code_hash', '=', hashBackupCode(request.body.code))
         .where('used_at', 'is', null).where('revoked_at', 'is', null)
         .returning('id').executeTakeFirst();
-      if (!used) return failedCode(user, request.ip);
+      if (!used) return failedCode(db, user, request.ip);
       method = 'backup';
     } else {
       const step = verifyTotp(decryptSecret(config, user.mfa_secret), request.body.code,
         user.mfa_last_step === null ? null : Number(user.mfa_last_step));
-      if (step === null) return failedCode(user, request.ip);
+      if (step === null) return failedCode(db, user, request.ip);
       // Pas de rejeu : un code accepté ne sert plus (mise à jour conditionnelle)
       const claimed = await db.updateTable('users').set({ mfa_last_step: String(step) })
         .where('id', '=', user.id)
         .where((eb) => eb.or([eb('mfa_last_step', 'is', null), eb('mfa_last_step', '<', String(step))]))
         .returning('id').executeTakeFirst();
-      if (!claimed) return failedCode(user, request.ip);
+      if (!claimed) return failedCode(db, user, request.ip);
       method = 'totp';
     }
-    const result = await completeLogin(reply, user.id, challenge.ses === 'cookie', challenge.sd, request.ip,
+    const result = await completeLogin(db, reply, user.id, challenge.ses === 'cookie', challenge.sd, request.ip,
       request.headers['user-agent'], { mfa: method });
-    return { ...result, backupCodesRemaining: await remainingBackupCodes(user.id) };
+    return { ...result, backupCodesRemaining: await remainingBackupCodes(db, user.id) };
   });
 
   app.post('/auth/mfa/setup', {
@@ -348,7 +354,8 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Object({ secret: Type.String(), otpauthUrl: Type.String(), qrSvg: Type.String() }), 401: ErrorBody },
     },
   }, async (request) => {
-    const user = await challengedUser(readChallenge(request.body.mfaToken));
+    const { db } = request;
+    const user = await challengedUser(db, readChallenge(request.body.mfaToken));
     if (user.mfa_enabled_at) throw new HttpError(409, 'mfa_already_enabled', 'Double authentification déjà activée.');
     // Nouveau secret à chaque demande ; il ne vaut qu'une fois confirmé (enable)
     const secret = generateSecret();
@@ -366,14 +373,15 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Intersect([LoginBody, Type.Object({ backupCodes: Type.Array(Type.String()) })]), 401: ErrorBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const challenge = readChallenge(request.body.mfaToken);
-    const user = await challengedUser(challenge);
+    const user = await challengedUser(db, challenge);
     if (user.mfa_enabled_at) throw new HttpError(409, 'mfa_already_enabled', 'Double authentification déjà activée.');
     if (!user.mfa_secret) throw new HttpError(409, 'mfa_setup_first', 'Afficher d’abord le code QR.');
     const step = verifyTotp(decryptSecret(config, user.mfa_secret), request.body.code, null);
-    if (step === null) return failedCode(user, request.ip);
+    if (step === null) return failedCode(db, user, request.ip);
 
-    const backupCodes = await db.transaction().execute(async (trx) => {
+    const backupCodes = await transaction(db, async (trx) => {
       await trx.updateTable('users').set({ mfa_enabled_at: sql<Date>`now()`, mfa_last_step: String(step) })
         .where('id', '=', user.id).execute();
       await audit(trx, {
@@ -382,7 +390,7 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
       return storeBackupCodes(trx, user.id);
     });
-    const result = await completeLogin(reply, user.id, challenge.ses === 'cookie', challenge.sd, request.ip,
+    const result = await completeLogin(db, reply, user.id, challenge.ses === 'cookie', challenge.sd, request.ip,
       request.headers['user-agent'], { mfa: 'setup' });
     return { ...result, backupCodes };
   });
@@ -400,13 +408,14 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const user = await db.selectFrom('users').select(['id', 'role', 'mfa_enabled_at'])
       .where('id', '=', request.user.sub).executeTakeFirstOrThrow();
     return {
       required: MFA_ROLES.includes(user.role as Role),
       enabled: user.mfa_enabled_at !== null,
       enabledAt: user.mfa_enabled_at?.toISOString() ?? null,
-      backupCodesRemaining: await remainingBackupCodes(user.id),
+      backupCodesRemaining: await remainingBackupCodes(db, user.id),
     };
   });
 
@@ -418,14 +427,15 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Object({ backupCodes: Type.Array(Type.String()) }), 401: ErrorBody },
     },
   }, async (request) => {
+    const { db } = request;
     if (request.assistance) throw new HttpError(403, 'assistance_read_only', 'Accès d’assistance : consultation seulement.');
     const user = await db.selectFrom('users').select(['id', 'residence_id', 'mfa_secret', 'mfa_enabled_at', 'mfa_last_step'])
       .where('id', '=', request.user.sub).executeTakeFirstOrThrow();
     if (!user.mfa_enabled_at || !user.mfa_secret) throw new HttpError(409, 'mfa_not_enabled', 'Double authentification non activée.');
     const step = verifyTotp(decryptSecret(config, user.mfa_secret), request.body.code,
       user.mfa_last_step === null ? null : Number(user.mfa_last_step));
-    if (step === null) return failedCode(user, request.ip);
-    const backupCodes = await db.transaction().execute(async (trx) => {
+    if (step === null) return failedCode(db, user, request.ip);
+    const backupCodes = await transaction(db, async (trx) => {
       await trx.updateTable('users').set({ mfa_last_step: String(step) }).where('id', '=', user.id).execute();
       await audit(trx, {
         action: 'mfa_backup_codes', entity: 'user', entityId: user.id, userId: user.id,
@@ -439,13 +449,14 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.post('/auth/refresh', {
     schema: { body: RefreshTokenInput, response: { 200: TokensBody, 401: ErrorBody } },
   }, async (request, reply) => {
+    const { db } = request;
     const presented = presentedToken(request);
     if (!presented) return reply.code(401).send(INVALID_REFRESH);
     const tokenHash = hashToken(presented.token);
 
     // Le résultat est renvoyé (pas d'exception) pour que la révocation
     // en cas de réutilisation soit bien validée (COMMIT).
-    const result = await db.transaction().execute(async (trx) => {
+    const result = await transaction(db, async (trx) => {
       const row = await trx.selectFrom('refresh_tokens as t')
         .innerJoin('users as u', 'u.id', 't.user_id')
         .leftJoin('residences as r', 'r.id', 'u.residence_id')
@@ -497,6 +508,7 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.post('/auth/logout', {
     schema: { body: RefreshTokenInput },
   }, async (request, reply) => {
+    const { db } = request;
     const presented = presentedToken(request);
     clearCookie(reply);
     if (!presented) return reply.code(204).send();
@@ -517,6 +529,7 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: authenticate,
     schema: { response: { 200: UserBody, 401: ErrorBody } },
   }, async (request, reply) => {
+    const { db } = request;
     const user = await db.selectFrom('users')
       .select([...USER_COLUMNS, 'is_active'])
       .where('id', '=', request.user.sub)

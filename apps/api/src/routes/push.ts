@@ -15,6 +15,7 @@ import { authenticate } from '../auth.js';
 import { badRequest, HttpError } from '../lib/errors.js';
 import { pushIn } from '../lib/locale.js';
 import { isAllowedEndpoint } from '../lib/notifier.js';
+import type { Db } from '../db/index.js';
 
 const Preferences = Type.Object({
   messages: Type.Boolean(),
@@ -25,7 +26,7 @@ const Preferences = Type.Object({
 });
 
 const pushRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db, notifier } = app;
+  const { notifier } = app;
   app.addHook('preHandler', authenticate);
 
   function requireEnabled() {
@@ -48,6 +49,7 @@ const pushRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: Type.Object({ ok: Type.Boolean() }) },
     },
   }, async (request, reply) => {
+    const { db } = request;
     requireEnabled();
     const { endpoint, keys } = request.body;
     if (!isAllowedEndpoint(endpoint)) throw badRequest('invalid_endpoint', 'Service de notification non reconnu.');
@@ -67,13 +69,14 @@ const pushRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.post('/push/subscriptions/unsubscribe', {
     schema: { body: Type.Object({ endpoint: Type.String({ minLength: 10, maxLength: 1000 }) }) },
   }, async (request, reply) => {
+    const { db } = request;
     await db.updateTable('push_subscriptions').set({ disabled_at: sql<Date>`now()` })
       .where('endpoint', '=', request.body.endpoint).where('user_id', '=', request.user.sub)
       .where('disabled_at', 'is', null).execute();
     return reply.code(204).send();
   });
 
-  async function preferences(userId: string) {
+  async function preferences(db: Db, userId: string) {
     const [prefs, devices] = await Promise.all([
       db.selectFrom('notification_preferences').selectAll().where('user_id', '=', userId).executeTakeFirst(),
       db.selectFrom('push_subscriptions').select((c) => c.fn.countAll<string>().as('n'))
@@ -89,7 +92,7 @@ const pushRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }
 
   app.get('/push/preferences', { schema: { response: { 200: Preferences } } },
-    async (request) => preferences(request.user.sub));
+    async (request) => preferences(request.db, request.user.sub));
 
   app.patch('/push/preferences', {
     schema: {
@@ -102,6 +105,7 @@ const pushRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Preferences },
     },
   }, async (request) => {
+    const { db } = request;
     const b = request.body;
     const changes = {
       ...(b.messages !== undefined ? { messages: b.messages } : {}),
@@ -113,7 +117,7 @@ const pushRoutes: FastifyPluginAsyncTypebox = async (app) => {
       .values({ user_id: request.user.sub, ...changes })
       .onConflict((oc) => oc.column('user_id').doUpdateSet({ ...changes, updated_at: sql<Date>`now()` }))
       .execute();
-    return preferences(request.user.sub);
+    return preferences(db, request.user.sub);
   });
 
   app.post('/push/test', {

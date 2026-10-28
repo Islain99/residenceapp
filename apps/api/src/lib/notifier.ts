@@ -5,7 +5,8 @@
 // ou d'un message : seulement le type d'événement et l'auteur. Le contenu
 // s'ouvre dans l'application, après connexion.
 //
-// Envoi après la réponse (jamais dans la transaction) : une notification qui
+// Envoi après le COMMIT de la transaction de la route (afterCommit, lib/rls.ts),
+// jamais si elle est annulée, et après la réponse : une notification qui
 // échoue ne fait pas échouer l'action. flush() attend les envois en cours
 // (tests, arrêt propre).
 import webpush from 'web-push';
@@ -15,6 +16,7 @@ import type { Config } from '../config.js';
 import type { Database } from '../db/index.js';
 import { atLeast, type Feature, type FeatureRole, type FeatureStore, type Level } from './features.js';
 import { asLocale, pushIn, type Localized } from './locale.js';
+import { afterCommit } from './rls.js';
 
 export type NotificationKind = 'messages' | 'announcements' | 'priority_notes' | 'follow_ups';
 
@@ -113,10 +115,24 @@ export class Notifier {
   // À appeler après la réponse : ne bloque pas, n'échoue jamais
   notify(userIds: string[], kind: NotificationKind, notice: Notice): void {
     if (!this.sender || userIds.length === 0) return;
-    const job = this.deliver([...new Set(userIds)], kind, notice)
-      .catch((err: unknown) => this.log.error({ err }, 'notification push'))
-      .finally(() => this.pending.delete(job));
-    this.pending.add(job);
+    this.track(() => this.deliver([...new Set(userIds)], kind, notice));
+  }
+
+  // Avis dont les destinataires demandent une requête (employés en quart,
+  // équipe active…) : après le COMMIT, avec la base du Notifier, pour ne pas
+  // prendre une deuxième connexion pendant la transaction de la route
+  later(job: (db: Database) => Promise<unknown>): void {
+    if (!this.sender) return;
+    this.track(() => job(this.db));
+  }
+
+  private track(run: () => Promise<unknown>): void {
+    afterCommit(() => {
+      const job: Promise<unknown> = run()
+        .catch((err: unknown) => this.log.error({ err }, 'notification push'))
+        .finally(() => this.pending.delete(job));
+      this.pending.add(job);
+    });
   }
 
   async flush(): Promise<void> {

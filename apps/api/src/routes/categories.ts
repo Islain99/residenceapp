@@ -12,6 +12,7 @@ import { authenticate, requireRole, residenceOf } from '../auth.js';
 import { audit } from '../lib/audit.js';
 import { forbidden, HttpError, notFound } from '../lib/errors.js';
 import { IdParams, Text } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 const CategoryBody = Type.Object({
   id: Type.String(),
@@ -35,7 +36,6 @@ function cleanLabel(value: string) {
 }
 
 const categoryRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
   const columns = ['id', 'label', 'sort_order', 'is_active'] as const;
 
   app.get('/note-categories', {
@@ -45,6 +45,7 @@ const categoryRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Array(CategoryBody) },
     },
   }, async (request) => {
+    const { db } = request;
     if (request.query.all && request.user.role !== 'responsable') {
       throw forbidden('Seule la responsable voit les catégories désactivées.');
     }
@@ -62,10 +63,11 @@ const categoryRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: CategoryBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const label = cleanLabel(request.body.label);
     try {
-      const row = await db.transaction().execute(async (trx) => {
+      const row = await transaction(db, async (trx) => {
         // Par défaut : à la fin de la liste
         const sortOrder = request.body.sortOrder ?? (await trx.selectFrom('note_categories')
           .select((eb) => eb.fn.coalesce(eb.fn.max('sort_order'), eb.val(0)).as('max'))
@@ -98,6 +100,7 @@ const categoryRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: CategoryBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     const changes = {
@@ -106,7 +109,7 @@ const categoryRoutes: FastifyPluginAsyncTypebox = async (app) => {
       ...(b.isActive !== undefined ? { is_active: b.isActive } : {}),
     };
     try {
-      return await db.transaction().execute(async (trx) => {
+      return await transaction(db, async (trx) => {
         const row = await trx.updateTable('note_categories').set(changes)
           .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
           .returning(columns).executeTakeFirst();

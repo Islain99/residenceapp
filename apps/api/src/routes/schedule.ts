@@ -21,6 +21,7 @@ import { audit } from '../lib/audit.js';
 import { badRequest, forbidden, HttpError, notFound } from '../lib/errors.js';
 import type { Db } from '../lib/note-view.js';
 import { DateOnly, IdParams, Nullable, optionalText, Text, Uuid } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 const MAX_RANGE_DAYS = 62;
 const Time = Type.String({ pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' });   // HH:MM
@@ -95,10 +96,9 @@ const daysBetween = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`)
 const isMonday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() === 1;
 
 const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
   const typeColumns = ['id', 'label', 'start_time', 'end_time', 'sort_order', 'is_active'] as const;
 
-  async function findShift(residenceId: string, id: string) {
+  async function findShift(db: Db, residenceId: string, id: string) {
     const row = await shiftQuery(db, residenceId).where('s.id', '=', id).executeTakeFirst();
     if (!row) throw notFound('Quart introuvable.');
     return toShift(row);
@@ -129,6 +129,7 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Array(ShiftTypeBody) },
     },
   }, async (request) => {
+    const { db } = request;
     if (request.query.all && request.user.role !== 'responsable') {
       throw forbidden('Seule la responsable voit les quarts désactivés.');
     }
@@ -147,11 +148,12 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: ShiftTypeBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     assertTimes(b.startTime, b.endTime);
     try {
-      const row = await db.transaction().execute(async (trx) => {
+      const row = await transaction(db, async (trx) => {
         const row = await trx.insertInto('shift_types').values({
           residence_id: residenceId, label: cleanLabel(b.label), start_time: b.startTime, end_time: b.endTime,
           sort_order: b.sortOrder ?? 0,
@@ -180,10 +182,11 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: ShiftTypeBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     try {
-      const row = await db.transaction().execute(async (trx) => {
+      const row = await transaction(db, async (trx) => {
         const current = await trx.selectFrom('shift_types').select(typeColumns)
           .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
           .forUpdate().executeTakeFirst();
@@ -219,6 +222,7 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Array(ShiftBody) },
     },
   }, async (request) => {
+    const { db } = request;
     const { from, to, userId } = request.query;
     const span = daysBetween(from, to);
     if (span < 0) throw badRequest('invalid_range', 'La fin de la période doit être après le début.');
@@ -244,10 +248,11 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: ShiftBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     try {
-      const id = await db.transaction().execute(async (trx) => {
+      const id = await transaction(db, async (trx) => {
         await assertEmployee(trx, residenceId, b.userId);
         const type = await activeType(trx, residenceId, b.shiftTypeId);
         const start = b.startTime ?? type.start_time;
@@ -263,7 +268,7 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
         });
         return id;
       });
-      return reply.code(201).send(await findShift(residenceId, id));
+      return reply.code(201).send(await findShift(db, residenceId, id));
     } catch (err) {
       if (isUniqueViolation(err)) throw alreadyScheduled();
       throw err;
@@ -282,10 +287,11 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: ShiftBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     try {
-      await db.transaction().execute(async (trx) => {
+      await transaction(db, async (trx) => {
         const current = await trx.selectFrom('shifts').selectAll()
           .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
           .where('cancelled_at', 'is', null).forUpdate().executeTakeFirst();
@@ -314,15 +320,16 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
       if (isUniqueViolation(err)) throw alreadyScheduled();
       throw err;
     }
-    return findShift(residenceId, request.params.id);
+    return findShift(db, residenceId, request.params.id);
   });
 
   app.post('/shifts/:id/cancel', {
     preHandler: requireRole('responsable'),
     schema: { params: IdParams },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const current = await trx.updateTable('shifts')
         .set({ cancelled_at: new Date(), cancelled_by: request.user.sub })
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
@@ -347,13 +354,14 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Object({ created: Type.Integer(), skipped: Type.Integer() }) },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const { fromWeek, toWeek } = request.body;
     if (!isMonday(fromWeek) || !isMonday(toWeek)) throw badRequest('invalid_week', 'Les semaines commencent un lundi.');
     if (fromWeek === toWeek) throw badRequest('invalid_week', 'Choisir deux semaines différentes.');
     const offset = daysBetween(fromWeek, toWeek);
 
-    return db.transaction().execute(async (trx) => {
+    return transaction(db, async (trx) => {
       const source = await trx.selectFrom('shifts as s')
         .innerJoin('users as u', 'u.id', 's.user_id')
         .innerJoin('shift_types as t', 't.id', 's.shift_type_id')

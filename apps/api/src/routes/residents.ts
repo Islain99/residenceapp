@@ -14,12 +14,13 @@ import { Type, type FastifyPluginAsyncTypebox } from '@fastify/type-provider-typ
 import { sql, type Selectable, type Updateable } from 'kysely';
 import { authenticate, isSupervisor, requireRole, residenceOf, SUPERVISOR_ROLES } from '../auth.js';
 import { followUpQuery, orderFollowUps, toFollowUp } from '../lib/follow-up-view.js';
-import { noteQuery, toNote, type Db } from '../lib/note-view.js';
+import { noteQuery, toNote } from '../lib/note-view.js';
 import type { Residents } from '../db/types.js';
 import { audit } from '../lib/audit.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { DateOnly, IdParams, Nullable, optionalText, Text } from '../lib/schemas.js';
-import { withResidence } from '../lib/rls.js';
+import { transaction } from '../lib/rls.js';
+import type { Db } from '../db/index.js';
 
 const Status = Type.Union([Type.Literal('actif'), Type.Literal('parti')]);
 export const DEPARTURE_CLOSING_NOTE = 'Départ du résident.';
@@ -82,7 +83,6 @@ const requiredName = (value: string, field: string) => {
 };
 
 const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
 
   async function loadResident(db: Db, residenceId: string, id: string): Promise<ResidentRow> {
     const row = await db.selectFrom('residents').selectAll()
@@ -102,7 +102,8 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }),
       response: { 200: Type.Array(ResidentSummary) },
     },
-  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
+  }, async (request) => {
+    const { db } = request;
     let query = db.selectFrom('residents')
       .select(['id', 'first_name', 'last_name', 'room', 'status', 'special_instructions'])
       .where('residence_id', '=', residenceOf(request));
@@ -118,12 +119,13 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       .orderBy(sql`first_name COLLATE "fr-CA-x-icu"`)
       .execute();
     return rows.map(toResident);
-  }));
+  });
 
   app.get('/residents/:id', {
     preHandler: authenticate,
     schema: { params: IdParams, response: { 200: ResidentDetail } },
-  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
+  }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const row = await loadResident(db, residenceId, request.params.id);
     await audit(db, {
@@ -131,7 +133,7 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       residenceId, ip: request.ip,
     });
     return toDetail(row, isSupervisor(request.user.role));
-  }));
+  });
 
   app.post('/residents', {
     preHandler: requireRole(...SUPERVISOR_ROLES),
@@ -139,10 +141,11 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       body: Type.Object({ firstName: Text(100), lastName: Text(100), ...editable }),
       response: { 201: ResidentDetail },
     },
-  }, async (request, reply) => withResidence(db, residenceOf(request), async (db) => {
+  }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
-    const row = await withResidence(db, residenceId, async (trx) => {
+    const row = await transaction(db, async (trx) => {
       const row = await trx.insertInto('residents').values({
         residence_id: residenceId,
         first_name: requiredName(b.firstName, 'Prénom'),
@@ -160,9 +163,8 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
       return row;
     });
-    reply.code(201);   // envoyé après le COMMIT de withResidence
-    return toDetail(row, true);
-  }));
+    return reply.code(201).send(toDetail(row, true));
+  });
 
   // Modification partielle. Départ : status « parti » + leftAt ; retour : status « actif »
   app.patch('/residents/:id', {
@@ -178,7 +180,8 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       }, { minProperties: 1 }),
       response: { 200: ResidentDetail },
     },
-  }, async (request) => withResidence(db, residenceOf(request), async (db) => {
+  }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     const current = await loadResident(db, residenceId, request.params.id);
@@ -208,7 +211,7 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       throw badRequest('invalid_left_at', "La date de départ précède la date d'admission.");
     }
 
-    const row = await withResidence(db, residenceId, async (trx) => {
+    const row = await transaction(db, async (trx) => {
       const row = await trx.updateTable('residents').set(changes)
         .where('id', '=', current.id).returningAll().executeTakeFirstOrThrow();
       await audit(trx, {
@@ -235,7 +238,7 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       return row;
     });
     return toDetail(row, true);
-  }));
+  });
 
   // Export complet du dossier d'un résident, pour répondre à une demande
   // d'accès (Loi 25, art. 27) : fiche entière (champs réservés compris),
@@ -244,7 +247,8 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.get('/residents/:id/export', {
     preHandler: requireRole('responsable'),
     schema: { params: IdParams },
-  }, async (request, reply) => withResidence(db, residenceOf(request), async (db) => {
+  }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const resident = await loadResident(db, residenceId, request.params.id);
 
@@ -312,7 +316,7 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
         user: l.user_id ? { id: l.user_id, firstName: l.first_name, lastName: l.last_name, role: l.role } : null,
       })),
     };
-  }));
+  });
 };
 
 export default residentRoutes;
