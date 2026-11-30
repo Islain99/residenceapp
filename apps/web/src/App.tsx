@@ -27,6 +27,8 @@ import { SchedulePage } from './pages/SchedulePage';
 import { ShiftTypesPage } from './pages/ShiftTypesPage';
 import { TeamPage } from './pages/TeamPage';
 import { PresencePage } from './pages/PresencePage';
+import { TimesheetDetailPage } from './pages/TimesheetDetailPage';
+import { PresenceLayout, TimesheetsPage } from './pages/TimesheetsPage';
 import { TimeClockPage } from './pages/TimeClockPage';
 import { TimeClockSettingsPage } from './pages/TimeClockSettingsPage';
 import { PlatformAdminsPage } from './pages/platform/PlatformAdminsPage';
@@ -134,7 +136,15 @@ const router = createBrowserRouter([
                   { path: 'audit', element: <AuditPage /> },
                 ],
               },
-              { path: 'presences', element: <FeatureGate needs={PAGE_NEEDS['/presences']!}><PresencePage /></FeatureGate> },
+              {
+                path: 'presences',
+                element: <FeatureGate needs={PAGE_NEEDS['/presences']!}><PresenceLayout /></FeatureGate>,
+                children: [
+                  { index: true, element: <PresencePage /> },
+                  { path: 'feuilles', element: <TimesheetsPage /> },
+                  { path: 'feuilles/:userId', element: <TimesheetDetailPage /> },
+                ],
+              },
               { path: 'equipe', element: <Navigate to="/administration/equipe" replace /> },
             ],
           },

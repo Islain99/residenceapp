@@ -618,3 +618,44 @@ export interface PresenceBoard {
   counts: Record<PresenceStatus, number>;
   employees: PresenceRow[];
 }
+// Feuilles de temps (API : routes/timesheets.ts)
+export type TimesheetStatus = 'pending' | 'approved' | 'rejected' | 'correction_requested';
+
+export interface TimesheetTotals {
+  plannedMinutes: number;
+  workedMinutes: number;
+  regularMinutes: number;
+  overtimeMinutes: number;
+  paidBreakMinutes: number;
+  unpaidBreakMinutes: number;
+  absenceMinutes: number;
+}
+
+export interface PayPeriod { start: string; end: string; previous: string; next: string; current: boolean }
+
+export interface TimesheetRow {
+  user: { id: string; firstName: string; lastName: string; role: Role; isActive: boolean; avatar: string | null; avatarColor: string | null };
+  status: TimesheetStatus;
+  frozen: boolean;
+  locked: boolean;
+  totals: TimesheetTotals;
+  daysWorked: number;
+  openSessions: number;
+  manualPunches: number;
+  outsideZonePunches: number;
+}
+
+export interface TimesheetList { period: PayPeriod; rows: TimesheetRow[]; totals: TimesheetTotals }
+
+export interface TimesheetDetail extends TimesheetRow {
+  period: PayPeriod;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+  reviewReason: string | null;
+  days: (TimesheetTotals & {
+    date: string;
+    shifts: { id: string; label: string; workDate: string; start: string; end: string; missed: boolean }[];
+    sessions: WorkSession[];
+  })[];
+  events: { action: string; reason: string | null; actor: string; at: string }[];
+}

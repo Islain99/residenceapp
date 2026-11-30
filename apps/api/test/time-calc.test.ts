@@ -95,6 +95,13 @@ describe('périodes de travail', () => {
     expect(clockStatus(sessions).status).toBe('working');
   });
 
+  it('quart ouvert au-delà de la durée maximale : hors service, rendu à part', () => {
+    const { sessions } = buildSessions([punch('shift_start', at('2026-03-02 08:00'))], MAX_SHIFT);
+    expect(clockStatus(sessions, at('2026-03-02 20:00'), MAX_SHIFT).status).toBe('working');
+    const later = clockStatus(sessions, at('2026-03-03 08:00'), MAX_SHIFT);
+    expect(later).toMatchObject({ status: 'off', session: null, stale: { startPunchId: sessions[0]!.startPunchId } });
+  });
+
   it('période en cours : comptée jusqu’à maintenant, ou 0 pour la feuille de temps', () => {
     const { sessions } = buildSessions([
       punch('shift_start', at('2026-03-02 08:00')),

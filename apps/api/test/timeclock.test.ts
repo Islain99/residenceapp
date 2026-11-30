@@ -84,6 +84,17 @@ describe('pointer un quart', () => {
     await punch('infirmiere', { kind: 'shift_end' });
   });
 
+  it('quart oublié il y a 3 jours : l’employé est hors service et peut commencer un nouveau quart', async () => {
+    const old = new Date(Date.now() - 3 * 86_400_000);
+    await withResidence(app.db, RESIDENCE_A, (db) => db.insertInto('time_punches').values({
+      residence_id: RESIDENCE_A, user_id: ids.userId('infirmiere'), kind: 'shift_start', at: old,
+      method: 'manual', recorded_by: ids.userId('responsable'), reason: 'test',
+    }).execute());
+    expect((await me('infirmiere')).status).toBe('off');
+    expect((await punch('infirmiere', { kind: 'shift_start' })).statusCode).toBe(201);
+    expect((await punch('infirmiere', { kind: 'shift_end' })).statusCode).toBe(201);
+  });
+
   it('un pointage enregistré ne se modifie pas ; l’annulation, oui (motif)', async () => {
     const [row] = await withResidence(app.db, RESIDENCE_A, (db) => db.selectFrom('time_punches').select('id')
       .where('user_id', '=', ids.userId('prepose1')).limit(1).execute());
@@ -177,10 +188,11 @@ describe('zone géographique', () => {
   it('réglages : période de paie alignée sur le premier jour de la semaine', async () => {
     expect((await call('responsable', 'PATCH', '/timeclock/settings', { payPeriodAnchor: '2026-01-05' })).json().error)
       .toBe('invalid_pay_period');   // lundi, semaine du dimanche
+    // Premier jour de semaine le plus proche ; l'aller-retour redonne la même période
     const monday = await call('responsable', 'PATCH', '/timeclock/settings', { weekStartsOn: 1 });
-    expect(monday.json()).toMatchObject({ weekStartsOn: 1, payPeriodAnchor: '2025-12-29' });
+    expect(monday.json()).toMatchObject({ weekStartsOn: 1, payPeriodAnchor: '2026-01-05' });
     const back = await call('responsable', 'PATCH', '/timeclock/settings', { weekStartsOn: 0 });
-    expect(back.json()).toMatchObject({ weekStartsOn: 0, weeklyOvertimeHours: 40 });
+    expect(back.json()).toMatchObject({ weekStartsOn: 0, payPeriodAnchor: '2026-01-04', weeklyOvertimeHours: 40 });
     expect((await call('prepose1', 'PATCH', '/timeclock/settings', { weeklyOvertimeHours: 30 })).statusCode).toBe(403);
   });
 });

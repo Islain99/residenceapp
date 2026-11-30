@@ -30,7 +30,7 @@ import { transaction } from '../lib/rls.js';
 import { DateOnly, IdParams, Nullable, Text, Uuid } from '../lib/schemas.js';
 import {
   addDays, applyOvertime, buildSessions, clockStatus, dayTotals, daysBetween, localDate, PUNCH_KINDS,
-  sessionTotals, toMinutes, weekStart, type PunchKind, type WorkSession,
+  sessionTotals, toMinutes, weekday, weekStart, type PunchKind, type WorkSession,
 } from '../lib/time-calc.js';
 import {
   BREAK_TYPE_COLUMNS, breakRules, checkGeofence, lastShiftStart, loadBreakTypes, loadSettings, plannedShifts,
@@ -40,7 +40,7 @@ import {
 import { PRESENCE_STATUSES, presenceOf, type PresenceStatus } from '../lib/presence.js';
 
 const MAX_RANGE_DAYS = 62;
-const EMPLOYEE_ROLES = ['prepose', 'infirmiere'];
+export const EMPLOYEE_ROLES = ['prepose', 'infirmiere'];
 
 // ---------------------------------------------------------------------
 // Schémas
@@ -64,7 +64,7 @@ const SettingsBody = Type.Object({
   maxShiftHours: Type.Integer(),
 });
 
-const Totals = Type.Object({
+export const Totals = Type.Object({
   workedMinutes: Type.Integer(), paidBreakMinutes: Type.Integer(), unpaidBreakMinutes: Type.Integer(),
 });
 
@@ -73,7 +73,7 @@ const BreakSpanBody = Type.Object({
   start: Type.String(), end: Nullable(Type.String()),
 });
 
-const SessionBody = Type.Object({
+export const SessionBody = Type.Object({
   start: Type.String(),
   end: Nullable(Type.String()),
   abandoned: Type.Boolean(),          // départ jamais pointé
@@ -83,7 +83,7 @@ const SessionBody = Type.Object({
   ...Totals.properties,
 });
 
-const PlannedShiftBody = Type.Object({
+export const PlannedShiftBody = Type.Object({
   id: Type.String(), label: Type.String(), workDate: Type.String(), start: Type.String(), end: Type.String(),
 });
 
@@ -146,7 +146,7 @@ const Location = Type.Object({
   accuracy: Type.Number({ minimum: 0, maximum: 100_000 }),
 });
 
-const iso = (d: Date) => d.toISOString();
+export const iso = (d: Date) => d.toISOString();
 const isUniqueViolation = (err: unknown) => (err as { code?: string }).code === '23505';
 const isCheckViolation = (err: unknown) => (err as { code?: string }).code === '23514';
 
@@ -163,7 +163,7 @@ function cleanLabel(value: string) {
 }
 
 // Totaux en minutes
-const minutes = (t: { workedSeconds: number; paidBreakSeconds: number; unpaidBreakSeconds: number }) => ({
+export const minutes = (t: { workedSeconds: number; paidBreakSeconds: number; unpaidBreakSeconds: number }) => ({
   workedMinutes: toMinutes(t.workedSeconds),
   paidBreakMinutes: toMinutes(t.paidBreakSeconds),
   unpaidBreakMinutes: toMinutes(t.unpaidBreakSeconds),
@@ -191,7 +191,8 @@ async function myState(db: Db, request: FastifyRequest) {
     ? await punchesSince(db, userId, lastStart) : [];
   const punches = [...new Map([...extra, ...weekPunches].map((p) => [p.id, p])).values()];
   const { sessions } = buildSessions(punches, settings.maxShiftHours * 3600_000);
-  const state = clockStatus(sessions);
+  // Quart resté ouvert au-delà de la durée maximale : hors service (départ non pointé)
+  const state = clockStatus(sessions, now, settings.maxShiftHours * 3600_000);
 
   const days = applyOvertime(dayTotals(sessions, rules, timeZone, now).filter((d) => d.date >= week), {
     weeklyHours: settings.weeklyOvertimeHours, dailyHours: settings.dailyOvertimeHours, weekStartsOn: settings.weekStartsOn,
@@ -234,7 +235,7 @@ async function myState(db: Db, request: FastifyRequest) {
 }
 
 // Période de travail → réponse (pauses nommées, totaux)
-function toSession(session: WorkSession, types: BreakTypeRow[], rules: ReturnType<typeof breakRules>,
+export function toSession(session: WorkSession, types: BreakTypeRow[], rules: ReturnType<typeof breakRules>,
   flags: Map<string, { manual: boolean; outside: boolean }>, until: Date | null) {
   const ids = [session.startPunchId, session.endPunchId, ...session.breaks.flatMap((b) => [b.startPunchId, b.endPunchId])]
     .filter((id): id is string => id !== null);
@@ -498,9 +499,12 @@ const timeclockRoutes: FastifyPluginAsyncTypebox = async (app) => {
       ...Object.fromEntries(Object.entries(b).filter(([k]) => k !== 'geofence')),
       geofence: { ...current.geofence, ...b.geofence },
     } as TimeclockSettings;
-    // Semaine qui commence un autre jour : la période de paie suit (même semaine)
+    // Semaine qui commence un autre jour : la période de paie commence au
+    // premier jour de semaine le plus proche (un aller-retour redonne la même
+    // période : dimanche 4 → lundi 5 → dimanche 4)
     if (b.weekStartsOn !== undefined && b.payPeriodAnchor === undefined) {
-      next.payPeriodAnchor = weekStart(current.payPeriodAnchor, b.weekStartsOn);
+      const back = (weekday(current.payPeriodAnchor) - b.weekStartsOn + 7) % 7;
+      next.payPeriodAnchor = addDays(current.payPeriodAnchor, back <= 3 ? -back : 7 - back);
     }
     if (new Date(`${next.payPeriodAnchor}T00:00:00Z`).getUTCDay() !== next.weekStartsOn) {
       throw badRequest('invalid_pay_period', 'Une période de paie commence le premier jour de la semaine.');

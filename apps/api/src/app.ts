@@ -32,6 +32,7 @@ import scheduleRoutes from './routes/schedule.js';
 import staffRoutes from './routes/staff.js';
 import statsRoutes from './routes/stats.js';
 import timeclockRoutes from './routes/timeclock.js';
+import timesheetRoutes from './routes/timesheets.js';
 import userRoutes from './routes/users.js';
 
 declare module 'fastify' {
@@ -187,6 +188,7 @@ export async function buildApp(
   await app.register(scheduleRoutes);
   await app.register(statsRoutes);
   await app.register(timeclockRoutes);
+  await app.register(timesheetRoutes);
   await app.register(assistanceRoutes);
   await app.register(platformRoutes);
   await app.register(pushRoutes);

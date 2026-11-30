@@ -37,7 +37,8 @@ export interface Presence {
 const MIN = 60_000;
 
 // Une période de travail couvre-t-elle (au moins en partie) ce quart prévu ?
-const covers = (s: WorkSession, shift: PlannedShift, early: number, now: Date) =>
+// (aussi utilisé par les feuilles de temps : absences)
+export const covers = (s: WorkSession, shift: PlannedShift, early: number, now: Date) =>
   s.start.getTime() <= shift.end.getTime() && (s.end ?? now).getTime() >= shift.start.getTime() - early * MIN;
 
 export function presenceOf(sessions: WorkSession[], shifts: PlannedShift[], rules: Map<string, BreakRule>,
@@ -45,7 +46,8 @@ export function presenceOf(sessions: WorkSession[], shifts: PlannedShift[], rule
   const today = localDate(now, r.timeZone);
   const yesterday = addDays(today, -1);
   const t = now.getTime();
-  const state = clockStatus(sessions);
+  // Quart ouvert depuis plus que la durée maximale : rendu à part (stale), incomplet
+  const state = clockStatus(sessions, now, r.maxShiftHours * 3600_000);
   const recent = sessions.filter((s) => localDate(s.start, r.timeZone) >= yesterday);
   const todays = sessions.filter((s) => localDate(s.start, r.timeZone) === today);
   const worked = todays.reduce((sum, s) => sum + sessionTotals(s, rules, now).workedSeconds, 0);
@@ -69,17 +71,16 @@ export function presenceOf(sessions: WorkSession[], shifts: PlannedShift[], rule
   };
 
   if (state.session) {
-    const stale = t - state.session.start.getTime() > r.maxShiftHours * 3600_000;
     const open = state.openBreak;
     const rule = open ? rules.get(open.breakTypeId) : undefined;
     const currentBreak = open ? {
       breakTypeId: open.breakTypeId, start: open.start,
       overMax: rule?.maxMinutes != null && t - open.start.getTime() > rule.maxMinutes * MIN,
     } : null;
-    const status: PresenceStatus = stale ? 'incomplete' : state.status === 'on_break' ? 'on_break' : 'working';
+    const status: PresenceStatus = state.status === 'on_break' ? 'on_break' : 'working';
     return { ...base, status, since: open?.start ?? state.session.start, plannedShift: matched ?? current ?? null, currentBreak };
   }
-  const abandoned = recent.find((s) => s.abandoned);
+  const abandoned = state.stale ?? recent.find((s) => s.abandoned);
   if (abandoned) return { ...base, status: 'incomplete', since: abandoned.start, plannedShift: current ?? null };
   const lastMissed = missed.at(-1);
   if (lastMissed && lastMissed.end.getTime() > t) return { ...base, status: 'late', since: lastMissed.start, plannedShift: lastMissed };

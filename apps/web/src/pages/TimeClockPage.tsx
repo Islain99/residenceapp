@@ -249,7 +249,8 @@ function History({ today }: { today: string }) {
   );
 }
 
-function SessionLine({ session }: { session: WorkSession }) {
+// Une période de travail : heures, pastilles, pauses (aussi dans les feuilles de temps)
+export function SessionLine({ session }: { session: WorkSession }) {
   const { t } = useTranslation();
   // Départ non pointé : signalé par la pastille
   const end = session.end ? formatTime(session.end) : session.abandoned ? '?' : t('timeclock.history.inProgress');

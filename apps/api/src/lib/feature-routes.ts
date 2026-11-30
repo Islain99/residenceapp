@@ -119,6 +119,8 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'GET /timeclock/break-types': read('timeclock'),
   'POST /timeclock/break-types': full('timeclock'),
   'PATCH /timeclock/break-types/:id': full('timeclock'),
+  'GET /timesheets': read('timeclock'),
+  'GET /timesheets/:userId': read('timeclock'),
 
   // Messagerie et annonces (routes/messages.ts filtre ensuite par conversation)
   'GET /conversations': conversations,

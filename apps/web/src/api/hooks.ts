@@ -10,7 +10,7 @@ import type {
   NotePage, Resident, ResidentInput, ResidentSummary, StaffMember,
   AssistanceGrant, NewResidenceInput, OpenAssistanceGrant, PlatformAccount, PlatformAuditPage, PlatformResidence,
   PlatformResidenceDetail, PlatformSecurity, MfaStatus, PushConfig, PushPreferences,
-  ProfileInput, User, FeatureChange, BreakType, PresenceBoard, PunchInput, PunchResult, TimeclockHistory, TimeclockMe, TimeclockSettings, FeatureKey, FeatureLevel, FeatureSettings, PlatformFeatures, ResidenceFeatures,
+  ProfileInput, User, FeatureChange, BreakType, PresenceBoard, TimesheetDetail, TimesheetList, PunchInput, PunchResult, TimeclockHistory, TimeclockMe, TimeclockSettings, FeatureKey, FeatureLevel, FeatureSettings, PlatformFeatures, ResidenceFeatures,
 } from './types';
 
 export interface NoteFilters {
@@ -704,3 +704,16 @@ export function useSaveBreakType(id?: string) {
 // Présences (responsable) : relues toutes les 30 s
 export const usePresence = () =>
   useQuery({ queryKey: ['timeclock', 'presence'], queryFn: () => api<PresenceBoard>('/timeclock/presence'), refetchInterval: 30_000 });
+// Feuilles de temps (responsable)
+export const useTimesheets = (period?: string) =>
+  useQuery({
+    queryKey: ['timeclock', 'timesheets', period],
+    queryFn: () => api<TimesheetList>('/timesheets', { query: { period } }),
+    placeholderData: (previous) => previous,
+  });
+
+export const useTimesheet = (userId: string, period?: string) =>
+  useQuery({
+    queryKey: ['timeclock', 'timesheet', userId, period],
+    queryFn: () => api<TimesheetDetail>(`/timesheets/${userId}`, { query: { period } }),
+  });

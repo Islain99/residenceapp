@@ -124,12 +124,20 @@ export function buildSessions(punches: CalcPunch[], maxShiftMs: number): { sessi
   return { sessions, issues };
 }
 
-// État actuel d'une personne : dernière période encore ouverte
-export function clockStatus(sessions: WorkSession[]): { status: ClockStatus; session: WorkSession | null; openBreak: BreakSpan | null } {
+// État actuel d'une personne : dernière période encore ouverte. Avec « now »
+// et la durée maximale d'un quart : une période ouverte depuis plus longtemps
+// n'est plus en cours (départ jamais pointé) ; elle est rendue à part (stale)
+// et l'employé, hors service, peut commencer un nouveau quart.
+export function clockStatus(sessions: WorkSession[], now?: Date, maxShiftMs?: number): {
+  status: ClockStatus; session: WorkSession | null; openBreak: BreakSpan | null; stale: WorkSession | null;
+} {
   const last = sessions.at(-1);
-  if (!last || last.end !== null || last.abandoned) return { status: 'off', session: null, openBreak: null };
+  if (!last || last.end !== null || last.abandoned) return { status: 'off', session: null, openBreak: null, stale: null };
+  if (now && maxShiftMs !== undefined && now.getTime() - last.start.getTime() > maxShiftMs) {
+    return { status: 'off', session: null, openBreak: null, stale: last };
+  }
   const pending = last.breaks.find((b) => b.end === null) ?? null;
-  return { status: pending ? 'on_break' : 'working', session: last, openBreak: pending };
+  return { status: pending ? 'on_break' : 'working', session: last, openBreak: pending, stale: null };
 }
 
 export interface SessionTotals {
