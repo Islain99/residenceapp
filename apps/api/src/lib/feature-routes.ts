@@ -159,6 +159,25 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'POST /incidents/:id/close': full('incidents'),
   'POST /incidents/:id/reopen': full('incidents'),
   'POST /incidents/:id/cancel': full('incidents'),
+
+  // Absences et remplacements (approuver, offrir, confirmer : la responsable, dans la route)
+  'GET /absences': read('absences'),
+  'GET /absences/preview': read('absences'),
+  'GET /absences/:id': read('absences'),
+  'POST /absences': full('absences'),
+  'POST /absences/:id/approve': full('absences'),
+  'POST /absences/:id/refuse': full('absences'),
+  'POST /absences/:id/cancel': full('absences'),
+  'POST /absences/:id/keep': full('absences'),
+  'GET /absence-settings': read('absences'),
+  'PUT /absence-settings': full('absences'),
+  'POST /absence-blackouts': full('absences'),
+  'POST /absence-blackouts/:id/remove': full('absences'),
+  'GET /vacation/balance': read('absences'),
+  'GET /vacation/balances': read('absences'),
+  'GET /vacation/adjustments': read('absences'),
+  'PUT /vacation/entitlements': full('absences'),
+  'POST /vacation/adjustments': full('absences'),
 };
 
 export const routeKey = (method: string, url: string) => `${method} ${url}`;

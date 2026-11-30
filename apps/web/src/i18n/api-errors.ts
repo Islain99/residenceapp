@@ -118,4 +118,18 @@ export const API_ERRORS_EN: Record<string, string> = {
   disclosure_required: 'Accident: say when the family or representative was told.',
   incident_not_closed: 'Only a closed report can be reopened.',
   invalid_notified_at: 'The notification date is in the future.',
+  // Absences et banque de vacances
+  comment_required: 'A comment is required.',
+  invalid_shift: 'This shift isn’t on this employee’s schedule.',
+  report_window: 'An illness or emergency is reported for today or tomorrow; otherwise, make a request.',
+  date_in_past: 'An absence request can’t start in the past.',
+  absence_overlap: 'An absence already covers some of these dates.',
+  absence_not_pending: 'This request already has an answer.',
+  invalid_vacation_days: 'Vacation days apply only to vacations.',
+  absence_closed: 'This absence is already refused or cancelled.',
+  absence_past: 'This absence is over.',
+  cancel_already_requested: 'Cancellation is already requested.',
+  no_cancel_request: 'No cancellation request for this absence.',
+  invalid_year_start: 'Invalid start date for the reference year.',
+  invalid_days: 'An adjustment adds or removes at least half a day.',
 };

@@ -23,6 +23,7 @@ import healthRecordRoutes from './routes/health-records.js';
 import documentRoutes from './routes/documents.js';
 import medicationRoutes from './routes/medications.js';
 import incidentRoutes from './routes/incidents.js';
+import absenceRoutes from './routes/absences.js';
 import messageRoutes from './routes/messages.js';
 import noteRoutes from './routes/notes.js';
 import passwordRoutes from './routes/password.js';
@@ -193,6 +194,7 @@ export async function buildApp(
   await app.register(medicationRoutes);
   await app.register(documentRoutes);
   await app.register(incidentRoutes);
+  await app.register(absenceRoutes);
   checkRoutes = false;
 
   return app;
