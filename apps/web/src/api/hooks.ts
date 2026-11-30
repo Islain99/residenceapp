@@ -14,6 +14,8 @@ import type {
   Administration, AdministrationInput, DocumentCategory, HealthAlerts, HealthFields, HealthProfile, HealthVersion,
   Incident, IncidentDetail, IncidentInput, IncidentSummary, IncidentType, Mar, Medication, MedicationDetail,
   MedicationInput, ResidentDocument,
+  Absence, AbsenceDetail, AbsenceInput, AbsencePreview, AbsenceSettings, AbsenceSettingsView, AbsenceStatus, AbsenceType,
+  Candidate, ShiftCheck, ShiftOffer, UncoveredShift, VacationAdjustment, VacationBalance,
 } from './types';
 
 export interface NoteFilters {
@@ -53,8 +55,8 @@ export const useAudit = (filters: AuditFilters) =>
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
-export const useStaff = () =>
-  useQuery({ queryKey: ['staff'], queryFn: () => api<StaffMember[]>('/staff'), staleTime: 10 * 60_000 });
+export const useStaff = (enabled = true) =>
+  useQuery({ enabled, queryKey: ['staff'], queryFn: () => api<StaffMember[]>('/staff'), staleTime: 10 * 60_000 });
 
 export const useResidents = (status: 'actif' | 'parti' | 'all' = 'actif', q = '') =>
   useQuery({
@@ -314,10 +316,11 @@ export function useSaveShiftType(id?: string) {
   });
 }
 
-export const useShifts = (from: string, to: string, userId?: string) =>
-  useQuery({ queryKey: ['shifts', from, to, userId], queryFn: () => api<Shift[]>('/shifts', { query: { from, to, userId } }) });
+export const useShifts = (from: string, to: string, userId?: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['shifts', from, to, userId], queryFn: () => api<Shift[]>('/shifts', { query: { from, to, userId } }) });
 
 export interface ShiftInput {
+  confirmAbsent?: boolean;   // placer quand même un quart un jour d'absence
   userId: string;
   workDate: string;
   shiftTypeId: string;
@@ -333,7 +336,7 @@ export function useSaveShift(id?: string) {
       id
         ? api<Shift>(`/shifts/${id}`, { method: 'PATCH', body: input })
         : api<Shift>('/shifts', { method: 'POST', body: input }),
-    onSuccess: () => invalidate('shifts'),
+    onSuccess: () => invalidate('shifts', 'uncovered'),
   });
 }
 
@@ -341,7 +344,7 @@ export function useCancelShift() {
   const invalidate = useInvalidate();
   return useMutation({
     mutationFn: (id: string) => api<void>(`/shifts/${id}/cancel`, { method: 'POST', body: {} }),
-    onSuccess: () => invalidate('shifts'),
+    onSuccess: () => invalidate('shifts', 'uncovered', 'absence'),
   });
 }
 
@@ -837,4 +840,122 @@ export function useIncidentAction(id: string) {
 export async function downloadIncidentRegister(year: number) {
   const name = `${i18n.t('health.incidents.registerFile')}-${year}.csv`;
   saveBlob(await api<Blob>('/incidents/export', { query: { year }, asBlob: true }), name);
+}
+
+// ---------------------------------------------------------------------
+// Absences, remplacements, banque de vacances
+// ---------------------------------------------------------------------
+const ABSENCES = ['absences', 'absence', 'shifts', 'uncovered', 'shift-offers', 'vacation'];
+
+export interface AbsenceFilters { status?: AbsenceStatus | 'open'; userId?: string; from?: string; to?: string }
+
+export const useAbsences = (filters: AbsenceFilters = {}, enabled = true) =>
+  useQuery({ enabled, queryKey: ['absences', filters], queryFn: () => api<Absence[]>('/absences', { query: { ...filters } }) });
+
+export const useAbsence = (id: string | null) =>
+  useQuery({ enabled: Boolean(id), queryKey: ['absence', id], queryFn: () => api<AbsenceDetail>(`/absences/${id}`) });
+
+export interface PreviewInput { type: AbsenceType; startDate: string; endDate: string; shiftId?: string; userId?: string }
+
+export const useAbsencePreview = (input: PreviewInput | null) =>
+  useQuery({
+    enabled: Boolean(input && input.startDate && input.endDate && input.endDate >= input.startDate),
+    queryKey: ['absences', 'preview', input],
+    queryFn: () => api<AbsencePreview>('/absences/preview', { query: { ...input! } }),
+  });
+
+export function useCreateAbsence() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: AbsenceInput) => api<Absence>('/absences', { method: 'POST', body: input }),
+    onSuccess: () => invalidate(...ABSENCES),
+  });
+}
+
+export function useAbsenceAction() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, action, body }: { id: string; action: 'approve' | 'refuse' | 'cancel' | 'keep'; body: object }) =>
+      api<Absence>(`/absences/${id}/${action}`, { method: 'POST', body }),
+    onSuccess: () => invalidate(...ABSENCES),
+  });
+}
+
+// Réglages : ceux de ma résidence, ou ceux d'une résidence (administration de la plateforme)
+const settingsPath = (residenceId?: string) => residenceId ? `/platform/residences/${residenceId}/absence-settings` : '/absence-settings';
+
+export const useAbsenceSettings = (residenceId?: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['absence-settings', residenceId ?? 'mine'], queryFn: () => api<AbsenceSettingsView>(settingsPath(residenceId)) });
+
+export function useSaveAbsenceSettings(residenceId?: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: AbsenceSettings) => api<AbsenceSettingsView>(settingsPath(residenceId), { method: 'PUT', body: input }),
+    onSuccess: () => invalidate('absence-settings'),
+  });
+}
+
+export function useBlackoutAction(residenceId?: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: { add: { startDate: string; endDate: string; label: string } } | { remove: string }) => 'add' in input
+      ? api<AbsenceSettingsView>(residenceId ? `/platform/residences/${residenceId}/absence-blackouts` : '/absence-blackouts', { method: 'POST', body: input.add })
+      : api<AbsenceSettingsView>(residenceId ? `/platform/absence-blackouts/${input.remove}/remove` : `/absence-blackouts/${input.remove}/remove`, { method: 'POST', body: {} }),
+    onSuccess: () => invalidate('absence-settings'),
+  });
+}
+
+export const useVacationBalance = (userId?: string, date?: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['vacation', 'balance', userId ?? 'me', date], queryFn: () => api<VacationBalance>('/vacation/balance', { query: { userId, date } }) });
+
+export const useVacationBalances = (date?: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['vacation', 'balances', date], queryFn: () => api<VacationBalance[]>('/vacation/balances', { query: { date } }) });
+
+export const useVacationAdjustments = (userId: string, yearStart: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['vacation', 'adjustments', userId, yearStart], queryFn: () => api<VacationAdjustment[]>('/vacation/adjustments', { query: { userId, yearStart } }) });
+
+export function useVacationAction() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: { entitlement: { userId: string; yearStart: string; days: number } } | { adjustment: { userId: string; yearStart: string; days: number; reason: string } }) =>
+      'entitlement' in input
+        ? api<VacationBalance>('/vacation/entitlements', { method: 'PUT', body: input.entitlement })
+        : api<VacationBalance>('/vacation/adjustments', { method: 'POST', body: input.adjustment }),
+    onSuccess: () => invalidate('vacation'),
+  });
+}
+
+export const useUncoveredShifts = (enabled = true) =>
+  useQuery({ enabled, queryKey: ['uncovered'], queryFn: () => api<UncoveredShift[]>('/shifts/uncovered'), refetchInterval: 60_000 });
+
+export const useCandidates = (shiftId: string | null) =>
+  useQuery({ enabled: Boolean(shiftId), queryKey: ['uncovered', 'candidates', shiftId], queryFn: () => api<{ threshold: number; candidates: Candidate[] }>(`/shifts/${shiftId}/candidates`) });
+
+export const useShiftCheck = (input: { userId: string; workDate: string; shiftTypeId: string; startTime?: string; endTime?: string } | null) =>
+  useQuery({
+    enabled: Boolean(input?.shiftTypeId),
+    queryKey: ['shifts', 'check', input],
+    queryFn: () => api<ShiftCheck>('/shifts/check', { query: { ...input! } }),
+  });
+
+export const useShiftOffers = (enabled = true) =>
+  useQuery({ enabled, queryKey: ['shift-offers'], queryFn: () => api<ShiftOffer[]>('/shift-offers'), refetchInterval: 60_000 });
+
+export function useReplacementAction() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input:
+      | { offer: string; message: string | null }
+      | { assign: string; userId: string }
+      | { confirm: string; userId: string }
+      | { withdraw: string }
+      | { respond: string; available: boolean }) => {
+      if ('offer' in input) return api<unknown>(`/shifts/${input.offer}/offers`, { method: 'POST', body: { message: input.message } });
+      if ('assign' in input) return api<unknown>(`/shifts/${input.assign}/assign`, { method: 'POST', body: { userId: input.userId } });
+      if ('confirm' in input) return api<unknown>(`/shift-offers/${input.confirm}/confirm`, { method: 'POST', body: { userId: input.userId } });
+      if ('withdraw' in input) return api<unknown>(`/shift-offers/${input.withdraw}/withdraw`, { method: 'POST', body: {} });
+      return api<unknown>(`/shift-offers/${input.respond}/respond`, { method: 'POST', body: { available: input.available } });
+    },
+    onSuccess: () => invalidate(...ABSENCES),
+  });
 }

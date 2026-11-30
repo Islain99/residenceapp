@@ -91,6 +91,8 @@ export default {
       followUpsHint: 'A follow-up is assigned to me, or comes due.',
       incidents: 'Incidents and accidents',
       incidentsHint: 'A report is made in the residence.',
+      absences: 'Absences and replacements',
+      absencesHint: 'Requests, answers, offered shifts, replacements.',
     },
   },
   mfa: {

@@ -72,6 +72,10 @@ export default {
         title: 'Report an incident or accident',
         body: 'Incidents › “Report” (or from the resident’s page): when, where, what happened, what you did.\nSeverity A or B: incident (the resident wasn’t affected); C to I: accident.\nYou can complete your report until the nurse starts the analysis.\nThe nurse and the manager are told right away.',
       },
+      absences: {
+        title: 'Absences and offered shifts',
+        body: 'Schedule › My absences › “Request leave”: vacation (14 days’ notice by default), personal or family leave, training. The preview shows the shifts affected and your vacation balance; the manager approves or refuses.\n“I can’t come in”: illness or emergency, for today or tomorrow. It applies right away and the manager is told. Don’t write medical information.\nA pending request can be cancelled; for an approved absence: “Ask to cancel”.\nSchedule › Offered shifts: “I’m available” for a shift to fill in your role. The manager chooses; if no one is chosen an hour before the shift, the first person available is confirmed automatically.',
+      },
     },
     infirmiere: {
       intro: 'On top of the team’s work: priority instructions, corrections, managing residents.',
@@ -105,6 +109,10 @@ export default {
       security: {
         title: 'Two-factor authentication',
         body: 'Required for your account: a code from your authenticator app at each sign-in.\nKeep your backup codes somewhere safe; new ones can be generated in My profile.\nLost phone and codes: the platform administration resets your two-factor authentication.',
+      },
+      absences: {
+        title: 'Absences and replacements',
+        body: 'Schedule › Absences: requests to handle (short notice, blackout period, too many absent, over balance), shifts to fill, upcoming absences, history, vacation balances.\nA shift to fill: “Offer to the team” (same role only) or “Choose a replacement”; the week’s hours show, with a warning above the threshold (40 h by default).\nReminder if a shift isn’t filled 12 hours before; the first person available is confirmed automatically an hour before (purple in the schedule).\nBalances: enter each employee’s yearly entitlement (year starting May 1) and adjustments.\nAdministration › Absences: illness applied right away or not, notice, maximum absent, thresholds, blackout periods.',
       },
       team: {
         title: 'The team',

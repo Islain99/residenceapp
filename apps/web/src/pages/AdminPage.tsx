@@ -1,4 +1,4 @@
-// Administration (responsable) : onglets Équipe, Catégories, Quarts, Messagerie,
+// Administration (responsable) : onglets Équipe, Catégories, Quarts, Absences, Messagerie,
 // Fonctionnalités (lecture seule), Assistance, Journal d'audit.
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
@@ -10,6 +10,7 @@ const TABS = [
   { to: 'equipe', label: 'team', needs: null },
   { to: 'categories', label: 'categories', needs: [['journal']] },
   { to: 'quarts', label: 'shifts', needs: [['schedule', 'full']] },
+  { to: 'absences', label: 'absences', needs: [['absences']] },
   { to: 'messagerie', label: 'messaging', needs: null },
   { to: 'fonctionnalites', label: 'features', needs: null },
   { to: 'assistance', label: 'assistance', needs: null },

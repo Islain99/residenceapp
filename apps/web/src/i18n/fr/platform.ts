@@ -143,7 +143,7 @@ export default {
       messaging: 'Messagerie', announcements: 'Annonces', agenda: 'Agenda', schedule: 'Horaires',
       residents: 'Résidents', stats: 'Statistiques', dictation: 'Dictée',
       health: 'Dossier de santé', medications: 'Médicaments', mar: 'Administration des médicaments',
-      documents: 'Documents', incidents: 'Incidents et accidents',
+      documents: 'Documents', incidents: 'Incidents et accidents', absences: 'Absences et remplacements',
     },
     moduleHints: {
       handover: 'Ce qui s’est passé depuis la dernière relève',
@@ -162,6 +162,7 @@ export default {
       mar: 'Feuille d’administration : consulter ; inscrire les doses',
       documents: 'Ordonnances, résultats, lettres : consulter ; ajouter',
       incidents: 'Registre : consulter ; déclarer (analyse : infirmière, responsable)',
+      absences: 'Ses absences et les quarts offerts : consulter ; demander, se dire disponible',
     },
     roleOnly: '— (rôle)',
     roleOnlyHint: 'Ce rôle n’y a pas accès, quel que soit le réglage.',

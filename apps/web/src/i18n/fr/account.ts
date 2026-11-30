@@ -90,6 +90,8 @@ export default {
       followUpsHint: 'Un suivi m’est confié, ou arrive à échéance.',
       incidents: 'Incidents et accidents',
       incidentsHint: 'Une déclaration est faite dans la résidence.',
+      absences: 'Absences et remplacements',
+      absencesHint: 'Demandes, réponses, quarts offerts, remplacements.',
     },
   },
   mfa: {

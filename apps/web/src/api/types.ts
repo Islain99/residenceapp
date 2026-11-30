@@ -250,6 +250,12 @@ export interface Shift {
   notes: string | null;
   shiftType: { id: string; label: string };
   user: Person & { role: Role };
+  // Absences (jamais le motif) : quart d'un employé absent, et quart d'un remplaçant
+  absent: boolean;
+  coverage: 'uncovered' | 'offered' | 'covered' | null;
+  replacedBy: Person | null;
+  replaces: { shiftId: string; user: Person } | null;
+  autoConfirmed: boolean;
 }
 
 export type StatsPeriod = 'month' | 'year';
@@ -367,7 +373,7 @@ export interface PlatformResidence {
 // Fonctionnalités activables (API : lib/features.ts)
 export type FeatureKey = 'handover' | 'journal' | 'priority' | 'followUps' | 'messaging' | 'announcements'
   | 'agenda' | 'schedule' | 'residents' | 'stats' | 'dictation'
-  | 'health' | 'medications' | 'mar' | 'documents' | 'incidents';
+  | 'health' | 'medications' | 'mar' | 'documents' | 'incidents' | 'absences';
 export type FeatureLevel = 'off' | 'read' | 'full';
 export type FeatureRole = 'prepose' | 'infirmiere' | 'responsable';
 export type FeatureFormula = 'complete' | 'essential' | 'nurseJournal' | 'custom';
@@ -525,6 +531,7 @@ export interface PushPreferences {
   priorityNotes: boolean;
   followUps: boolean;
   incidents: boolean;
+  absences: boolean;
   devices: number;
 }
 
@@ -741,3 +748,137 @@ export interface IncidentSummary {
   bySeverity: Record<Severity, number>;
   falls: number;
 }
+
+// ---------------------------------------------------------------------
+// Absences, remplacements, banque de vacances (routes/absences.ts, replacements.ts)
+// ---------------------------------------------------------------------
+export type AbsenceType = 'sick' | 'unforeseen' | 'vacation' | 'personal' | 'training' | 'other';
+export type AbsenceStatus = 'pending' | 'approved' | 'refused' | 'cancelled';
+export interface Employee extends Person { role: Role }
+
+export interface AbsenceFlags { shortNotice: boolean; inBlackout: boolean; overLimit: boolean; overBalance: boolean }
+
+export interface Absence {
+  id: string;
+  user: Employee;
+  type: AbsenceType | null;          // null : caché (accès d'assistance)
+  startDate: string;
+  endDate: string;
+  shiftId: string | null;
+  comment: string | null;
+  status: AbsenceStatus;
+  autoApplied: boolean;
+  requestedBy: Person;
+  requestedAt: string;
+  decidedBy: Person | null;
+  decidedAt: string | null;
+  decisionComment: string | null;
+  vacationDays: number | null;
+  flags: AbsenceFlags;
+  cancelRequestedAt: string | null;
+  cancelledBy: Person | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+}
+
+export interface AbsenceShift {
+  shiftId: string;
+  workDate: string;
+  startTime: string;
+  endTime: string;
+  shiftType: string;
+  status: 'uncovered' | 'offered' | 'covered' | 'released';
+  replacement: { shiftId: string; user: Person; autoConfirmed: boolean } | null;
+}
+
+export interface AbsenceDetail extends Absence { shifts: AbsenceShift[] }
+
+export interface AbsenceInput {
+  type: AbsenceType;
+  startDate?: string;
+  endDate?: string;
+  shiftId?: string;
+  comment?: string | null;
+  userId?: string;
+}
+
+export interface AbsencePreview {
+  shifts: { shiftId: string; workDate: string; startTime: string; endTime: string; shiftType: string }[];
+  flags: AbsenceFlags;
+  vacationDays: number | null;
+  balance: { yearStart: string; yearEnd: string; entitlement: number | null; remaining: number | null; pending: number } | null;
+  appliesImmediately: boolean;
+  othersAbsent: { user: Employee; startDate: string; endDate: string; status: AbsenceStatus }[];
+}
+
+export interface AbsenceSettings {
+  sickNeedsApproval: boolean;
+  vacationNoticeDays: number;
+  maxAbsentPrepose: number | null;
+  maxAbsentInfirmiere: number | null;
+  weeklyHoursWarning: number;
+  uncoveredReminderHours: number;
+  autoConfirmMinutes: number;
+  vacationYearStart: string;          // MM-JJ
+}
+
+export interface Blackout { id: string; startDate: string; endDate: string; label: string; createdAt: string }
+export interface AbsenceSettingsView { settings: AbsenceSettings; blackouts: Blackout[] }
+
+export interface VacationBalance {
+  user: Employee;
+  yearStart: string;
+  yearEnd: string;
+  entitlement: number | null;
+  adjustments: number;
+  taken: number;
+  pending: number;
+  remaining: number | null;
+}
+
+export interface VacationAdjustment { id: string; days: number; reason: string; createdAt: string; createdBy: Person }
+
+export interface UncoveredShift {
+  shiftId: string;
+  workDate: string;
+  startTime: string;
+  endTime: string;
+  startsAt: string;
+  shiftType: string;
+  role: Role;
+  absentUser: Person;
+  status: 'uncovered' | 'offered';
+  offer: { id: string; offeredAt: string; available: number } | null;
+}
+
+export interface Candidate {
+  id: string;
+  firstName: string;
+  lastName: string;
+  role: Role;
+  eligible: boolean;
+  reason: 'busy' | 'absent' | null;
+  available: boolean;
+  respondedAt: string | null;
+  weeklyHours: number;
+  weeklyHoursWith: number;
+  overThreshold: boolean;
+}
+
+export interface ShiftOffer {
+  id: string;
+  shiftId: string;
+  workDate: string;
+  startTime: string;
+  endTime: string;
+  startsAt: string;
+  shiftType: string;
+  role: Role;
+  message: string | null;
+  offeredAt: string;
+  myResponse: boolean | null;
+  responses: { user: Person; available: boolean; respondedAt: string }[];
+  absentUser: Person | null;
+}
+
+export interface ShiftCheck { absent: boolean; weeklyHours: number; weeklyHoursWith: number; threshold: number; overThreshold: boolean }
