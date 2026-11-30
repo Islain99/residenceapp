@@ -31,6 +31,7 @@ import { sql, type Updateable } from 'kysely';
 import { requireRole, type AccessTokenPayload } from '../auth.js';
 import type { Users } from '../db/types.js';
 import { invalidateAccountTokens, inviteMail, issueAccountToken, resetMail } from '../lib/account-tokens.js';
+import { formulaOf, revokeExceptionsOnRoleChange, settingsFromRows } from '../lib/features.js';
 import { mailerKind } from '../lib/mailer.js';
 import { audit } from '../lib/audit.js';
 import { asLocale, LocaleSchema, MAIL_TEXT } from '../lib/locale.js';
@@ -59,6 +60,7 @@ const ResidenceSummary = Type.Object({
   lockedAccounts: Type.Integer(),
   failedLogins24h: Type.Integer(),
   assistanceUntil: Nullable(Type.String()),   // accès d'assistance ouvert jusqu'à…
+  formula: Type.String(),                      // fonctionnalités : complete, essential, nurseJournal, custom
 });
 
 const Account = Type.Object({
@@ -113,6 +115,9 @@ function residenceQuery(db: Db) {
     eb.selectFrom('assistance_grants as g').whereRef('g.residence_id', '=', 'r.id')
       .where('g.revoked_at', 'is', null).where('g.expires_at', '>', sql<Date>`now()`)
       .select((c) => c.fn.max('g.expires_at').as('m')).as('assistance_until'),
+    sql<{ feature: string; role: string; level: string }[]>`(SELECT coalesce(json_agg(json_build_object(
+      'feature', f.feature, 'role', f.role, 'level', f.level)), '[]') FROM residence_features f
+      WHERE f.residence_id = r.id AND f.level IS NOT NULL)`.as('features'),
   ]);
 }
 
@@ -133,6 +138,7 @@ const toResidence = (r: ResidenceRow) => ({
   lockedAccounts: n(r.locked),
   failedLogins24h: n(r.failed_24h),
   assistanceUntil: iso(r.assistance_until),
+  formula: formulaOf(settingsFromRows(r.features)),
 });
 
 function accountQuery(db: Db) {
@@ -376,6 +382,9 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
         if (!user.is_active) throw new HttpError(409, 'inactive_account', 'Compte désactivé.');
         if (user.role === 'responsable') throw new HttpError(409, 'already_responsable', 'Cet employé est déjà responsable.');
         await trx.updateTable('users').set({ role: 'responsable' }).where('id', '=', user.id).execute();
+        await revokeExceptionsOnRoleChange(trx, {
+          userId: user.id, residenceId: residence.id, actorId: request.user.sub, from: user.role, to: 'responsable', ip: request.ip,
+        });
         // Double authentification obligatoire : nouvelle connexion
         await trx.updateTable('refresh_tokens').set({ expires_at: new Date() })
           .where('user_id', '=', user.id).where('revoked_at', 'is', null).execute();
@@ -398,6 +407,7 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
       await sendInvite(trx, user, residence.name, request.user.sub);
       return user.id;
     });
+    app.features.invalidate(request.params.id);   // employé nommé : exceptions retirées
     return reply.code(201).send(await findAccount(id));
   });
 
@@ -599,10 +609,13 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
         text: `${m.hello(me.first_name)}\n\n${m.test.body}`,
         html: `<p>${m.hello(me.first_name.replace(/[&<>"']/g, ''))}</p><p>${m.test.body}</p>`,
       });
-    } catch {
-      throw new HttpError(502, 'mail_failed', mailerKind(config) === 'resend' && config.MAIL_FROM.includes('@resend.dev')
+    } catch (err) {
+      // Courriel d'essai (administration seulement) : la réponse du fournisseur
+      // est montrée telle quelle, c'est elle qui dit quoi corriger
+      const detail = err instanceof Error ? ` Réponse du fournisseur : ${err.message.slice(0, 300)}` : '';
+      throw new HttpError(502, 'mail_failed', (mailerKind(config) === 'resend' && config.MAIL_FROM.includes('@resend.dev')
         ? 'Refusé par Resend : sans domaine vérifié, il n’envoie qu’à l’adresse de votre compte Resend. Indiquez-la comme destinataire.'
-        : 'Le courriel n’a pas pu être envoyé : vérifier la clé du fournisseur et l’adresse d’expédition (MAIL_FROM). Détail dans le journal du serveur.');
+        : 'Le courriel n’a pas pu être envoyé : vérifier la clé du fournisseur et l’adresse d’expédition (MAIL_FROM).') + detail);
     }
     await audit(db, { action: 'email_test', entity: 'user', entityId: request.user.sub, userId: request.user.sub, details: { to }, ip: request.ip });
     return { to, provider: mailerKind(config) };

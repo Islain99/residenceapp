@@ -101,6 +101,10 @@ export default {
         title: 'Conformité et plaintes',
         body: 'Admin › Journal d’audit : qui a consulté ou modifié quoi.\nExport complet du dossier d’un résident (Loi 25) depuis sa fiche.\nAdmin › Messagerie : consulter une conversation en cas de plainte, avec un motif (tracé).',
       },
+      features: {
+        title: 'Fonctionnalités de la résidence',
+        body: 'Admin › Fonctionnalités : ce que chaque rôle voit et peut faire, et les exceptions par personne (aussi indiquées dans Équipe).\nCes réglages font partie de l’offre convenue avec votre résidence : pour les changer, écrire à l’administration de la plateforme. Vous êtes prévenue par courriel de chaque changement.\nChanger le rôle d’un employé retire ses exceptions.',
+      },
       assistance: {
         title: 'Accès d’assistance',
         body: 'Admin › Assistance : permettre à l’équipe de la plateforme de consulter la résidence pour régler un problème.\nDurée limitée, lecture seule, messagerie exclue ; chaque page consultée est inscrite au journal. Retirable à tout moment.',
@@ -111,6 +115,10 @@ export default {
       residences: {
         title: 'Les résidences',
         body: 'Résidences › « Nouvelle résidence » : nom, type, fuseau, et sa responsable (invitée par courriel).\nFiche d’une résidence : modifier, suspendre avec un motif (sessions fermées, données conservées), réactiver.\nResponsables : inviter, nommer un employé, renvoyer l’invitation, lien de mot de passe, réinitialiser la double authentification.',
+      },
+      features: {
+        title: 'Fonctionnalités d’une résidence',
+        body: 'Fiche d’une résidence › onglet Fonctionnalités : ce que chaque rôle voit et peut faire. Masqué : la page disparaît ; Consultation : lire sans écrire ; Complet : tout.\nCommencer par une formule (Complète, Essentielle, Journal infirmier), puis ajuster case par case : elle devient « Personnalisée ».\nUn réglage ne donne jamais plus que le rôle (« — (rôle) ») ; un module dont un autre dépend est signalé avant d’enregistrer (sans Journal, pas de Relève).\nExceptions par personne : un autre niveau pour un employé précis, avec un motif ; retirées d’office si son rôle change.\nRien n’est effacé : réactiver un module rend ses données. Chaque changement est inscrit au journal et la responsable reçoit un courriel ; il s’applique en moins d’une minute.',
       },
       security: {
         title: 'Sécurité',
@@ -144,7 +152,7 @@ export default {
       later: 'Plus tard',
     },
     steps: {
-      welcome: { title: 'Bienvenue dans le Journal de bord', body: 'Voici une courte visite de l’application. Vous pouvez la quitter à tout moment et la relancer depuis la page Aide.' },
+      welcome: { title: 'Bienvenue dans Havria', body: 'Voici une courte visite de l’application. Vous pouvez la quitter à tout moment et la relancer depuis la page Aide.' },
       handoverTab: { title: 'La relève', body: 'Votre point de départ à chaque quart : ce qui s’est passé depuis votre dernière relève. La pastille indique les notes non lues.' },
       handoverAck: { title: 'J’ai pris connaissance', body: 'Après avoir lu, confirmez ici. Les consignes prioritaires se confirment d’abord une à une.' },
       journalNew: { title: 'Écrire une note', body: 'Résident, catégorie, ce qui s’est passé et ce que vous avez fait. Le micro permet de dicter la note.' },

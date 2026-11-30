@@ -102,6 +102,10 @@ export default {
         title: 'Compliance and complaints',
         body: 'Admin › Audit log: who viewed or changed what.\nFull export of a resident’s file (Law 25) from their file.\nAdmin › Messaging: view a conversation in case of a complaint, with a reason (logged).',
       },
+      features: {
+        title: 'The residence’s features',
+        body: 'Admin › Features: what each role sees and can do, and exceptions for a person (also shown in Team).\nThese settings are part of the plan agreed with your residence: to change them, write to the platform administration. You’re notified by email of each change.\nChanging an employee’s role removes their exceptions.',
+      },
       assistance: {
         title: 'Assistance access',
         body: 'Admin › Assistance: let the platform team view the residence to fix a problem.\nLimited time, read-only, messaging excluded; every page viewed is written to the log. Can be withdrawn at any time.',
@@ -112,6 +116,10 @@ export default {
       residences: {
         title: 'Residences',
         body: 'Residences › “New residence”: name, type, time zone, and its manager (invited by email).\nA residence’s page: edit, suspend with a reason (sessions closed, data kept), reactivate.\nManagers: invite, promote an employee, resend the invitation, password link, reset two-factor authentication.',
+      },
+      features: {
+        title: 'A residence’s features',
+        body: 'A residence’s page › Features tab: what each role sees and can do. Hidden: the page disappears; View only: read without writing; Full: everything.\nStart with a plan (Complete, Essential, Nurse-kept journal), then adjust cell by cell: it becomes “Custom”.\nA setting never gives more than the role (“— (role)”); a module another one depends on is flagged before saving (no Journal, no Handover).\nExceptions for a person: a different level for one employee, with a reason; removed automatically if their role changes.\nNothing is deleted: turning a module back on brings its data back. Every change is logged and the manager gets an email; it applies within a minute.',
       },
       security: {
         title: 'Security',
@@ -145,7 +153,7 @@ export default {
       later: 'Later',
     },
     steps: {
-      welcome: { title: 'Welcome to the Logbook', body: 'Here is a short tour of the app. You can leave it at any time and start it again from the Help page.' },
+      welcome: { title: 'Welcome to Havria', body: 'Here is a short tour of the app. You can leave it at any time and start it again from the Help page.' },
       handoverTab: { title: 'The handover', body: 'Your starting point every shift: what happened since your last handover. The badge shows unread notes.' },
       handoverAck: { title: 'I’ve reviewed the handover', body: 'Once you have read it, confirm here. Priority instructions are confirmed one by one first.' },
       journalNew: { title: 'Write a note', body: 'Resident, category, what happened and what you did. The microphone lets you dictate the note.' },
