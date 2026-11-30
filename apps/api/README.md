@@ -280,6 +280,18 @@ Renvoie, pour la période et la précédente : totaux (notes, prioritaires, posi
 
 - Les notes annulées ne comptent pas.
 - Périodes et heures au **fuseau de la résidence** (`residences.timezone`) : une note de 23 h 30 reste sur son jour.
+- Santé, si la personne voit ces modules (sinon `null`) : `doses` (données, refusées, retenues, omises ; période précédente) et `incidents` du résident (total, chutes, liste de la période).
+
+## Statistiques de la résidence
+
+**Infirmière et responsable seulement** ; chaque consultation est inscrite dans `audit_log` (`residence_stats`, `incident_stats`).
+
+| Route | Contenu |
+| --- | --- |
+| `GET /stats/residents?period=month\|year&date=` | Tous les résidents, comparés à la période précédente : totaux, catégories, `timeline` (un point par jour ou par mois, avec la valeur au même rang de la période précédente), tableau par résident (notes, prioritaires, chutes, incidents, doses non données) avec des signaux (`flags`), occupation (présents, admissions, départs, séjour moyen, âge moyen, tranches d'âge, présents à la fin de chacun des 12 derniers mois) |
+| `GET /stats/incidents?year=` | Totaux comparés à l'année précédente ; mois par mois ; par gravité, type, lieu (regroupés sans tenir compte de la casse ni des espaces ; 8 premiers, puis « autres »), moment de la journée, jour de la semaine ; résidents à risque (au moins 2 chutes en 90 jours, résidents présents) ; délais (de la déclaration à la première modification par une infirmière ou la responsable, à la fermeture : moyenne et médiane, en jours ; ouverts depuis plus de 30 jours ; les 5 plus anciens) |
+
+Signaux d'un résident (`WATCH` dans `routes/residence-stats.ts`) : `repeatedFalls` (2 chutes ou plus sur la période), `priorityUp` et `notesUp` (hausse nette, au moins 1,5 fois celle de toute la résidence, pour qu'une hausse générale ne signale pas tout le monde), `dosesNotGiven` (3 doses refusées, retenues ou omises ou plus). Chutes et doses : seulement si la personne voit Incidents et Administration des médicaments. Notes et incidents annulés exclus ; jours et heures au fuseau de la résidence.
 
 ## Horaires du personnel
 
@@ -436,6 +448,7 @@ Rôle `admin` (compte sans résidence). L'administrateur gère **les résidences
 | `POST /platform/users/:id/unlock` · `/revoke-sessions` | Tout compte : débloquer après trop d'essais · fermer toutes ses sessions |
 | `GET /platform/admins` · `POST /platform/admins` | Administrateurs ; inviter `{ email, firstName, lastName }` |
 | `GET /platform/security` | Comptes bloqués, connexions refusées (24 h) par résidence, événements à surveiller (7 jours) |
+| `GET /platform/usage?days=30\|90&residenceId=` | Utilisation (des chiffres seulement) : par jour, employés actifs (session, note ou action au journal ce jour-là), notes, connexions ; totaux et période précédente de même durée ; usage de chaque module par résidence (notes, relèves, suivis, messages, annonces, rendez-vous, quarts, absences, doses, incidents, documents) avec les modules masqués ; adoption par rôle (vus dans les 7 et 30 jours, jamais connectés). Jours au fuseau de la résidence choisie, sinon `America/Toronto` |
 | `GET /platform/audit` | Journal de la plateforme : actions des admins et événements sans résidence (`residenceId`, `action`, curseur). L'activité d'une résidence reste dans son journal |
 
 Chaque action d'un admin sur une résidence figure **aussi** au journal de cette résidence (la responsable la voit).
