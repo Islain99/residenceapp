@@ -83,7 +83,7 @@ describe('export d’un dossier (Loi 25)', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-disposition']).toMatch(/^attachment; filename="dossier-[\w.-]+\.json"$/);
     const dossier = res.json();
-    expect(dossier).toMatchObject({ format: 'residence-app/dossier-resident', version: 1 });
+    expect(dossier).toMatchObject({ format: 'residence-app/dossier-resident', version: 2 });
     expect(dossier.resident.id).toBe(ids.residentId);
     expect(dossier.resident).toHaveProperty('restrictedNotes');   // champs réservés inclus
 

@@ -109,4 +109,13 @@ export const API_ERRORS_EN: Record<string, string> = {
   already_cancelled: 'This entry is already cancelled.',
   invalid_file: 'File refused: PDF, JPEG or PNG only.',
   already_archived: 'This document is already archived.',
+  // Registre des incidents et accidents
+  invalid_administration: 'Unknown medication dose, or a dose for another resident.',
+  version_required: 'The report version is missing.',
+  incident_closed: 'This report is closed or cancelled.',
+  incident_conflict: 'Someone else changed this report in the meantime: reload it before saving.',
+  analysis_required: 'The analysis and the prevention measures are required to close the report.',
+  disclosure_required: 'Accident: say when the family or representative was told.',
+  incident_not_closed: 'Only a closed report can be reopened.',
+  invalid_notified_at: 'The notification date is in the future.',
 };

@@ -148,6 +148,17 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'GET /documents/:id/file': read('documents'),
   'POST /residents/:id/documents': full('documents'),
   'POST /documents/:id/archive': full('documents'),
+
+  // Registre des incidents et accidents
+  'GET /incidents': read('incidents'),
+  'GET /incidents/summary': read('incidents'),
+  'GET /incidents/export': read('incidents'),
+  'GET /incidents/:id': read('incidents'),
+  'POST /incidents': full('incidents'),
+  'PATCH /incidents/:id': full('incidents'),
+  'POST /incidents/:id/close': full('incidents'),
+  'POST /incidents/:id/reopen': full('incidents'),
+  'POST /incidents/:id/cancel': full('incidents'),
 };
 
 export const routeKey = (method: string, url: string) => `${method} ${url}`;
