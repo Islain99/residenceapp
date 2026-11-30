@@ -113,6 +113,7 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'GET /timeclock/me': read('timeclock'),
   'GET /timeclock/me/history': read('timeclock'),
   'POST /timeclock/punch': full('timeclock'),
+  'GET /timeclock/presence': read('timeclock'),
   'GET /timeclock/settings': read('timeclock'),
   'PATCH /timeclock/settings': full('timeclock'),
   'GET /timeclock/break-types': read('timeclock'),

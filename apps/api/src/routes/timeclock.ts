@@ -5,6 +5,7 @@
 //     POST  /timeclock/punch                { kind, breakTypeId?, location?, locationError?, note? }
 //     GET   /timeclock/me/history           ?from&to (dates locales, 62 jours au plus)
 //   Responsable
+//     GET   /timeclock/presence             chaque employé qui pointe, maintenant (lib/presence.ts)
 //     GET   /timeclock/settings             (tous : lecture, pour savoir si la zone est vérifiée)
 //     PATCH /timeclock/settings             zone, heures supplémentaires, période de paie, tolérances
 //     GET   /timeclock/break-types          ?all=true : aussi les désactivées (responsable)
@@ -33,8 +34,10 @@ import {
 } from '../lib/time-calc.js';
 import {
   BREAK_TYPE_COLUMNS, breakRules, checkGeofence, lastShiftStart, loadBreakTypes, loadSettings, plannedShifts,
-  punchesBetweenDates, punchesSince, residenceTimezone, shiftAt, toBreakType, type BreakTypeRow, type TimeclockSettings,
+  plannedShiftsOfUsers, punchesBetweenDates, punchesOfUsers, punchesSince, residenceTimezone, shiftAt, toBreakType,
+  type BreakTypeRow, type TimeclockSettings,
 } from '../lib/timeclock.js';
+import { PRESENCE_STATUSES, presenceOf, type PresenceStatus } from '../lib/presence.js';
 
 const MAX_RANGE_DAYS = 62;
 const EMPLOYEE_ROLES = ['prepose', 'infirmiere'];
@@ -115,6 +118,26 @@ const HistoryBody = Type.Object({
     ...Totals.properties,
   })),
   totals: Type.Object({ regularMinutes: Type.Integer(), overtimeMinutes: Type.Integer(), ...Totals.properties }),
+});
+
+const PresenceStatusType = Type.String();   // PRESENCE_STATUSES (lib/presence.ts)
+const PresenceBody = Type.Object({
+  date: Type.String(),
+  generatedAt: Type.String(),
+  counts: Type.Record(Type.String(), Type.Integer()),
+  employees: Type.Array(Type.Object({
+    user: Type.Object({
+      id: Type.String(), firstName: Type.String(), lastName: Type.String(), role: Type.String(),
+      avatar: Nullable(Type.String()), avatarColor: Nullable(Type.String()),
+    }),
+    status: PresenceStatusType,
+    since: Nullable(Type.String()),
+    plannedShift: Nullable(PlannedShiftBody),
+    workedTodayMinutes: Type.Integer(),
+    lateMinutes: Nullable(Type.Integer()),
+    currentBreak: Nullable(Type.Object({ label: Type.String(), start: Type.String(), overMax: Type.Boolean() })),
+    outsideZone: Type.Boolean(),
+  })),
 });
 
 const Location = Type.Object({
@@ -364,6 +387,69 @@ const timeclockRoutes: FastifyPluginAsyncTypebox = async (app) => {
         overtimeMinutes: toMinutes(sum('overtimeSeconds')),
       },
     };
+  });
+
+  // -------------------------------------------------------------------
+  // Présences (responsable) : chaque employé qui pointe, maintenant
+  // -------------------------------------------------------------------
+  app.get('/timeclock/presence', {
+    preHandler: requireRole('responsable'),
+    schema: { response: { 200: PresenceBody } },
+  }, async (request) => {
+    const { db } = request;
+    const residenceId = residenceOf(request);
+    const [settings, timeZone, types, staff] = await Promise.all([
+      loadSettings(db, residenceId), residenceTimezone(db, residenceId), loadBreakTypes(db, residenceId),
+      db.selectFrom('users')
+        .select(['id', 'first_name', 'last_name', 'role', 'avatar', 'avatar_color'])
+        .where('residence_id', '=', residenceId).where('is_active', '=', true)
+        .where('role', 'in', EMPLOYEE_ROLES)
+        .execute(),
+    ]);
+    // Seulement les personnes qui pointent (module Pointage en Complet)
+    const levels = await Promise.all(staff.map((u) =>
+      request.server.features.level(residenceId, u.id, u.role as 'prepose', 'timeclock')));
+    const employees = staff.filter((_, i) => levels[i] === 'full');
+    const ids = employees.map((u) => u.id);
+
+    const now = new Date();
+    const today = localDate(now, timeZone);
+    const [punches, shifts] = await Promise.all([
+      punchesOfUsers(db, ids, addDays(today, -2), today),
+      plannedShiftsOfUsers(db, ids, addDays(today, -1), today),
+    ]);
+    const rules = breakRules(types);
+    const presenceRules = {
+      timeZone, lateGraceMinutes: settings.lateGraceMinutes, earlyStartMinutes: settings.earlyStartMinutes,
+      maxShiftHours: settings.maxShiftHours,
+    };
+
+    const rows = employees.map((u) => {
+      const own = punches.get(u.id) ?? [];
+      const { sessions } = buildSessions(own, settings.maxShiftHours * 3600_000);
+      const p = presenceOf(sessions, shifts.get(u.id) ?? [], rules, presenceRules, now);
+      const breakType = p.currentBreak ? types.find((t) => t.id === p.currentBreak!.breakTypeId) : undefined;
+      return {
+        user: { id: u.id, firstName: u.first_name, lastName: u.last_name, role: u.role, avatar: u.avatar, avatarColor: u.avatar_color },
+        status: p.status,
+        since: p.since ? iso(p.since) : null,
+        plannedShift: p.plannedShift ? {
+          id: p.plannedShift.id, label: p.plannedShift.label, workDate: p.plannedShift.workDate,
+          start: iso(p.plannedShift.start), end: iso(p.plannedShift.end),
+        } : null,
+        workedTodayMinutes: p.workedTodayMinutes,
+        lateMinutes: p.lateMinutes,
+        currentBreak: p.currentBreak ? {
+          label: breakType?.label ?? '', start: iso(p.currentBreak.start), overMax: p.currentBreak.overMax,
+        } : null,
+        outsideZone: own.some((x) => x.geoStatus === 'outside' && localDate(x.at, timeZone) === today),
+      };
+    });
+    const order = (s: string) => PRESENCE_STATUSES.indexOf(s as PresenceStatus);
+    rows.sort((a, b) => order(a.status) - order(b.status)
+      || a.user.lastName.localeCompare(b.user.lastName, 'fr-CA') || a.user.firstName.localeCompare(b.user.firstName, 'fr-CA'));
+    const counts = Object.fromEntries(PRESENCE_STATUSES.map((s) => [s, rows.filter((r) => r.status === s).length]));
+    return { date: today, generatedAt: iso(now), counts, employees: rows };
   });
 
   // -------------------------------------------------------------------

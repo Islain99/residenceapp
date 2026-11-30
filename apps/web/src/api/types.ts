@@ -599,3 +599,22 @@ export interface TimeclockSettings {
   earlyStartMinutes: number;
   maxShiftHours: number;
 }
+export type PresenceStatus = 'incomplete' | 'late' | 'absent' | 'on_break' | 'working' | 'done' | 'upcoming' | 'off';
+
+export interface PresenceRow {
+  user: { id: string; firstName: string; lastName: string; role: Role; avatar: string | null; avatarColor: string | null };
+  status: PresenceStatus;
+  since: string | null;
+  plannedShift: { id: string; label: string; workDate: string; start: string; end: string } | null;
+  workedTodayMinutes: number;
+  lateMinutes: number | null;
+  currentBreak: { label: string; start: string; overMax: boolean } | null;
+  outsideZone: boolean;
+}
+
+export interface PresenceBoard {
+  date: string;
+  generatedAt: string;
+  counts: Record<PresenceStatus, number>;
+  employees: PresenceRow[];
+}

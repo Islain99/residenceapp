@@ -10,7 +10,7 @@ import type {
   NotePage, Resident, ResidentInput, ResidentSummary, StaffMember,
   AssistanceGrant, NewResidenceInput, OpenAssistanceGrant, PlatformAccount, PlatformAuditPage, PlatformResidence,
   PlatformResidenceDetail, PlatformSecurity, MfaStatus, PushConfig, PushPreferences,
-  ProfileInput, User, FeatureChange, BreakType, PunchInput, PunchResult, TimeclockHistory, TimeclockMe, TimeclockSettings, FeatureKey, FeatureLevel, FeatureSettings, PlatformFeatures, ResidenceFeatures,
+  ProfileInput, User, FeatureChange, BreakType, PresenceBoard, PunchInput, PunchResult, TimeclockHistory, TimeclockMe, TimeclockSettings, FeatureKey, FeatureLevel, FeatureSettings, PlatformFeatures, ResidenceFeatures,
 } from './types';
 
 export interface NoteFilters {
@@ -701,3 +701,6 @@ export function useSaveBreakType(id?: string) {
     onSuccess: () => invalidate('timeclock'),
   });
 }
+// Présences (responsable) : relues toutes les 30 s
+export const usePresence = () =>
+  useQuery({ queryKey: ['timeclock', 'presence'], queryFn: () => api<PresenceBoard>('/timeclock/presence'), refetchInterval: 30_000 });

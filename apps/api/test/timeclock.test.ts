@@ -185,6 +185,46 @@ describe('zone géographique', () => {
   });
 });
 
+describe('présences (responsable)', () => {
+  it('chaque employé qui pointe, avec son statut ; ni la responsable ni une autre résidence', async () => {
+    expect((await call('prepose1', 'GET', '/timeclock/presence')).statusCode).toBe(403);
+
+    await punch('prepose2', { kind: 'shift_start' });
+    const board = (await call('responsable', 'GET', '/timeclock/presence')).json();
+    const byId = new Map(board.employees.map((e: { user: { id: string } }) => [e.user.id, e]));
+    expect(byId.has(ids.userId('responsable'))).toBe(false);
+    expect(board.employees.every((e: { user: { role: string } }) => ['prepose', 'infirmiere'].includes(e.user.role))).toBe(true);
+    expect(byId.get(ids.userId('prepose2'))).toMatchObject({ status: 'working', since: expect.any(String) });
+    expect(byId.get(ids.userId('prepose1'))).toMatchObject({ status: 'done' });   // quart fait plus haut
+    expect(byId.get(ids.userId('prepose4'))).toMatchObject({ status: 'done', outsideZone: true });
+    // Les compteurs correspondent à la liste
+    const total = Object.values(board.counts as Record<string, number>).reduce((a, b) => a + b, 0);
+    expect(total).toBe(board.employees.length);
+    expect(board.counts.working).toBeGreaterThanOrEqual(1);
+
+    await punch('prepose2', { kind: 'break_start', breakTypeId: breaks.Repas });
+    const onBreak = (await call('responsable', 'GET', '/timeclock/presence')).json().employees
+      .find((e: { user: { id: string } }) => e.user.id === ids.userId('prepose2'));
+    expect(onBreak).toMatchObject({ status: 'on_break', currentBreak: { label: 'Repas', overMax: false } });
+    await punch('prepose2', { kind: 'shift_end' });
+  });
+
+  it('module Pointage masqué pour un employé : absent du tableau', async () => {
+    const set = (level: string | null) => app.db.insertInto('user_features')
+      .values({ residence_id: RESIDENCE_A, user_id: ids.userId('prepose3'), feature: 'timeclock', level: level ?? 'off' }).execute();
+    await set('off');
+    app.features.invalidate(RESIDENCE_A);
+    try {
+      const board = (await call('responsable', 'GET', '/timeclock/presence')).json();
+      expect(board.employees.some((e: { user: { id: string } }) => e.user.id === ids.userId('prepose3'))).toBe(false);
+    } finally {
+      await app.db.updateTable('user_features').set({ revoked_at: new Date(), revoke_reason: 'removed' })
+        .where('user_id', '=', ids.userId('prepose3')).where('revoked_at', 'is', null).execute();
+      app.features.invalidate(RESIDENCE_A);
+    }
+  });
+});
+
 describe('heures et heures supplémentaires', () => {
   // Cinq quarts de 9 h (8 h à 17 h, repas de 30 min non payé) du dimanche au
   // jeudi d'une semaine passée : 42 h 30 travaillées → 2 h 30 supplémentaires

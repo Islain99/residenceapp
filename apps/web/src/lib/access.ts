@@ -35,5 +35,6 @@ export const PAGE_NEEDS: Record<string, Need[]> = {
   '/agenda': [['agenda']],
   '/horaires': [['schedule']],
   '/pointage': [['timeclock']],
+  '/presences': [['timeclock']],
   '/residents': [['residents']],
 };

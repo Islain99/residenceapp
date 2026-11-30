@@ -11,6 +11,7 @@ export default {
     agenda: 'Calendar',
     schedule: 'Schedules',
     timeclock: 'Time clock',
+    presence: 'Attendance',
     residents: 'Residents',
     admin: 'Admin',
     profile: 'My profile',

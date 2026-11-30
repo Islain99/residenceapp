@@ -100,6 +100,20 @@ export async function punchesBetweenDates(db: Db, userId: string, from: string, 
   return rows.map(toPunch);
 }
 
+// Même chose pour plusieurs personnes (présences, feuilles de temps) : une requête
+export async function punchesOfUsers(db: Db, userIds: string[], from: string, to: string): Promise<Map<string, PunchRow[]>> {
+  const result = new Map<string, PunchRow[]>(userIds.map((id) => [id, []]));
+  if (userIds.length === 0) return result;
+  const rows = await db.selectFrom('time_punches as p')
+    .innerJoin('residences as r', 'r.id', 'p.residence_id')
+    .select(['p.id', 'p.user_id', 'p.kind', 'p.at', 'p.break_type_id', 'p.method', 'p.geo_status'])
+    .where('p.user_id', 'in', userIds).where('p.voided_at', 'is', null)
+    .where(sql<boolean>`(p.at AT TIME ZONE r.timezone)::date BETWEEN ${from}::date AND ${to}::date`)
+    .execute();
+  for (const r of rows) result.get(r.user_id)?.push(toPunch(r));
+  return result;
+}
+
 // Pointages depuis un instant (état actuel)
 export async function punchesSince(db: Db, userId: string, since: Date): Promise<PunchRow[]> {
   const rows = await db.selectFrom('time_punches as p')
@@ -130,20 +144,30 @@ function toPunch(r: { id: string; kind: string; at: Date; break_type_id: string 
 export interface PlannedShift { id: string; label: string; workDate: string; start: Date; end: Date }
 
 export async function plannedShifts(db: Db, userId: string, from: string, to: string): Promise<PlannedShift[]> {
+  return (await plannedShiftsOfUsers(db, [userId], from, to)).get(userId) ?? [];
+}
+
+// Quarts prévus de plusieurs personnes (une requête), triés par début
+export async function plannedShiftsOfUsers(db: Db, userIds: string[], from: string, to: string): Promise<Map<string, PlannedShift[]>> {
+  const result = new Map<string, PlannedShift[]>(userIds.map((id) => [id, []]));
+  if (userIds.length === 0) return result;
   const rows = await db.selectFrom('shifts as s')
     .innerJoin('shift_types as t', 't.id', 's.shift_type_id')
     .innerJoin('residences as r', 'r.id', 's.residence_id')
     .select([
-      's.id', 't.label', 's.work_date',
+      's.id', 's.user_id', 't.label', 's.work_date',
       sql<Date>`(s.work_date + s.start_time) AT TIME ZONE r.timezone`.as('start_at'),
       sql<Date>`(s.work_date + s.end_time + CASE WHEN s.end_time <= s.start_time THEN interval '1 day' ELSE interval '0' END)
         AT TIME ZONE r.timezone`.as('end_at'),
     ])
-    .where('s.user_id', '=', userId).where('s.cancelled_at', 'is', null)
+    .where('s.user_id', 'in', userIds).where('s.cancelled_at', 'is', null)
     .where('s.work_date', '>=', from).where('s.work_date', '<=', to)
     .orderBy('start_at')
     .execute();
-  return rows.map((r) => ({ id: r.id, label: r.label, workDate: r.work_date, start: r.start_at, end: r.end_at }));
+  for (const r of rows) {
+    result.get(r.user_id)?.push({ id: r.id, label: r.label, workDate: r.work_date, start: r.start_at, end: r.end_at });
+  }
+  return result;
 }
 
 // Quart prévu pendant lequel « at » tombe (on peut pointer un peu avant le début)

@@ -94,7 +94,7 @@ function StatusCard({ me, fetchedAt }: { me: TimeclockMe; fetchedAt: number }) {
     <>
       <Card className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Badge tone={me.status === 'working' ? 'positive' : me.status === 'on_break' ? 'priority' : 'neutral'}>
+          <Badge tone={me.status === 'working' ? 'positive' : me.status === 'on_break' ? 'info' : 'neutral'}>
             {t(`timeclock.status.${me.status}`)}
           </Badge>
           <span className="text-sm text-muted">

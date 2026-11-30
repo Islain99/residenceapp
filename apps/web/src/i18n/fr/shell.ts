@@ -9,6 +9,7 @@ export default {
     agenda: 'Agenda',
     schedule: 'Horaires',
     timeclock: 'Pointage',
+    presence: 'Présences',
     residents: 'Résidents',
     admin: 'Admin',
     profile: 'Mon profil',
