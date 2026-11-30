@@ -178,7 +178,7 @@ Niveau effectif d'une personne : son exception (`user_features`) si elle en a un
 | `stats` Statistiques | — | read | read | off · read |
 | `dictation` Dictée | full | full | full | off · full |
 
-Le tableau de bord de la plateforme indique la formule de chaque résidence (`formula` dans `GET /platform/residences`).
+Le tableau de bord de la plateforme indique la formule de chaque résidence et les modules masqués pour tous ses rôles (`formula`, `hiddenModules` dans `GET /platform/residences`).
 
 Une exception suit la personne : si son rôle change (responsable, ou plateforme qui nomme un employé responsable), ses exceptions sont retirées d'office et le retrait est tracé (`feature_exception_revoke`, motif `role_changed`).
 

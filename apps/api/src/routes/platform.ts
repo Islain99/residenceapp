@@ -31,7 +31,7 @@ import { sql, type Updateable } from 'kysely';
 import { requireRole, type AccessTokenPayload } from '../auth.js';
 import type { Users } from '../db/types.js';
 import { invalidateAccountTokens, inviteMail, issueAccountToken, resetMail } from '../lib/account-tokens.js';
-import { formulaOf, revokeExceptionsOnRoleChange, settingsFromRows } from '../lib/features.js';
+import { formulaOf, hiddenFeatures, revokeExceptionsOnRoleChange, settingsFromRows } from '../lib/features.js';
 import { mailerKind } from '../lib/mailer.js';
 import { audit } from '../lib/audit.js';
 import { auditTargetId } from '../lib/audit-target.js';
@@ -62,6 +62,7 @@ const ResidenceSummary = Type.Object({
   failedLogins24h: Type.Integer(),
   assistanceUntil: Nullable(Type.String()),   // accès d'assistance ouvert jusqu'à…
   formula: Type.String(),                      // fonctionnalités : complete, essential, nurseJournal, custom
+  hiddenModules: Type.Array(Type.String()),    // modules masqués pour tous les rôles
 });
 
 const Account = Type.Object({
@@ -140,6 +141,7 @@ const toResidence = (r: ResidenceRow) => ({
   failedLogins24h: n(r.failed_24h),
   assistanceUntil: iso(r.assistance_until),
   formula: formulaOf(settingsFromRows(r.features)),
+  hiddenModules: hiddenFeatures(settingsFromRows(r.features)),
 });
 
 function accountQuery(db: Db) {

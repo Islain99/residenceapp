@@ -368,6 +368,7 @@ export interface PlatformResidence {
   failedLogins24h: number;
   assistanceUntil: string | null;
   formula: FeatureFormula;
+  hiddenModules: FeatureKey[];   // masqués pour tous les rôles
 }
 
 // Fonctionnalités activables (API : lib/features.ts)
