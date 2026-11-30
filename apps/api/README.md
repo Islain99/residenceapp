@@ -74,7 +74,7 @@ VAPID_SUBJECT=mailto:<adresse de contact>
 
 `MFA_ENCRYPTION_KEY` chiffre les secrets de double authentification ; sans elle, la clé est dérivée de `JWT_SECRET` (changer `JWT_SECRET` obligerait alors chaque responsable à reconfigurer son application). Ne plus la changer une fois des comptes configurés. Sans clés VAPID, les notifications push sont simplement désactivées.
 
-`PORT` est fourni par Railway. `HOST=::` : l'API écoute en IPv6 et en IPv4 ; avec `0.0.0.0` (IPv4 seulement), le test de santé de Railway échoue. **Courriels** : Railway bloque le SMTP sortant (sauf plan Pro) ; l'API envoie donc par l'API HTTPS de Resend (`RESEND_API_KEY`) ou de Brevo (`BREVO_API_KEY`), prioritaires sur `SMTP_URL`. Le domaine de `MAIL_FROM` doit être vérifié chez le fournisseur (enregistrements DNS SPF/DKIM qu'il indique). Vérification : Plateforme › Sécurité › « M'envoyer un courriel d'essai » (`POST /platform/email/test`). En cas d'échec, la cause (clé, domaine) est dans le journal de l'API (« envoi de courriel »). Sans envoi, inviter un employé, créer une résidence ou « mot de passe oublié » échouent (502), rien n'est créé. Au premier déploiement, `db:setup` crée les rôles (`app_migrator`, `app_user`, `app_readonly`), applique les migrations et charge les données fictives ; ensuite, il applique seulement les nouvelles migrations. L'API se connecte toujours en `app_user` (aucun DELETE, audit en ajout seul) ; le compte administrateur ne sert qu'à l'étape *pre-deploy*.
+`PORT` est fourni par Railway. `HOST=::` : l'API écoute en IPv6 et en IPv4 ; avec `0.0.0.0` (IPv4 seulement), le test de santé de Railway échoue. **Courriels** : Railway bloque le SMTP sortant (sauf plan Pro) ; l'API envoie donc par l'API HTTPS de Resend (`RESEND_API_KEY`) ou de Brevo (`BREVO_API_KEY`), prioritaires sur `SMTP_URL`. Le domaine de `MAIL_FROM` doit être vérifié chez le fournisseur (enregistrements DNS SPF/DKIM qu'il indique). Vérification : Plateforme › Sécurité › « M'envoyer un courriel d'essai » (`POST /platform/email/test`). En cas d'échec, la cause (clé, domaine) est dans le journal de l'API (« envoi de courriel »). Sans envoi, inviter un employé, créer une résidence ou « mot de passe oublié » échouent (502), rien n'est créé. Au premier déploiement, `db:setup` crée les rôles (`app_migrator`, `app_user`, `app_readonly`), applique les migrations et charge les données fictives ; ensuite, il applique seulement les nouvelles migrations. Avec `SEED_DEMO=true`, il charge aussi, une seule fois, les compléments de données fictives des nouvelles fonctionnalités (`database/seed/additions/`, ex. le dossier de santé de la migration 0015) dans la résidence fictive d'une base de démonstration déjà en place ; sur une base sans cette résidence (vraies données), ils ne font rien. L'API se connecte toujours en `app_user` (aucun DELETE, audit en ajout seul) ; le compte administrateur ne sert qu'à l'étape *pre-deploy*.
 
 `TRUST_PROXY=2` : Vercel puis le proxy de Railway sont devant l'API. Sans ce réglage, toutes les requêtes sembleraient venir de la même adresse, et la limite de connexions par IP s'appliquerait à toutes les résidences ensemble.
 
@@ -173,6 +173,7 @@ Niveau effectif d'une personne : son exception (`user_features`) si elle en a un
 | `announcements` Annonces | read | full | full | off · read · full |
 | `agenda` Agenda | full | full | full | off · read · full |
 | `schedule` Horaires | read | read | full | off · read · full |
+| `absences` Absences et remplacements (exige Horaires) | full | full | full | off · read · full |
 | `residents` Résidents | read | full | full | off · read · full |
 | `stats` Statistiques | — | read | read | off · read |
 | `dictation` Dictée | full | full | full | off · full |
@@ -288,13 +289,43 @@ Heures locales `HH:MM` (pas de fuseau) ; une fin ≤ début signifie que le quar
 | --- | --- |
 | `GET /shift-types` | Quarts types actifs (Jour, Soir, Nuit… par défaut). `?all=true` : responsable, aussi les désactivés |
 | `POST /shift-types` / `PATCH /shift-types/:id` | Responsable : `{ label, startTime, endTime, sortOrder?, isActive? }`. Changer les heures ne modifie pas les quarts déjà planifiés |
-| `GET /shifts` | Tous : quarts de `[from, to]` (dates `AAAA-MM-JJ`, 62 jours au plus), `?userId=` pour un employé. Chaque quart indique `overnight` et `adjusted` (heures différentes du quart type) |
-| `POST /shifts` | Responsable : `{ userId, workDate, shiftTypeId, startTime?, endTime?, notes? }` (sans heures : celles du quart type). Même quart, même jour, même employé : 409 |
+| `GET /shifts` | Tous : quarts de `[from, to]` (dates `AAAA-MM-JJ`, 62 jours au plus), `?userId=` pour un employé. Chaque quart indique `overnight` et `adjusted` (heures différentes du quart type) ; avec les absences : `absent`, `coverage` (`uncovered`, `offered`, `covered`), `replacedBy`, `replaces`, `autoConfirmed` (jamais le motif) |
+| `POST /shifts` | Responsable : `{ userId, workDate, shiftTypeId, startTime?, endTime?, notes?, confirmAbsent? }` (sans heures : celles du quart type). Même quart, même jour, même employé : 409. Employé absent ce jour-là : 409 `employee_absent`, sauf avec `confirmAbsent: true` |
 | `PATCH /shifts/:id` | Responsable : quart type (et ses heures), heures ajustées, note |
 | `POST /shifts/:id/cancel` | Responsable : retirer de l'horaire (204, rien n'est supprimé) |
 | `POST /shifts/copy-week` | Responsable : `{ fromWeek, toWeek }` (lundis) → `{ created, skipped }` ; les quarts déjà présents sont gardés |
 
 Toutes les écritures sont inscrites dans `audit_log` (`entity` : `shift_type`, `shift`).
+
+## Absences et remplacements
+
+Une absence n'est jamais supprimée : refusée ou annulée, elle reste dans l'historique (avec l'horaire, consultable des années plus tard). Le motif (`type`), le commentaire et les réponses ne sont visibles que par l'employé et la responsable, jamais en accès d'assistance.
+
+| Route | Rôle |
+| --- | --- |
+| `GET /absences?status=pending\|approved\|refused\|cancelled\|open&userId=&from=&to=` | Les siennes ; la responsable : toute l'équipe. `open` : à traiter (en attente, ou annulation demandée) |
+| `GET /absences/preview?type&startDate&endDate&shiftId?&userId?` | Avant l'envoi : quarts touchés, signaux (`shortNotice`, `inBlackout`, `overLimit`, `overBalance`), jours de vacances estimés (jours avec un quart, sinon jours civils), solde, `appliesImmediately` ; la responsable voit aussi qui d'autre est absent |
+| `GET /absences/:id` | Avec les quarts touchés et leur remplaçant |
+| `POST /absences` | `{ type, startDate?, endDate?, shiftId?, comment?, userId? }`. `sick` / `unforeseen` : aujourd'hui ou demain (`report_window`), appliqués tout de suite sauf si la résidence exige l'approbation. Autres types : en attente de la responsable. Inscrite par la responsable (`userId`) : approuvée d'office, même dans le passé. Chevauchement : 409 `absence_overlap`. Avis push (`absences`) |
+| `POST /absences/:id/approve` / `refuse` | Responsable : `{ comment?, vacationDays? }` / `{ comment }` (obligatoire). Approuvée : ses quarts deviennent « à combler » |
+| `POST /absences/:id/cancel` | Employé : annule une demande en attente, ou demande l'annulation d'une absence approuvée. Responsable : annule (`{ reason }`), les quarts sont libérés |
+| `POST /absences/:id/keep` | Responsable : garder l'absence malgré la demande d'annulation |
+| `GET /absence-settings` · `PUT` (responsable) | Réglages : `sickNeedsApproval` (non), `vacationNoticeDays` (14), `maxAbsentPrepose` / `maxAbsentInfirmiere` (sans limite), `weeklyHoursWarning` (40), `uncoveredReminderHours` (12), `autoConfirmMinutes` (60 ; 0 : jamais), `vacationYearStart` (`05-01`) ; et périodes bloquées |
+| `POST /absence-blackouts` · `POST /absence-blackouts/:id/remove` | Responsable : périodes bloquées pour les vacances (signalées, la responsable décide) |
+| `GET\|PUT /platform/residences/:id/absence-settings`, `POST /platform/residences/:id/absence-blackouts`, `POST /platform/absence-blackouts/:id/remove` | Administration de la plateforme : les mêmes réglages pour une résidence |
+| `GET /vacation/balance?userId&date` | Solde de l'année de référence qui contient `date` : droit, ajustements, pris (vacances approuvées), en attente, restant |
+| `GET /vacation/balances?date` | Responsable : toute l'équipe |
+| `PUT /vacation/entitlements` | Responsable : `{ userId, yearStart, days }` (droit annuel en jours) |
+| `GET\|POST /vacation/adjustments` | Responsable : `{ userId, yearStart, days (±), reason }` |
+| `GET /shifts/uncovered` | Responsable, infirmière : quarts d'employés absents encore à combler (sans le motif) |
+| `GET /shifts/:id/candidates` | Responsable : employés du **même rôle** ; occupés pendant le quart ou absents : non admissibles ; heures de la semaine avec et sans le quart, `overThreshold` |
+| `GET /shifts/check?userId&workDate&shiftTypeId&startTime?&endTime?` | Responsable, avant de placer un quart : absent ce jour-là ? heures de la semaine avec ce quart |
+| `POST /shifts/:id/offers` | Responsable : `{ message? }` → avis aux admissibles du même rôle. Une offre ouverte par quart (409 `already_offered`) |
+| `POST /shifts/:id/assign` | Responsable : `{ userId }`, placement direct |
+| `GET /shift-offers` | Employé : offres de son rôle (`myResponse`) ; responsable : avec les réponses |
+| `POST /shift-offers/:id/respond` · `confirm` · `withdraw` | `{ available }` (employé) ; `{ userId }` (responsable) ; retirer l'offre |
+
+Tâches périodiques (toutes les `ABSENCE_JOBS_INTERVAL_SECONDS`, 60 s ; 0 : désactivées) : offres des quarts commencés fermées ; `autoConfirmMinutes` avant le quart, le premier disponible est confirmé automatiquement (`autoConfirmed` dans l'horaire) et la responsable est avisée ; `uncoveredReminderHours` avant, un rappel (une fois) si le quart n'est pas comblé. Écritures dans `audit_log` (`entity` : `absence`, `absence_settings`, `absence_blackout`, `vacation`, `shift_offer`, `shift`).
 
 ## Résidents
 

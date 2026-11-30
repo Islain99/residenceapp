@@ -27,6 +27,10 @@ import { ResidentPage } from './pages/ResidentPage';
 import { ResidentStatsPage } from './pages/ResidentStatsPage';
 import { ResidentsPage } from './pages/ResidentsPage';
 import { SchedulePage } from './pages/SchedulePage';
+import { AbsencesPage } from './pages/AbsencesPage';
+import { AbsenceSettingsPage } from './pages/AbsenceSettingsPage';
+import { MyAbsencesPage } from './pages/MyAbsencesPage';
+import { ShiftOffersPage } from './pages/ShiftOffersPage';
 import { ShiftTypesPage } from './pages/ShiftTypesPage';
 import { TeamPage } from './pages/TeamPage';
 import { PlatformAdminsPage } from './pages/platform/PlatformAdminsPage';
@@ -36,6 +40,7 @@ import { FeatureGate, HomeRoute } from './components/FeatureGate';
 import { PAGE_NEEDS } from './lib/access';
 import { ResidenceFeaturesPage } from './pages/ResidenceFeaturesPage';
 import { PlatformFeaturesPage } from './pages/platform/PlatformFeaturesPage';
+import { PlatformAbsencesPage } from './pages/platform/PlatformAbsencesPage';
 import { PlatformResidencePage } from './pages/platform/PlatformResidencePage';
 import { PlatformSecurityPage } from './pages/platform/PlatformSecurityPage';
 
@@ -89,6 +94,7 @@ const router = createBrowserRouter([
           { index: true, element: <PlatformHomePage /> },
           { path: 'residences/:id', element: <PlatformResidencePage /> },
           { path: 'residences/:id/fonctionnalites', element: <PlatformFeaturesPage /> },
+          { path: 'residences/:id/absences', element: <PlatformAbsencesPage /> },
           { path: 'securite', element: <PlatformSecurityPage /> },
           { path: 'journal', element: <PlatformAuditPage /> },
           { path: 'administrateurs', element: <PlatformAdminsPage /> },
@@ -110,6 +116,8 @@ const router = createBrowserRouter([
           { path: 'messages/:id', element: <FeatureGate needs={PAGE_NEEDS['/messages']!}><MessagesPage /></FeatureGate> },
           { path: 'agenda', element: <FeatureGate needs={PAGE_NEEDS['/agenda']!}><AgendaPage /></FeatureGate> },
           { path: 'horaires', element: <FeatureGate needs={PAGE_NEEDS['/horaires']!}><SchedulePage /></FeatureGate> },
+          { path: 'horaires/mes-absences', element: <FeatureGate needs={[['absences']]}><MyAbsencesPage /></FeatureGate> },
+          { path: 'horaires/quarts-offerts', element: <FeatureGate needs={[['absences']]}><ShiftOffersPage /></FeatureGate> },
           { path: 'residents', element: <FeatureGate needs={PAGE_NEEDS['/residents']!}><ResidentsPage /></FeatureGate> },
           { path: 'residents/:id', element: <FeatureGate needs={PAGE_NEEDS['/residents']!}><ResidentPage /></FeatureGate> },
           { path: 'residents/:id/statistiques', element: <FeatureGate needs={[['stats']]}><ResidentStatsPage /></FeatureGate> },
@@ -129,6 +137,7 @@ const router = createBrowserRouter([
                   { path: 'equipe', element: <TeamPage /> },
                   { path: 'categories', element: <FeatureGate needs={[['journal']]}><CategoriesPage /></FeatureGate> },
                   { path: 'quarts', element: <FeatureGate needs={[['schedule', 'full']]}><ShiftTypesPage /></FeatureGate> },
+                  { path: 'absences', element: <FeatureGate needs={[['absences']]}><AbsenceSettingsPage /></FeatureGate> },
                   { path: 'messagerie', element: <AdminMessagesPage /> },
                   { path: 'fonctionnalites', element: <ResidenceFeaturesPage /> },
                   { path: 'assistance', element: <AssistancePage /> },
@@ -136,6 +145,7 @@ const router = createBrowserRouter([
                 ],
               },
               { path: 'equipe', element: <Navigate to="/administration/equipe" replace /> },
+              { path: 'horaires/absences', element: <FeatureGate needs={[['absences']]}><AbsencesPage /></FeatureGate> },
             ],
           },
           { path: '*', element: <NotFound /> },

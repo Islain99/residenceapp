@@ -2,13 +2,17 @@
 // La responsable place, ajuste et retire les quarts, et copie la semaine précédente.
 // Semaine et vue dans l'adresse (?semaine=AAAA-MM-JJ&vue=equipe|moi).
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAccess } from '../lib/access';
 import { useSearchParams } from 'react-router';
-import { useCancelShift, useCopyWeek, useSaveShift, useShifts, useShiftTypes, useStaff } from '../api/hooks';
+import { useCancelShift, useCopyWeek, useSaveShift, useShiftCheck, useShifts, useShiftTypes, useStaff } from '../api/hooks';
+import { ScheduleTabs } from '../components/absences/ScheduleTabs';
+import { ShiftStatus } from '../components/absences/ShiftStatus';
+import { shiftClasses, worked } from '../lib/absences';
 import type { Shift, StaffMember } from '../api/types';
 import { useUser } from '../auth/session';
-import { Badge, Button, Chip, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, SelectField, TextField } from '../components/ui';
+import { Badge, Button, Checkbox, Chip, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, SelectField, TextField } from '../components/ui';
 import { cx } from '../lib/cx';
 import {
   addDays, formatDayHeading, formatRange, formatWith, fromDateParam, fullName, sameDay, startOfWeek, toDateParam,
@@ -89,6 +93,7 @@ export function SchedulePage() {
           <Button busy={copyWeek.isPending} onClick={() => void copyPreviousWeek()}>{t('schedule.copyWeek')}</Button>
         )}
       />
+      <ScheduleTabs />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Button aria-label={monthly ? t('schedule.previousMonth') : t('schedule.previousWeek')} onClick={() => move(-1)}>←</Button>
@@ -141,7 +146,7 @@ function MonthCalendar({ days, monthStart, shifts, today, mine, onOpenWeek }: {
   const { t } = useTranslation();
   const types = useShiftTypes();
   const inMonth = (d: Date) => d.getMonth() === monthStart.getMonth();
-  const monthShifts = shifts.filter((s) => inMonth(fromDateParam(s.workDate)!));
+  const monthShifts = worked(shifts).filter((s) => inMonth(fromDateParam(s.workDate)!));
   const total = monthShifts.reduce((sum, s) => sum + shiftMinutes(s.startTime, s.endTime), 0);
   const order = (s: Shift) => types.data?.findIndex((type) => type.id === s.shiftType.id) ?? 0;
   // « Congé » seulement dans une semaine où j'ai au moins un quart : une semaine
@@ -171,21 +176,24 @@ function MonthCalendar({ days, monthStart, shifts, today, mine, onOpenWeek }: {
               items.length === 0
                 ? !outside && planned(day) && <span className="text-[10px] text-muted sm:text-xs">{t('schedule.dayOff')}</span>
                 : items.map((s) => (
-                  <span key={s.id} className={cx('block rounded px-1 py-0.5 text-[10px] leading-tight sm:text-xs',
-                    s.adjusted ? 'bg-priority-soft text-priority' : 'bg-info-soft text-primary')}>
-                    <span className="block font-semibold">{s.shiftType.label}</span>
-                    <span className="tabular-nums">{compactShiftTimes(s.startTime, s.endTime)}</span>
+                  <span key={s.id} className={cx('block rounded px-1 py-0.5 text-[10px] leading-tight sm:text-xs', shiftClasses(s))}>
+                    <span className={cx('block font-semibold', s.absent && 'line-through')}>{s.shiftType.label}</span>
+                    <span className={cx('tabular-nums', s.absent && 'line-through')}>{compactShiftTimes(s.startTime, s.endTime)}</span>
+                    <ShiftStatus shift={s} compact />
                   </span>
                 ))
             ) : (
               types.data?.map((type) => {
-                const people = items.filter((s) => s.shiftType.id === type.id);
-                if (people.length === 0) return null;
+                const ofType = items.filter((s) => s.shiftType.id === type.id);
+                const people = worked(ofType);
+                const toFill = ofType.filter((s) => s.absent && s.coverage !== 'covered').length;
+                if (ofType.length === 0) return null;
                 return (
                   <span key={type.id} className="block text-[10px] leading-tight sm:text-xs">
                     <span className="font-semibold">{type.label}</span>
                     <span className="sm:hidden"> {people.length}</span>
                     <span className="hidden text-muted sm:inline"> {people.map((s) => s.user.firstName).join(', ')}</span>
+                    {toFill > 0 && <span className="block font-semibold text-danger">{t('absences.schedule.toFill')} : {toFill}</span>}
                   </span>
                 );
               })
@@ -221,11 +229,11 @@ function MonthCalendar({ days, monthStart, shifts, today, mine, onOpenWeek }: {
 // ---------------------------------------------------------------------
 function MySchedule({ days, shifts, today }: { days: Date[]; shifts: Shift[]; today: Date }) {
   const { t } = useTranslation();
-  const total = shifts.reduce((sum, s) => sum + shiftMinutes(s.startTime, s.endTime), 0);
+  const total = worked(shifts).reduce((sum, s) => sum + shiftMinutes(s.startTime, s.endTime), 0);
   return (
     <>
       <p className="mb-4 text-sm text-muted">
-        {t('schedule.weekTotal', { count: shifts.length, duration: formatDuration(total) })}
+        {t('schedule.weekTotal', { count: worked(shifts).length, duration: formatDuration(total) })}
       </p>
       <ul className="flex flex-col gap-2">
         {days.map((day) => {
@@ -242,8 +250,11 @@ function MySchedule({ days, shifts, today }: { days: Date[]; shifts: Shift[]; to
                 <span className="flex flex-wrap gap-2">
                   {mine.map((s) => (
                     <span key={s.id} className="text-right">
-                      <Badge tone="info">{s.shiftType.label}</Badge>{' '}
-                      <span className="font-semibold tabular-nums">{formatShiftTimes(s.startTime, s.endTime)}</span>
+                      {s.absent || s.replaces
+                        ? <span className={cx('inline-flex rounded-full px-2 py-0.5 text-xs font-semibold', shiftClasses(s), s.absent && 'line-through')}>{s.shiftType.label}</span>
+                        : <Badge tone="info">{s.shiftType.label}</Badge>}{' '}
+                      <span className={cx('font-semibold tabular-nums', s.absent && 'text-muted line-through')}>{formatShiftTimes(s.startTime, s.endTime)}</span>
+                      <span className="block text-muted"><ShiftStatus shift={s} /></span>
                       {s.overnight && <span className="text-xs text-muted">{t('schedule.nextDay')}</span>}
                       {s.notes && <span className="block text-xs text-muted">{s.notes}</span>}
                     </span>
@@ -277,7 +288,7 @@ function TeamGrid({ days, shifts, today, editable, onEdit }: {
   if (people.length === 0) return <EmptyState>{t('schedule.noStaff')}</EmptyState>;
 
   const cell = (userId: string, day: Date) => shifts.filter((s) => s.user.id === userId && s.workDate === toDateParam(day));
-  const weekMinutes = (userId: string) => shifts.filter((s) => s.user.id === userId)
+  const weekMinutes = (userId: string) => worked(shifts).filter((s) => s.user.id === userId)
     .reduce((sum, s) => sum + shiftMinutes(s.startTime, s.endTime), 0);
 
   return (
@@ -310,11 +321,11 @@ function TeamGrid({ days, shifts, today, editable, onEdit }: {
                         <button key={s.id} type="button" disabled={!editable}
                           onClick={() => onEdit({ shift: s, userId: person.id, workDate: s.workDate })}
                           title={s.notes ?? undefined}
-                          className={cx('rounded-md px-2 py-1 text-left text-xs',
-                            s.adjusted ? 'bg-priority-soft text-priority' : 'bg-info-soft text-primary',
+                          className={cx('rounded-md px-2 py-1 text-left text-xs', shiftClasses(s),
                             editable && 'hover:ring-2 hover:ring-primary')}>
-                          <span className="block font-semibold">{s.shiftType.label}{s.notes && ' •'}</span>
-                          <span className="tabular-nums">{formatShiftTimes(s.startTime, s.endTime)}</span>
+                          <span className={cx('block font-semibold', s.absent && 'line-through')}>{s.shiftType.label}{s.notes && ' •'}</span>
+                          <span className={cx('tabular-nums', s.absent && 'line-through')}>{formatShiftTimes(s.startTime, s.endTime)}</span>
+                          <ShiftStatus shift={s} />
                         </button>
                       ))}
                       {editable && (
@@ -337,7 +348,7 @@ function TeamGrid({ days, shifts, today, editable, onEdit }: {
             {days.map((day) => (
               <td key={day.toISOString()} className="px-2 py-2 text-xs text-muted">
                 {types.data?.map((type) => {
-                  const n = shifts.filter((s) => s.workDate === toDateParam(day) && s.shiftType.id === type.id).length;
+                  const n = worked(shifts).filter((s) => s.workDate === toDateParam(day) && s.shiftType.id === type.id).length;
                   return <span key={type.id} className={cx('block', n === 0 && 'font-semibold text-danger')}>{t('schedule.coverageCount', { label: type.label, count: n })}</span>;
                 })}
               </td>
@@ -348,6 +359,9 @@ function TeamGrid({ days, shifts, today, editable, onEdit }: {
       <p className="px-3 py-2 text-xs text-muted">
         <span className="mr-3 inline-block rounded bg-info-soft px-1.5 text-primary">{t('schedule.legendShift')}</span>
         <span className="mr-3 inline-block rounded bg-priority-soft px-1.5 text-priority">{t('schedule.legendAdjusted')}</span>
+        <span className="mr-3 inline-block rounded bg-sunken px-1.5 text-muted line-through">{t('absences.schedule.legendAbsent')}</span>
+        <span className="mr-3 inline-block rounded bg-positive-soft px-1.5 text-positive">{t('absences.schedule.legendReplacement')}</span>
+        <span className="mr-3 inline-block rounded bg-auto-soft px-1.5 text-auto">{t('absences.schedule.legendAuto')}</span>
         {t('schedule.legendNote')}
       </p>
     </div>
@@ -368,6 +382,11 @@ function ShiftForm({ editing, onDone }: { editing: Editing; onDone: () => void }
   const [start, setStart] = useState(s?.startTime ?? '');
   const [end, setEnd] = useState(s?.endTime ?? '');
   const [notes, setNotes] = useState(s?.notes ?? '');
+  const [confirmAbsent, setConfirmAbsent] = useState(false);
+  // Absent·e ce jour-là ? Heures de la semaine avec ce quart (temps supplémentaire)
+  const check = useShiftCheck(!s && typeId ? { userId: editing.userId, workDate: editing.workDate, shiftTypeId: typeId, startTime: start || undefined, endTime: end || undefined } : null);
+  const isNew = !s;
+  const c = isNew ? check.data : undefined;
 
   const person = staff.data?.find((p) => p.id === editing.userId) ?? s?.user;
   const day = fromDateParam(editing.workDate)!;
@@ -383,7 +402,8 @@ function ShiftForm({ editing, onDone }: { editing: Editing; onDone: () => void }
     event.preventDefault();
     await save.mutateAsync(s
       ? { shiftTypeId: typeId, startTime: start, endTime: end, notes: notes.trim() || null }
-      : { userId: editing.userId, workDate: editing.workDate, shiftTypeId: typeId, startTime: start, endTime: end, notes: notes.trim() || null });
+      : { userId: editing.userId, workDate: editing.workDate, shiftTypeId: typeId, startTime: start, endTime: end, notes: notes.trim() || null,
+          ...(confirmAbsent ? { confirmAbsent: true } : {}) });
     onDone();
   }
 
@@ -409,12 +429,32 @@ function ShiftForm({ editing, onDone }: { editing: Editing; onDone: () => void }
       </div>
       <TextField label={t('schedule.form.note')} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)}
         placeholder={t('schedule.form.notePlaceholder')} />
+      {s?.absent && (
+        <div className="rounded-lg bg-sunken px-3 py-2 text-sm">
+          <ShiftStatus shift={s} />
+          {s.coverage !== 'covered' && (
+            <Link to="/horaires/absences?section=uncovered" className="font-medium text-primary hover:underline">{t('absences.schedule.findReplacement')}</Link>
+          )}
+        </div>
+      )}
+      {c && (
+        <div className={cx('rounded-lg px-3 py-2 text-sm', c.overThreshold || (isNew && c.absent) ? 'bg-priority-soft text-priority' : 'bg-sunken text-muted')} aria-live="polite">
+          <p>{t('absences.schedule.checkHours', { now: c.weeklyHours, with: c.weeklyHoursWith })}</p>
+          {c.overThreshold && <p className="font-semibold">{t('absences.schedule.checkOver', { threshold: c.threshold })}</p>}
+          {isNew && c.absent && (
+            <>
+              <p className="font-semibold">{t('absences.schedule.checkAbsent')}</p>
+              <Checkbox label={t('absences.schedule.placeAnyway')} checked={confirmAbsent} onChange={(e) => setConfirmAbsent(e.target.checked)} />
+            </>
+          )}
+        </div>
+      )}
       <ErrorMessage error={save.error ?? cancel.error} />
       <div className="flex flex-wrap justify-between gap-2">
         {s ? <Button variant="ghost" className="text-danger" busy={cancel.isPending} onClick={() => void remove()}>{t('schedule.form.remove')}</Button> : <span />}
         <div className="flex gap-2">
           <Button onClick={onDone}>{t('common.cancel')}</Button>
-          <Button type="submit" variant="primary" busy={save.isPending}>{s ? t('common.save') : t('common.add')}</Button>
+          <Button type="submit" variant="primary" busy={save.isPending} disabled={isNew && c?.absent && !confirmAbsent}>{s ? t('common.save') : t('common.add')}</Button>
         </div>
       </div>
     </form>

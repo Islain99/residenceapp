@@ -225,11 +225,12 @@ function PasswordSection({ email }: { email: string }) {
   );
 }
 
-const KINDS: (keyof Omit<PushPreferences, 'devices'>)[] = ['priorityNotes', 'messages', 'announcements', 'followUps', 'incidents'];
+const KINDS: (keyof Omit<PushPreferences, 'devices'>)[] = ['priorityNotes', 'messages', 'announcements', 'followUps', 'incidents', 'absences'];
 // Module de chaque avis : pas de réglage pour un module masqué (aucun avis n'en part)
 const KIND_NEEDS: Record<(typeof KINDS)[number], Need> = {
   priorityNotes: ['journal'], messages: ['messaging', 'full'], announcements: ['announcements'], followUps: ['followUps'],
   incidents: ['incidents'],
+  absences: ['absences'],
 };
 // Avis envoyés seulement à l'infirmière et à la responsable
 const SUPERVISOR_KINDS: (typeof KINDS)[number][] = ['incidents'];

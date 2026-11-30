@@ -7,6 +7,7 @@ export default {
     team: 'Team',
     categories: 'Categories',
     shifts: 'Shifts',
+    absences: 'Absences',
     messaging: 'Messaging',
     features: 'Features',
     assistance: 'Support',

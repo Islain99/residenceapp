@@ -71,6 +71,10 @@ export default {
         title: 'Déclarer un incident ou un accident',
         body: 'Incidents › « Déclarer » (ou depuis la fiche du résident) : quand, où, ce qui s’est passé, ce que vous avez fait.\nGravité A ou B : incident (le résident n’a pas été touché) ; de C à I : accident.\nVous pouvez compléter votre déclaration tant que l’infirmière n’a pas commencé l’analyse.\nL’infirmière et la responsable sont avisées tout de suite.',
       },
+      absences: {
+        title: 'Absences et quarts offerts',
+        body: 'Horaires › Mes absences › « Demander un congé » : vacances (préavis de 14 jours par défaut), congé personnel ou familial, formation. L’aperçu montre les quarts touchés et votre solde de vacances ; la responsable approuve ou refuse.\n« Je ne peux pas venir » : maladie ou imprévu, pour aujourd’hui ou demain. L’absence s’applique tout de suite et la responsable est avisée. N’écrivez pas de renseignement médical.\nUne demande en attente s’annule ; une absence approuvée : « Demander l’annulation ».\nHoraires › Quarts offerts : « Je suis disponible » pour un quart à combler de votre rôle. La responsable choisit ; sans choix une heure avant le quart, le premier disponible est confirmé automatiquement.',
+      },
     },
     infirmiere: {
       intro: 'En plus du travail d’équipe : les consignes prioritaires, les corrections, la gestion des résidents.',
@@ -104,6 +108,10 @@ export default {
       security: {
         title: 'Double authentification',
         body: 'Obligatoire pour votre compte : un code de votre application d’authentification à chaque connexion.\nGardez vos codes de secours en lieu sûr ; de nouveaux se génèrent dans Mon profil.\nTéléphone et codes perdus : l’administration de la plateforme réinitialise votre double authentification.',
+      },
+      absences: {
+        title: 'Absences et remplacements',
+        body: 'Horaires › Absences : demandes à traiter (préavis court, période bloquée, trop d’absents, solde dépassé), quarts à combler, absences à venir, historique, soldes de vacances.\nUn quart à combler : « Offrir à l’équipe » (seulement le même rôle) ou « Choisir un remplaçant » ; les heures de la semaine s’affichent, avec un avertissement au-delà du seuil (40 h par défaut).\nRappel si un quart n’est pas comblé 12 heures avant ; confirmation automatique du premier disponible une heure avant (couleur violette dans l’horaire).\nSoldes : inscrire le droit annuel de chaque employé (année du 1er mai) et les ajustements.\nAdministration › Absences : maladie appliquée d’office ou non, préavis, maximum d’absents, seuils, périodes bloquées.',
       },
       team: {
         title: 'L’équipe',

@@ -145,7 +145,7 @@ export default {
       messaging: 'Messaging', announcements: 'Announcements', agenda: 'Agenda', schedule: 'Schedule',
       residents: 'Residents', stats: 'Statistics', dictation: 'Dictation',
       health: 'Health record', medications: 'Medications', mar: 'Medication administration',
-      documents: 'Documents', incidents: 'Incidents and accidents',
+      documents: 'Documents', incidents: 'Incidents and accidents', absences: 'Absences and replacements',
     },
     moduleHints: {
       handover: 'What happened since the last handover',
@@ -164,6 +164,7 @@ export default {
       mar: 'Administration record: view; record doses',
       documents: 'Prescriptions, results, letters: view; add',
       incidents: 'Register: view; report (analysis: nurse, manager)',
+      absences: 'Own absences and offered shifts: view; request, say you’re available',
     },
     roleOnly: '— (role)',
     roleOnlyHint: 'This role has no access, whatever the setting.',

@@ -19,6 +19,9 @@
   --color-danger: #b91c1c;
   --color-danger-soft: #fee2e2;
   --color-info-soft: #e0f2f1;
+  /* Horaire : remplacement confirmé automatiquement (personne ne l'a choisi) */
+  --color-auto: #6d28d9;
+  --color-auto-soft: #ede9fe;
   /* Graphiques (statistiques) : une seule teinte, validée (contraste ≥ 3:1,
      luminosité et saturation) contre la surface claire et la surface sombre */
   --color-chart: #0d9488;
@@ -63,6 +66,8 @@
   --color-danger: #f87171;
   --color-danger-soft: #3b1414;
   --color-info-soft: #12302d;
+  --color-auto: #c4b5fd;
+  --color-auto-soft: #2a1f4a;
   --color-chart: #11a090;
   --color-chart-previous: #4b5c5a;
 }
@@ -85,6 +90,8 @@
     --color-danger: #f87171;
     --color-danger-soft: #3b1414;
     --color-info-soft: #12302d;
+    --color-auto: #c4b5fd;
+    --color-auto-soft: #2a1f4a;
     --color-chart: #11a090;
     --color-chart-previous: #4b5c5a;
   }

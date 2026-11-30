@@ -5,6 +5,7 @@ export default {
     team: 'Équipe',
     categories: 'Catégories',
     shifts: 'Quarts',
+    absences: 'Absences',
     messaging: 'Messagerie',
     features: 'Fonctionnalités',
     assistance: 'Assistance',

@@ -1,6 +1,7 @@
 // Anglais : mêmes parties que le français (i18n/fr/index.ts)
 import type fr from '../fr';
 import type { Translation } from '../types';
+import absences from './absences';
 import account from './account';
 import admin from './admin';
 import agenda from './agenda';
@@ -15,4 +16,4 @@ import residents from './residents';
 import schedule from './schedule';
 import shell from './shell';
 
-export default { common, auth, shell, journal, residents, agenda, schedule, messages, admin, account, platform, help, health } satisfies Translation<typeof fr>;
+export default { common, auth, shell, journal, residents, agenda, schedule, messages, admin, account, platform, help, health, absences } satisfies Translation<typeof fr>;

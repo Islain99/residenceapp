@@ -16,7 +16,7 @@ import type { Database } from '../db/index.js';
 import { atLeast, type Feature, type FeatureRole, type FeatureStore, type Level } from './features.js';
 import { asLocale, pushIn, type Localized } from './locale.js';
 
-export type NotificationKind = 'messages' | 'announcements' | 'priority_notes' | 'follow_ups' | 'incidents';
+export type NotificationKind = 'messages' | 'announcements' | 'priority_notes' | 'follow_ups' | 'incidents' | 'absences';
 
 // Fonctionnalités activables : pas d'avis pour un module masqué pour la personne
 const KIND_FEATURE: Record<NotificationKind, [Feature, Level]> = {
@@ -25,6 +25,7 @@ const KIND_FEATURE: Record<NotificationKind, [Feature, Level]> = {
   priority_notes: ['journal', 'read'],
   follow_ups: ['followUps', 'read'],
   incidents: ['incidents', 'read'],
+  absences: ['absences', 'read'],
 };
 
 // Contenu reçu par l'appareil (service worker)

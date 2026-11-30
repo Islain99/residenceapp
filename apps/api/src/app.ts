@@ -23,6 +23,9 @@ import healthRecordRoutes from './routes/health-records.js';
 import documentRoutes from './routes/documents.js';
 import medicationRoutes from './routes/medications.js';
 import incidentRoutes from './routes/incidents.js';
+import absenceRoutes from './routes/absences.js';
+import replacementRoutes from './routes/replacements.js';
+import { runAbsenceJobs } from './lib/replacements.js';
 import messageRoutes from './routes/messages.js';
 import noteRoutes from './routes/notes.js';
 import passwordRoutes from './routes/password.js';
@@ -90,8 +93,20 @@ export async function buildApp(
       reminders.unref();
     });
   }
+  // Absences : offres expirées, confirmation automatique, rappel « quart non
+  // comblé » (pas pendant les tests : ils l'appellent eux-mêmes)
+  let absenceJobs: NodeJS.Timeout | undefined;
+  if (config.ABSENCE_JOBS_INTERVAL_SECONDS > 0 && config.NODE_ENV !== 'test') {
+    app.addHook('onReady', async () => {
+      absenceJobs = setInterval(() => {
+        runAbsenceJobs(app).catch((err: unknown) => app.log.error({ err }, 'absences : tâches périodiques'));
+      }, config.ABSENCE_JOBS_INTERVAL_SECONDS * 1000);
+      absenceJobs.unref();
+    });
+  }
   app.addHook('onClose', async () => {
     clearInterval(reminders);
+    clearInterval(absenceJobs);
     await app.notifier.flush();
     await db.destroy();
   });
@@ -193,6 +208,8 @@ export async function buildApp(
   await app.register(medicationRoutes);
   await app.register(documentRoutes);
   await app.register(incidentRoutes);
+  await app.register(absenceRoutes);
+  await app.register(replacementRoutes);
   checkRoutes = false;
 
   return app;
