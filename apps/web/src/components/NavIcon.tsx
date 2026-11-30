@@ -45,6 +45,11 @@ const PATHS: Record<string, ReactNode> = {
     <path d="m9.5 9.5 5 5" />
   </>,
   // Incidents : triangle d'avertissement
+  // Statistiques : colonnes sur une ligne de base
+  statistiques: <>
+    <path d="M3 20h18" />
+    <path d="M6 16v-4M11 16V7M16 16v-6M21 16V4" />
+  </>,
   incidents: <>
     <path d="M10.3 4.2 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" />
     <path d="M12 9.5v4.5" />

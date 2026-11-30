@@ -36,6 +36,8 @@ import pushRoutes from './routes/push.js';
 import residentRoutes from './routes/residents.js';
 import scheduleRoutes from './routes/schedule.js';
 import staffRoutes from './routes/staff.js';
+import { platformUsageRoutes } from './routes/platform-usage.js';
+import { residenceStatsRoutes } from './routes/residence-stats.js';
 import statsRoutes from './routes/stats.js';
 import userRoutes from './routes/users.js';
 
@@ -199,11 +201,13 @@ export async function buildApp(
   await app.register(agendaRoutes);
   await app.register(scheduleRoutes);
   await app.register(statsRoutes);
+  await app.register(residenceStatsRoutes);
   await app.register(assistanceRoutes);
   await app.register(platformRoutes);
   await app.register(pushRoutes);
   await app.register(featureRoutes);
   await app.register(platformFeatureRoutes);
+  await app.register(platformUsageRoutes);
   await app.register(healthRecordRoutes);
   await app.register(medicationRoutes);
   await app.register(documentRoutes);

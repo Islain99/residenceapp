@@ -272,6 +272,64 @@ export interface ResidentStats {
   timeOfDay: { slot: 'nuit' | 'matin' | 'apres_midi' | 'soir'; count: number }[];
   followUps: { opened: number; closed: number; openNow: number };
   appointments: number;
+  // Santé (null : module masqué pour la personne)
+  doses: { given: number; refused: number; held: number; missed: number; previousGiven: number; previousNotGiven: number } | null;
+  incidents: {
+    total: number; falls: number; previousTotal: number; previousFalls: number;
+    items: { id: string; year: number; number: number; type: IncidentType; severity: Severity; occurredAt: string }[];
+  } | null;
+}
+
+// Statistiques de la résidence (routes/residence-stats.ts)
+export type WatchFlag = 'repeatedFalls' | 'priorityUp' | 'notesUp' | 'dosesNotGiven';
+export interface ResidenceResidentsStats {
+  period: { unit: StatsPeriod; start: string; end: string; previousStart: string };
+  totals: { residents: number; notes: number; priority: number; positive: number; previousNotes: number; previousPriority: number; previousPositive: number };
+  categories: { id: string; label: string; count: number; previousCount: number }[];
+  timeline: { bucket: string; total: number; previous: number }[];
+  residents: {
+    id: string; firstName: string; lastName: string; room: string | null; status: string;
+    notes: number; previousNotes: number; priority: number; previousPriority: number;
+    falls: number | null; incidents: number | null; dosesNotGiven: number | null; flags: WatchFlag[];
+  }[];
+  occupation: {
+    active: number; admissions: number; previousAdmissions: number; departures: number; previousDepartures: number;
+    averageStayDays: number | null; averageAge: number | null;
+    ageBands: { band: '<75' | '75-84' | '85-94' | '95+' | 'unknown'; count: number }[];
+    monthly: { month: string; active: number }[];
+  };
+}
+
+export interface IncidentStats {
+  year: number;
+  totals: { total: number; previousTotal: number; accidents: number; previousAccidents: number; falls: number; previousFalls: number; open: number };
+  byMonth: { month: number; count: number; previous: number }[];
+  bySeverity: { severity: Severity; count: number }[];
+  byType: { type: IncidentType; count: number; previous: number }[];
+  byLocation: { location: string | null; count: number }[];
+  otherLocations: number;
+  byTimeOfDay: { slot: 'nuit' | 'matin' | 'apres_midi' | 'soir'; count: number }[];
+  byWeekday: { weekday: number; count: number }[];
+  atRisk: { id: string; firstName: string; lastName: string; room: string | null; falls: number; incidents: number; lastFallAt: string }[];
+  delays: {
+    closed: number; averageDaysToClose: number | null; medianDaysToClose: number | null; averageDaysToReview: number | null;
+    open: number; openOverLimit: number;
+    oldestOpen: { id: string; year: number; number: number; type: IncidentType; status: string; declaredAt: string; days: number }[];
+  };
+}
+
+// Utilisation de la plateforme (routes/platform-usage.ts)
+export type UsageModule = 'notes' | 'handovers' | 'followUps' | 'messages' | 'announcements' | 'appointments'
+  | 'shifts' | 'absences' | 'doses' | 'incidents' | 'documents';
+export interface PlatformUsage {
+  days: 30 | 90;
+  from: string;
+  to: string;
+  timezone: string;
+  activity: { date: string; activeUsers: number; notes: number; logins: number }[];
+  totals: { activeUsers: number; notes: number; logins: number; previousActiveUsers: number; previousNotes: number; previousLogins: number };
+  modules: { residenceId: string; name: string; staffActive: number; counts: Record<UsageModule, number>; previous: Record<UsageModule, number>; hidden: UsageModule[] }[];
+  adoption: { role: 'prepose' | 'infirmiere' | 'responsable'; total: number; active7: number; active30: number; never: number }[];
 }
 
 // ---------------------------------------------------------------------

@@ -15,7 +15,7 @@ import type {
   Incident, IncidentDetail, IncidentInput, IncidentSummary, IncidentType, Mar, Medication, MedicationDetail,
   MedicationInput, ResidentDocument,
   Absence, AbsenceDetail, AbsenceInput, AbsencePreview, AbsenceSettings, AbsenceSettingsView, AbsenceStatus, AbsenceType,
-  Candidate, ShiftCheck, ShiftOffer, UncoveredShift, VacationAdjustment, VacationBalance,
+  Candidate, IncidentStats, PlatformUsage, ResidenceResidentsStats, ShiftCheck, ShiftOffer, UncoveredShift, VacationAdjustment, VacationBalance,
 } from './types';
 
 export interface NoteFilters {
@@ -959,3 +959,27 @@ export function useReplacementAction() {
     onSuccess: () => invalidate(...ABSENCES),
   });
 }
+
+// ---------------------------------------------------------------------
+// Statistiques de la résidence ; utilisation de la plateforme
+// ---------------------------------------------------------------------
+export const useResidenceStats = (period: StatsPeriod, date?: string) =>
+  useQuery({
+    queryKey: ['residence-stats', period, date],
+    queryFn: () => api<ResidenceResidentsStats>('/stats/residents', { query: { period, date } }),
+    placeholderData: (previous) => previous,
+  });
+
+export const useIncidentStats = (year: number, enabled = true) =>
+  useQuery({
+    enabled, queryKey: ['incidents', 'stats', year],
+    queryFn: () => api<IncidentStats>('/stats/incidents', { query: { year } }),
+    placeholderData: (previous) => previous,
+  });
+
+export const usePlatformUsage = (days: 30 | 90, residenceId?: string) =>
+  useQuery({
+    queryKey: ['platform', 'usage', days, residenceId ?? 'all'],
+    queryFn: () => api<PlatformUsage>('/platform/usage', { query: { days, residenceId } }),
+    placeholderData: (previous) => previous,
+  });

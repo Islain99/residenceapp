@@ -14,9 +14,9 @@ type Guides = typeof helpFr.guides;
 // Sections de chaque guide, dans l'ordre de lecture
 const SECTIONS: { [R in keyof Guides]: Exclude<keyof Guides[R], 'intro'>[] } = {
   prepose: ['handover', 'notes', 'followUps', 'messages', 'agenda', 'residents', 'medications', 'incidents', 'absences'],
-  infirmiere: ['priority', 'corrections', 'residents', 'health', 'incidents', 'announcements'],
+  infirmiere: ['priority', 'corrections', 'residents', 'health', 'incidents', 'statistics', 'announcements'],
   responsable: ['security', 'absences', 'team', 'settings', 'features', 'compliance', 'assistance'],
-  admin: ['residences', 'features', 'security', 'audit', 'assistance', 'admins'],
+  admin: ['residences', 'usage', 'features', 'security', 'audit', 'assistance', 'admins'],
 };
 
 // Ce que chaque rôle doit lire : l'infirmière fait tout ce que fait le
@@ -40,6 +40,7 @@ const SECTION_NEEDS: Record<string, Need[]> = {
   'prepose.medications': [['mar']],
   'prepose.incidents': [['incidents', 'full']],
   'prepose.absences': [['absences']],
+  'infirmiere.statistics': [['stats'], ['incidents']],
   'responsable.absences': [['absences']],
   'infirmiere.priority': [['priority', 'full']],
   'infirmiere.corrections': [['journal', 'full']],

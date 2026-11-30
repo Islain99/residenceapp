@@ -26,6 +26,9 @@
      luminosité et saturation) contre la surface claire et la surface sombre */
   --color-chart: #0d9488;
   --color-chart-previous: #b6c1c0;   /* période précédente, en retrait */
+  /* Rampe séquentielle (gravité, intensité) : du plus pâle au plus fort */
+  --color-chart-faint: #7fc8be;
+  --color-chart-strong: #0b4f49;
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -70,6 +73,8 @@
   --color-auto-soft: #2a1f4a;
   --color-chart: #11a090;
   --color-chart-previous: #4b5c5a;
+  --color-chart-faint: #1d4a45;
+  --color-chart-strong: #9ff0e5;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -94,6 +99,8 @@
     --color-auto-soft: #2a1f4a;
     --color-chart: #11a090;
     --color-chart-previous: #4b5c5a;
+    --color-chart-faint: #1d4a45;
+    --color-chart-strong: #9ff0e5;
   }
 }
 

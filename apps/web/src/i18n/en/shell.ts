@@ -13,6 +13,8 @@ export default {
     residents: 'Residents',
     mar: 'Medications',
     incidents: 'Incidents',
+    statistics: 'Statistics',
+    usage: 'Usage',
     admin: 'Admin',
     profile: 'My profile',
     profileOf: 'My profile ({{name}})',

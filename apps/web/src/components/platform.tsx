@@ -96,6 +96,7 @@ export function ResidenceTabs({ id }: { id: string }) {
   const { t } = useTranslation();
   const tabs = [
     { to: `/plateforme/residences/${id}`, label: t('platform.features.overviewTab'), end: true },
+    { to: `/plateforme/residences/${id}/utilisation`, label: t('stats.usage.tab'), end: false },
     { to: `/plateforme/residences/${id}/fonctionnalites`, label: t('platform.features.tab'), end: false },
     { to: `/plateforme/residences/${id}/absences`, label: t('absences.tabs.manage'), end: false },
   ];

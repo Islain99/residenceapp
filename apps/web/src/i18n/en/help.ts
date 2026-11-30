@@ -103,6 +103,10 @@ export default {
         title: 'Analyze an incident or accident',
         body: 'Incidents: the whole register, with the year’s figures and the CSV export.\n“Analyze”: causes, then measures to prevent it from happening again.\nClosing requires the analysis, the measures and, for an accident, the date the family or representative was told.\nA report made by mistake is cancelled with a reason; a closed report is reopened with a reason.',
       },
+      statistics: {
+        title: 'Statistics',
+        body: 'Statistics menu (nurse, manager), Residents tab: the month’s or year’s notes compared with the previous period, residents to keep an eye on (repeated falls, more priority instructions, many more notes than usual, doses not given), occupancy and ages, a table by resident you sort with a click.\nIncidents tab: reports compared with the previous year, residents at risk (at least two falls in 90 days), breakdowns by severity, type, location, time and day, time to analysis and to closing.\nIn a resident’s statistics: doses given and not given, their incidents.',
+      },
     },
     responsable: {
       intro: 'On top of everything the nurse does: the team, the residence’s settings and compliance.',
@@ -160,6 +164,10 @@ export default {
       admins: {
         title: 'Administrators',
         body: 'Invite another administrator; never deactivate yourself.\nLast resort (last admin without their phone): npm run mfa:reset on the server.',
+      },
+      usage: {
+        title: 'Usage',
+        body: 'Usage menu: all residences over 30 or 90 days, compared with the period before. Active employees, notes and logins day by day; adoption by role (seen this week, in the last 30 days, never logged in); use of each module by residence (“hidden”: module not offered).\nA residence’s page › Usage tab: the same figures for it alone.\nFigures only: no content or resident names.',
       },
     },
   },

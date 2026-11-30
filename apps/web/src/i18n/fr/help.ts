@@ -102,6 +102,10 @@ export default {
         title: 'Analyser un incident ou un accident',
         body: 'Incidents : tout le registre, avec les chiffres de l’année et l’export CSV.\n« Analyser » : causes, puis mesures pour éviter que ça se reproduise.\nFermer exige l’analyse, les mesures et, pour un accident, la date d’avis à la famille ou au représentant.\nUne déclaration faite par erreur s’annule avec un motif ; une déclaration fermée se rouvre avec un motif.',
       },
+      statistics: {
+        title: 'Statistiques',
+        body: 'Menu Statistiques (infirmière, responsable), onglet Résidents : notes du mois ou de l’année comparées à la période précédente, résidents à surveiller (chutes répétées, plus de consignes prioritaires, beaucoup plus de notes que d’habitude, doses non données), occupation et âges, tableau par résident qu’on trie d’un clic.\nOnglet Incidents : déclarations comparées à l’année précédente, résidents à risque (au moins deux chutes en 90 jours), répartitions par gravité, type, lieu, moment et jour, délais jusqu’à l’analyse et à la fermeture.\nDans les statistiques d’un résident : doses données et non données, ses incidents.',
+      },
     },
     responsable: {
       intro: 'En plus de tout ce que fait l’infirmière : l’équipe, les réglages de la résidence et la conformité.',
@@ -159,6 +163,10 @@ export default {
       admins: {
         title: 'Administrateurs',
         body: 'Inviter un autre administrateur ; jamais se désactiver soi-même.\nDernier recours (dernier admin sans téléphone) : npm run mfa:reset sur le serveur.',
+      },
+      usage: {
+        title: 'Utilisation',
+        body: 'Menu Utilisation : toutes les résidences sur 30 ou 90 jours, comparées à la période d’avant. Employés actifs, notes et connexions jour par jour ; adoption par rôle (vus cette semaine, dans les 30 jours, jamais connectés) ; usage de chaque module par résidence (« masqué » : module non offert).\nFiche d’une résidence › onglet Utilisation : les mêmes chiffres pour elle seule.\nDes chiffres seulement : aucun contenu ni nom de résident.',
       },
     },
   },

@@ -90,6 +90,8 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'POST /residents': full('residents'),
   'PATCH /residents/:id': full('residents'),
   'GET /residents/:id/stats': read('stats'),
+  'GET /stats/residents': read('stats'),
+  'GET /stats/incidents': read('incidents'),
 
   // Agenda
   'GET /appointments': read('agenda'),
