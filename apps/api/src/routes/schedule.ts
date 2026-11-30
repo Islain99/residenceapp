@@ -45,6 +45,12 @@ const ShiftBody = Type.Object({
   notes: Nullable(Type.String()),
   shiftType: Type.Object({ id: Type.String(), label: Type.String() }),
   user: Type.Object({ id: Type.String(), firstName: Type.String(), lastName: Type.String(), role: Type.String() }),
+  // Absences (migration 0016) : jamais le motif, seulement l'état du quart
+  absent: Type.Boolean(),                  // l'employé est absent : le quart est à combler ou comblé
+  coverage: Nullable(Type.String()),       // uncovered | offered | covered
+  replacedBy: Nullable(Type.Object({ id: Type.String(), firstName: Type.String(), lastName: Type.String() })),
+  replaces: Nullable(Type.Object({ shiftId: Type.String(), user: Type.Object({ id: Type.String(), firstName: Type.String(), lastName: Type.String() }) })),
+  autoConfirmed: Type.Boolean(),           // remplaçant confirmé automatiquement
 });
 
 const toShiftType = (r: { id: string; label: string; start_time: string; end_time: string; sort_order: number; is_active: boolean }) => ({
@@ -55,12 +61,19 @@ function shiftQuery(db: Db, residenceId: string) {
   return db.selectFrom('shifts as s')
     .innerJoin('shift_types as t', 't.id', 's.shift_type_id')
     .innerJoin('users as u', 'u.id', 's.user_id')
+    .leftJoin('absence_shifts as x', (j) => j.onRef('x.shift_id', '=', 's.id').on('x.status', '<>', 'released'))
+    .leftJoin('shifts as rs', 'rs.id', 'x.replacement_shift_id')
+    .leftJoin('users as ru', 'ru.id', 'rs.user_id')
+    .leftJoin('shifts as os', 'os.id', 's.replaces_shift_id')
+    .leftJoin('users as ou', 'ou.id', 'os.user_id')
     .where('s.residence_id', '=', residenceId)
     .where('s.cancelled_at', 'is', null)
     .select([
-      's.id', 's.work_date', 's.start_time', 's.end_time', 's.notes',
+      's.id', 's.work_date', 's.start_time', 's.end_time', 's.notes', 's.auto_confirmed', 's.replaces_shift_id',
       't.id as type_id', 't.label as type_label', 't.start_time as type_start', 't.end_time as type_end',
       'u.id as user_id', 'u.first_name', 'u.last_name', 'u.role',
+      'x.status as coverage', 'ru.id as ru_id', 'ru.first_name as ru_first', 'ru.last_name as ru_last',
+      'ou.id as ou_id', 'ou.first_name as ou_first', 'ou.last_name as ou_last',
     ]);
 }
 
@@ -76,6 +89,12 @@ const toShift = (r: ShiftRow) => ({
   notes: r.notes,
   shiftType: { id: r.type_id, label: r.type_label },
   user: { id: r.user_id, firstName: r.first_name, lastName: r.last_name, role: r.role },
+  absent: r.coverage !== null,
+  coverage: r.coverage,
+  replacedBy: r.ru_id ? { id: r.ru_id, firstName: r.ru_first!, lastName: r.ru_last! } : null,
+  replaces: r.replaces_shift_id && r.ou_id
+    ? { shiftId: r.replaces_shift_id, user: { id: r.ou_id, firstName: r.ou_first!, lastName: r.ou_last! } } : null,
+  autoConfirmed: r.auto_confirmed,
 });
 
 const isUniqueViolation = (err: unknown) => (err as { code?: string }).code === '23505';
@@ -240,6 +259,7 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
         userId: Uuid, workDate: DateOnly, shiftTypeId: Uuid,
         startTime: Type.Optional(Time), endTime: Type.Optional(Time),     // absents : heures du quart type
         notes: Type.Optional(Nullable(Type.String({ maxLength: 500 }))),
+        confirmAbsent: Type.Optional(Type.Boolean()),   // l'employé est en absence ce jour-là : placer quand même
       }),
       response: { 201: ShiftBody },
     },
@@ -249,6 +269,14 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
     try {
       const id = await db.transaction().execute(async (trx) => {
         await assertEmployee(trx, residenceId, b.userId);
+        // Absence approuvée ce jour-là : la responsable confirme d'abord (avertissement de l'interface)
+        if (!b.confirmAbsent) {
+          const absent = await trx.selectFrom('absences').select('id')
+            .where('residence_id', '=', residenceId).where('user_id', '=', b.userId).where('status', '=', 'approved')
+            .where('shift_id', 'is', null).where('start_date', '<=', b.workDate).where('end_date', '>=', b.workDate)
+            .executeTakeFirst();
+          if (absent) throw new HttpError(409, 'employee_absent', 'Cet employé est absent ce jour-là.');
+        }
         const type = await activeType(trx, residenceId, b.shiftTypeId);
         const start = b.startTime ?? type.start_time;
         const end = b.endTime ?? type.end_time;
@@ -329,6 +357,15 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
         .where('cancelled_at', 'is', null)
         .returning(['id', 'user_id', 'work_date']).executeTakeFirst();
       if (!current) throw notFound('Quart introuvable.');
+      // Quart à combler retiré de l'horaire : plus besoin de le combler
+      await trx.updateTable('absence_shifts').set({ status: 'released' })
+        .where('shift_id', '=', current.id).where('status', 'in', ['uncovered', 'offered']).execute();
+      await trx.updateTable('shift_offers').set({ closed_at: new Date(), closed_reason: 'released' })
+        .where('shift_id', '=', current.id).where('closed_at', 'is', null).execute();
+      // Quart d'un remplaçant retiré : le quart remplacé redevient à combler
+      await trx.updateTable('absence_shifts')
+        .set({ status: 'uncovered', replacement_shift_id: null, covered_by: null, covered_at: null, reminded_at: null })
+        .where('replacement_shift_id', '=', current.id).execute();
       await audit(trx, {
         action: 'cancel', entity: 'shift', entityId: current.id, userId: request.user.sub, residenceId,
         details: { user_id: current.user_id, work_date: current.work_date }, ip: request.ip,

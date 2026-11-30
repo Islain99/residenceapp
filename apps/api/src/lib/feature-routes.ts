@@ -178,6 +178,15 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'GET /vacation/adjustments': read('absences'),
   'PUT /vacation/entitlements': full('absences'),
   'POST /vacation/adjustments': full('absences'),
+  'GET /shifts/uncovered': read('absences'),
+  'GET /shifts/:id/candidates': read('absences'),
+  'GET /shifts/check': read('schedule'),
+  'POST /shifts/:id/offers': full('absences'),
+  'POST /shifts/:id/assign': full('absences'),
+  'GET /shift-offers': read('absences'),
+  'POST /shift-offers/:id/respond': full('absences'),
+  'POST /shift-offers/:id/confirm': full('absences'),
+  'POST /shift-offers/:id/withdraw': full('absences'),
 };
 
 export const routeKey = (method: string, url: string) => `${method} ${url}`;

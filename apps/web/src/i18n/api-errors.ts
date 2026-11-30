@@ -132,4 +132,11 @@ export const API_ERRORS_EN: Record<string, string> = {
   no_cancel_request: 'No cancellation request for this absence.',
   invalid_year_start: 'Invalid start date for the reference year.',
   invalid_days: 'An adjustment adds or removes at least half a day.',
+  // Remplacements
+  shift_not_uncovered: 'This shift doesn’t need to be filled.',
+  shift_past: 'This shift has already started.',
+  candidate_role: 'Only an employee with the same role can cover this shift.',
+  candidate_unavailable: 'This employee is already working during this shift, or absent that day.',
+  already_offered: 'This shift is already offered.',
+  employee_absent: 'This employee is absent that day.',
 };

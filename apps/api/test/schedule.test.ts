@@ -29,7 +29,8 @@ const shiftsOf = async (from: string, to: string, who = 'prepose1') =>
 describe('quarts types', () => {
   it('Jour, Soir, Nuit par défaut, dans l’ordre', async () => {
     const list = (await call('prepose1', 'GET', '/shift-types')).json();
-    expect(list.map((t: { label: string; startTime: string; endTime: string }) => `${t.label} ${t.startTime}-${t.endTime}`))
+    // En tête : d'autres fichiers de tests (remplacements) ajoutent leurs quarts types après
+    expect(list.slice(0, 3).map((t: { label: string; startTime: string; endTime: string }) => `${t.label} ${t.startTime}-${t.endTime}`))
       .toEqual(['Jour 07:00-15:00', 'Soir 15:00-23:00', 'Nuit 23:00-07:00']);
   });
 
