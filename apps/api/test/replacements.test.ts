@@ -5,7 +5,8 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../src/app.js';
 import { runAbsenceJobs } from '../src/lib/replacements.js';
-import { buildTestApp, caller, loginAll, RESIDENCE_A, seedIds } from './helpers.js';
+import { hashPassword } from '../src/lib/passwords.js';
+import { bearer, buildTestApp, caller, loginAll, PASSWORD, passwordLogin, RESIDENCE_A, seedIds } from './helpers.js';
 
 let app: App;
 let call: ReturnType<typeof caller>;
@@ -16,7 +17,6 @@ let today: string;
 
 const plus = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const PREPOSES = ['prepose1', 'prepose2', 'prepose3', 'prepose4'];
-const nameOf = (id: string) => PREPOSES.find((p) => ids.userId(p) === id)!;
 
 async function shift(who: string, workDate: string, startTime: string, endTime: string, shiftTypeId = typeId) {
   const res = await call('responsable', 'POST', '/shifts', {
@@ -171,25 +171,36 @@ describe('faire l’horaire', () => {
 
 describe('tâches périodiques', () => {
   it('sans décision 1 h avant : le premier disponible est confirmé automatiquement', async () => {
+    // Un préposé propre à ce test : le quart commence dans 30 minutes, à
+    // n'importe quelle heure de la journée. Les préposés fictifs peuvent tous
+    // être pris à ce moment-là (quart de soir du préposé 3 ; préposé 4 absent
+    // ou désactivé, préposé 2 changé de rôle par d'autres fichiers en parallèle).
+    const email = `remplacant.${Date.now()}@exemple.test`;
+    const spare = await app.db.insertInto('users').values({
+      residence_id: RESIDENCE_A, email, password_hash: await hashPassword(PASSWORD),
+      first_name: 'Remplaçant', last_name: 'Essai', role: 'prepose',
+    }).returning('id').executeTakeFirstOrThrow();
+    const spareToken = (await passwordLogin(app, email, PASSWORD)).json().accessToken as string;
+
     const start = await localIn(30);
     const end = await localIn(90);
     const s = await shift('prepose1', start.d, start.t, end.t < start.t ? '23:59' : end.t);
     await absent('prepose1', s);
     const offer = (await call('responsable', 'POST', `/shifts/${s}/offers`, {})).json();
     const { candidates } = (await call('responsable', 'GET', `/shifts/${s}/candidates`)).json();
-    const free = candidates.filter((c: { eligible: boolean }) => c.eligible);
-    expect(free.length).toBeGreaterThan(0);
-    for (const c of free) await call(nameOf(c.id), 'POST', `/shift-offers/${offer.id}/respond`, { available: true });
+    expect(candidates.find((c: { id: string }) => c.id === spare.id)).toMatchObject({ eligible: true });
+    const answer = await app.inject({
+      method: 'POST', url: `/shift-offers/${offer.id}/respond`, headers: bearer(spareToken), payload: { available: true },
+    });
+    expect(answer.statusCode, answer.body).toBe(200);
 
     const result = await runAbsenceJobs(app);
     expect(result.autoConfirmed).toBeGreaterThanOrEqual(1);
     const day = await shiftsOn(start.d);
     const original = day.find((x) => x.id === s)!;
-    expect(original.coverage).toBe('covered');
-    // Le premier disponible, ou le suivant si le premier ne l'est plus (autres fichiers de tests en parallèle)
-    expect(free.map((c: { id: string }) => c.id)).toContain(original.replacedBy?.id);
+    expect(original).toMatchObject({ coverage: 'covered', replacedBy: { id: spare.id } });
     const replacement = day.find((x) => x.replaces?.shiftId === s)!;
-    expect(replacement).toMatchObject({ autoConfirmed: true, user: { id: original.replacedBy?.id } });
+    expect(replacement).toMatchObject({ autoConfirmed: true, user: { id: spare.id } });
     const row = await app.db.selectFrom('absence_shifts').select(['covered_by']).where('shift_id', '=', s).executeTakeFirstOrThrow();
     expect(row.covered_by).toBeNull();
   });
