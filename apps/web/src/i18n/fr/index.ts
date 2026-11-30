@@ -1,5 +1,6 @@
 // Français : langue de référence (les clés de l'anglais en découlent)
 import absences from './absences';
+import stats from './stats';
 import account from './account';
 import admin from './admin';
 import agenda from './agenda';
@@ -14,4 +15,4 @@ import residents from './residents';
 import schedule from './schedule';
 import shell from './shell';
 
-export default { common, auth, shell, journal, residents, agenda, schedule, messages, admin, account, platform, help, health, absences };
+export default { common, auth, shell, journal, residents, agenda, schedule, messages, admin, account, platform, help, health, absences, stats };

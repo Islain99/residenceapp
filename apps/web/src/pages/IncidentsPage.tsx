@@ -2,14 +2,13 @@
 // registre, chiffres de l'année, export CSV. Préposé : ses déclarations.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { downloadIncidentRegister, useIncidents, useIncidentSummary } from '../api/hooks';
 import type { IncidentType } from '../api/types';
 import { isSupervisor, useUser } from '../auth/session';
 import { IncidentForm, IncidentItem } from '../components/health/Incidents';
 import { INCIDENT_TYPES } from '../lib/health';
 import { Button, Card, Chip, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, SelectField } from '../components/ui';
-import { currentLocale } from '../i18n';
 import { useAccess } from '../lib/access';
 
 const STATUSES = ['open', 'closed', 'cancelled', 'all'] as const;
@@ -99,11 +98,11 @@ export function IncidentsPage() {
 
 function Summary({ year }: { year: number }) {
   const { t } = useTranslation();
+  const { can } = useAccess();
+  const [thisYear] = useState(() => new Date().getFullYear());
   const summary = useIncidentSummary(year);
   if (!summary.data) return null;
   const s = summary.data;
-  const max = Math.max(1, ...s.byMonth);
-  const month = new Intl.DateTimeFormat(currentLocale(), { month: 'short', timeZone: 'UTC' });
   const tiles: [string, number][] = [
     [t('health.incidents.summary.total'), s.total], [t('health.incidents.summary.incidents'), s.incidents],
     [t('health.incidents.summary.accidents'), s.accidents], [t('health.incidents.summary.falls'), s.falls],
@@ -119,19 +118,11 @@ function Summary({ year }: { year: number }) {
           </div>
         ))}
       </dl>
-      <p className="mt-4 mb-2 text-xs text-muted">{t('health.incidents.summary.byMonth')}</p>
-      <ol className="grid h-24 grid-cols-12 items-end gap-1" aria-label={t('health.incidents.summary.byMonth')}>
-        {s.byMonth.map((n, i) => {
-          const label = month.format(new Date(Date.UTC(year, i, 1)));
-          return (
-            <li key={label} className="flex h-full flex-col items-center justify-end gap-1" title={`${label} : ${n}`}>
-              <span className="text-[10px] tabular-nums text-muted">{n || ''}</span>
-              <span className="w-full rounded-t bg-chart" style={{ height: `${(n / max) * 100}%`, minHeight: n ? 4 : 0 }} />
-              <span className="text-[10px] text-muted">{label}</span>
-            </li>
-          );
-        })}
-      </ol>
+      {can('stats') || can('incidents') ? (
+        <Link to={`/statistiques/incidents${year === thisYear ? '' : `?annee=${year}`}`} className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
+          {t('stats.incidents.seeStats')} →
+        </Link>
+      ) : null}
     </Card>
   );
 }

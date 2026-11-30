@@ -27,6 +27,7 @@ import { ResidentPage } from './pages/ResidentPage';
 import { ResidentStatsPage } from './pages/ResidentStatsPage';
 import { ResidentsPage } from './pages/ResidentsPage';
 import { SchedulePage } from './pages/SchedulePage';
+import { StatisticsPage } from './pages/StatisticsPage';
 import { AbsencesPage } from './pages/AbsencesPage';
 import { AbsenceSettingsPage } from './pages/AbsenceSettingsPage';
 import { MyAbsencesPage } from './pages/MyAbsencesPage';
@@ -41,6 +42,8 @@ import { PAGE_NEEDS } from './lib/access';
 import { ResidenceFeaturesPage } from './pages/ResidenceFeaturesPage';
 import { PlatformFeaturesPage } from './pages/platform/PlatformFeaturesPage';
 import { PlatformAbsencesPage } from './pages/platform/PlatformAbsencesPage';
+import { PlatformResidenceUsagePage } from './pages/platform/PlatformResidenceUsagePage';
+import { PlatformUsagePage } from './pages/platform/PlatformUsagePage';
 import { PlatformResidencePage } from './pages/platform/PlatformResidencePage';
 import { PlatformSecurityPage } from './pages/platform/PlatformSecurityPage';
 
@@ -95,6 +98,8 @@ const router = createBrowserRouter([
           { path: 'residences/:id', element: <PlatformResidencePage /> },
           { path: 'residences/:id/fonctionnalites', element: <PlatformFeaturesPage /> },
           { path: 'residences/:id/absences', element: <PlatformAbsencesPage /> },
+          { path: 'residences/:id/utilisation', element: <PlatformResidenceUsagePage /> },
+          { path: 'utilisation', element: <PlatformUsagePage /> },
           { path: 'securite', element: <PlatformSecurityPage /> },
           { path: 'journal', element: <PlatformAuditPage /> },
           { path: 'administrateurs', element: <PlatformAdminsPage /> },
@@ -123,6 +128,8 @@ const router = createBrowserRouter([
           { path: 'residents/:id/statistiques', element: <FeatureGate needs={[['stats']]}><ResidentStatsPage /></FeatureGate> },
           { path: 'medicaments', element: <FeatureGate needs={PAGE_NEEDS['/medicaments']!}><MarPage /></FeatureGate> },
           { path: 'incidents', element: <FeatureGate needs={PAGE_NEEDS['/incidents']!}><IncidentsPage /></FeatureGate> },
+          { path: 'statistiques', element: <FeatureGate needs={[['stats']]}><StatisticsPage tab="residents" /></FeatureGate> },
+          { path: 'statistiques/incidents', element: <FeatureGate needs={[['incidents']]}><StatisticsPage tab="incidents" /></FeatureGate> },
           { path: 'incidents/:id', element: <FeatureGate needs={PAGE_NEEDS['/incidents']!}><IncidentDetailPage /></FeatureGate> },
           { path: 'compte', element: <AccountPage /> },
           { path: 'aide', element: <HelpPage /> },
