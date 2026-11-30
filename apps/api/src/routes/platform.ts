@@ -34,6 +34,7 @@ import { invalidateAccountTokens, inviteMail, issueAccountToken, resetMail } fro
 import { formulaOf, revokeExceptionsOnRoleChange, settingsFromRows } from '../lib/features.js';
 import { mailerKind } from '../lib/mailer.js';
 import { audit } from '../lib/audit.js';
+import { auditTargetId } from '../lib/audit-target.js';
 import { asLocale, LocaleSchema, MAIL_TEXT } from '../lib/locale.js';
 import { badRequest, HttpError, notFound } from '../lib/errors.js';
 import type { Db } from '../lib/note-view.js';
@@ -700,7 +701,7 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const q = request.query;
     let query = db.selectFrom('audit_log as l')
       .leftJoin('users as u', 'u.id', 'l.user_id')
-      .leftJoin('users as t', (join) => join.onRef('t.id', '=', 'l.entity_id').on('l.entity', '=', 'user'))
+      .leftJoin('users as t', (join) => join.on(sql<boolean>`t.id = ${auditTargetId}`))
       .leftJoin('residences as r', 'r.id', 'l.residence_id')
       .select(['l.id', 'l.at', 'l.action', 'l.entity', 'l.entity_id', 'l.details', 'l.ip',
                'u.id as user_id', 'u.first_name', 'u.last_name',

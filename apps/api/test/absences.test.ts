@@ -233,3 +233,18 @@ describe('banque de vacances', () => {
     expect((await call('responsable', 'GET', `/vacation/balance?userId=${ids.userId('prepose-b')}`)).json().error).toBe('invalid_user');
   });
 });
+
+describe('journal d’audit', () => {
+  it('nomme l’employé visé ; filtre par plusieurs types', async () => {
+    const a = await request('prepose3', { type: 'training', startDate: plus(today, 120), comment: 'Cours PDSB' });
+    await call('responsable', 'POST', `/absences/${a.id}/refuse`, { comment: 'Date à revoir' });
+    const res = await call('responsable', 'GET', '/audit?entity=absence,vacation&limit=50');
+    expect(res.statusCode, res.body).toBe(200);
+    const items = res.json().items as { action: string; entity: string; entityId: string; target: { id: string } | null }[];
+    expect(items.every((i) => ['absence', 'vacation'].includes(i.entity))).toBe(true);
+    for (const action of ['request', 'refuse']) {
+      expect(items.find((i) => i.entityId === a.id && i.action === action)?.target?.id).toBe(ids.userId('prepose3'));
+    }
+    expect((await call('responsable', 'GET', '/audit?entity=absence;drop')).statusCode).toBe(400);
+  });
+});

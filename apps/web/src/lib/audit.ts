@@ -3,6 +3,7 @@
 import type { AuditEntry } from '../api/types';
 import i18n from '../i18n';
 import type adminFr from '../i18n/fr/admin';
+import { formatDays } from './absences';
 import { fullName } from './format';
 
 type Audit = typeof adminFr.audit;
@@ -40,6 +41,29 @@ const ROUTES: Record<string, keyof Audit['routes']> = {
   '/note-categories': 'categories',
   '/audit': 'audit',
   '/assistance': 'assistance',
+  '/residents/:id/health': 'health',
+  '/residents/:id/health/history': 'healthHistory',
+  '/health-alerts': 'healthAlerts',
+  '/residents/:id/medications': 'medications',
+  '/medications/:id': 'medication',
+  '/mar': 'mar',
+  '/residents/:id/medication-administrations': 'administrations',
+  '/residents/:id/documents': 'documents',
+  '/documents/:id/file': 'documentFile',
+  '/incidents': 'incidents',
+  '/incidents/summary': 'incidentSummary',
+  '/incidents/:id': 'incident',
+  '/absences': 'absences',
+  '/absences/preview': 'absences',
+  '/absences/:id': 'absence',
+  '/absence-settings': 'absenceSettings',
+  '/vacation/balance': 'vacation',
+  '/vacation/balances': 'vacation',
+  '/vacation/adjustments': 'vacation',
+  '/shifts/uncovered': 'uncovered',
+  '/shifts/:id/candidates': 'candidates',
+  '/shifts/check': 'shifts',
+  '/shift-offers': 'shiftOffers',
 };
 
 // Actions que la personne fait sur son propre compte (pas de « compte de X »)
@@ -71,6 +95,8 @@ export function describeAudit(entry: AuditEntry): string {
     case 'feature_update':
       return t('admin.audit.featureUpdate', { count: Array.isArray(d.changes) ? d.changes.length : 0 });
   }
+  const special = describeModules(entry);
+  if (special) return special;
   const what = action(entry.action);
   if (entry.entity === 'user' && SELF_ACTIONS.includes(entry.action)) {
     const why = typeof d.reason === 'string' ? reason(d.reason) : undefined;
@@ -89,4 +115,60 @@ export function describeAudit(entry: AuditEntry): string {
 // Auteur de la ligne : la personne qui a agi, sinon le compte visé
 export function auditActor(entry: AuditEntry): string {
   return entry.user ? fullName(entry.user) : entry.target ? fullName(entry.target) : t('admin.audit.unknownEmail');
+}
+
+// Santé, incidents, horaires et absences : phrases propres à l'élément. La
+// personne visée (target) est l'employé d'une absence ou d'une banque de
+// vacances, ou le remplaçant ; jamais un résident.
+function describeModules(entry: AuditEntry): string | null {
+  const d = entry.details ?? {};
+  const name = entry.target ? fullName(entry.target) : '';
+  const other = entry.target && entry.target.id !== entry.user?.id;
+  const days = (n: unknown) => (typeof n === 'number' ? `${n > 0 ? '+' : n < 0 ? '−' : ''}${formatDays(Math.abs(n))}` : String(n));
+  switch (`${entry.entity}:${entry.action}`) {
+    case 'absence:create_approved':
+      return other ? t('admin.audit.absenceRecorded', { name }) : t('admin.audit.absenceReported');
+    case 'absence:cancel_request':
+      return t('admin.audit.absenceCancelRequest');
+    case 'absence:cancel_refused':
+      return withTarget(t('admin.audit.absenceCancelRefused'), entry);
+    case 'shift_offer:available':
+      return t('admin.audit.offerAvailable');
+    case 'shift_offer:unavailable':
+      return t('admin.audit.offerUnavailable');
+    case 'shift:cover':
+      return t('admin.audit.shiftCover', { name });
+    case 'shift:cover_auto':
+      return t('admin.audit.shiftCoverAuto', { name });
+    case 'absence_blackout:create':
+      return t('admin.audit.blackoutAdded');
+    case 'absence_settings:update':
+      return t('admin.audit.settingsUpdated');
+    case 'shift:copy_week':
+      return action('copy_week');
+    case 'vacation:set_entitlement':
+      return t('admin.audit.vacationEntitlement', { name, days: typeof d.days === 'number' ? formatDays(d.days) : String(d.days) });
+    case 'vacation:adjust':
+      return t('admin.audit.vacationAdjust', { name, days: days(d.days) });
+    case 'medication_administration:create':
+      return d.outcome && d.outcome !== 'given'
+        ? t('admin.audit.doseNotGiven', { outcome: t(`admin.audit.outcomes.${String(d.outcome) as 'refused'}`) })
+        : t('admin.audit.doseGiven');
+    case 'medication_administration:cancel':
+      return t('admin.audit.doseCancel');
+    case 'health_profile:view':
+      return d.history ? t('admin.audit.healthHistoryView') : null;
+    case 'incident_register:export':
+      return t('admin.audit.registerExport', { year: d.year });
+  }
+  if (entry.entity === 'absence') {
+    return withTarget(t('admin.audit.entityAction', { action: action(entry.action), entity: entity(entry.entity) }), entry);
+  }
+  return null;
+}
+
+// « a approuvé une absence » + « de Marc Tremblay », sauf pour soi-même
+function withTarget(text: string, entry: AuditEntry): string {
+  return entry.target && entry.target.id !== entry.user?.id
+    ? t('admin.audit.withTarget', { text, name: fullName(entry.target) }) : text;
 }
