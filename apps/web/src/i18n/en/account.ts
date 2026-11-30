@@ -89,6 +89,8 @@ export default {
       announcementsHint: 'To read and confirm.',
       followUps: 'Follow-ups',
       followUpsHint: 'A follow-up is assigned to me, or comes due.',
+      incidents: 'Incidents and accidents',
+      incidentsHint: 'A report is made in the residence.',
     },
   },
   mfa: {

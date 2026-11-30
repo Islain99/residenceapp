@@ -11,6 +11,9 @@ import type {
   AssistanceGrant, NewResidenceInput, OpenAssistanceGrant, PlatformAccount, PlatformAuditPage, PlatformResidence,
   PlatformResidenceDetail, PlatformSecurity, MfaStatus, PushConfig, PushPreferences,
   ProfileInput, User, FeatureChange, FeatureKey, FeatureLevel, FeatureSettings, PlatformFeatures, ResidenceFeatures,
+  Administration, AdministrationInput, DocumentCategory, HealthAlerts, HealthFields, HealthProfile, HealthVersion,
+  Incident, IncidentDetail, IncidentInput, IncidentSummary, IncidentType, Mar, Medication, MedicationDetail,
+  MedicationInput, ResidentDocument,
 } from './types';
 
 export interface NoteFilters {
@@ -650,3 +653,188 @@ export const useSendTestEmail = () =>
   useMutation({
     mutationFn: (to?: string) => api<{ to: string; provider: string }>('/platform/email/test', { method: 'POST', body: to ? { to } : {} }),
   });
+
+// ---------------------------------------------------------------------
+// Dossier de santé : profil, alertes, médicaments, administration, documents
+// ---------------------------------------------------------------------
+export const useHealthProfile = (residentId: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['health', residentId], queryFn: () => api<HealthProfile>(`/residents/${residentId}/health`) });
+
+export const useHealthHistory = (residentId: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['health-history', residentId], queryFn: () => api<HealthVersion[]>(`/residents/${residentId}/health/history`) });
+
+export function useSaveHealthProfile(residentId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: HealthFields & { version: number }) =>
+      api<HealthProfile>(`/residents/${residentId}/health`, { method: 'PUT', body: input }),
+    onSuccess: () => invalidate('health', 'health-history', 'health-alerts'),
+  });
+}
+
+// Alertes d'un résident, ou de tous les résidents actuels
+export const useHealthAlerts = (residentId?: string, enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['health-alerts', residentId ?? 'all'],
+    queryFn: () => api<HealthAlerts[]>('/health-alerts', { query: { residentId } }),
+    staleTime: 60_000,
+  });
+
+export const useMedications = (residentId: string, status: 'active' | 'stopped' | 'all' = 'active', enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['medications', residentId, status],
+    queryFn: () => api<Medication[]>(`/residents/${residentId}/medications`, { query: { status } }),
+  });
+
+export const useMedication = (id: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['medication', id], queryFn: () => api<MedicationDetail>(`/medications/${id}`) });
+
+const MEDICATIONS = ['medications', 'medication', 'mar'];
+
+export function useSaveMedication(residentId: string, id?: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: MedicationInput) => id
+      ? api<Medication>(`/medications/${id}`, { method: 'PATCH', body: input })
+      : api<Medication>(`/residents/${residentId}/medications`, { method: 'POST', body: input }),
+    onSuccess: () => invalidate(...MEDICATIONS),
+  });
+}
+
+export function useStopMedication() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      api<Medication>(`/medications/${id}/stop`, { method: 'POST', body: { reason } }),
+    onSuccess: () => invalidate(...MEDICATIONS),
+  });
+}
+
+// Feuille d'administration d'une journée (AAAA-MM-JJ ; absent : aujourd'hui).
+// Relue chaque minute : l'état des doses (à donner, en retard) change avec l'heure.
+export const useMar = (date?: string, residentId?: string, enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['mar', date ?? 'today', residentId ?? 'all'],
+    queryFn: () => api<Mar>('/mar', { query: { date, residentId } }),
+    refetchInterval: 60_000,
+  });
+
+export const useResidentAdministrations = (residentId: string, from: string, to: string, enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['mar', 'resident', residentId, from, to],
+    queryFn: () => api<(Administration & { medication: Medication })[]>(`/residents/${residentId}/medication-administrations`, { query: { from, to } }),
+  });
+
+export function useRecordDose() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: AdministrationInput) => api<Administration>('/medication-administrations', { method: 'POST', body: input }),
+    onSuccess: () => invalidate('mar'),
+  });
+}
+
+export function useCancelDose() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      api<Administration>(`/medication-administrations/${id}/cancel`, { method: 'POST', body: { reason } }),
+    onSuccess: () => invalidate('mar'),
+  });
+}
+
+export const useDocuments = (residentId: string, archived: 'false' | 'true' | 'all' = 'false', enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['documents', residentId, archived],
+    queryFn: () => api<ResidentDocument[]>(`/residents/${residentId}/documents`, { query: { archived } }),
+  });
+
+export function useUploadDocument(residentId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ file, title, category, documentDate }: { file: File; title: string; category: DocumentCategory; documentDate?: string }) =>
+      api<ResidentDocument>(`/residents/${residentId}/documents`, {
+        method: 'POST', file, query: { title, category, documentDate, fileName: file.name },
+      }),
+    onSuccess: () => invalidate('documents'),
+  });
+}
+
+export function useArchiveDocument() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      api<ResidentDocument>(`/documents/${id}/archive`, { method: 'POST', body: { reason } }),
+    onSuccess: () => invalidate('documents'),
+  });
+}
+
+// Téléchargement d'un fichier reçu de l'API (document joint, registre CSV)
+function saveBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function downloadDocument(doc: Pick<ResidentDocument, 'id' | 'fileName'>) {
+  saveBlob(await api<Blob>(`/documents/${doc.id}/file`, { asBlob: true }), doc.fileName);
+}
+
+// ---------------------------------------------------------------------
+// Registre des incidents et accidents
+// ---------------------------------------------------------------------
+export interface IncidentFilters {
+  year?: number;
+  status?: 'open' | 'closed' | 'cancelled' | 'all';
+  residentId?: string;
+  type?: IncidentType;
+}
+
+export const useIncidents = (filters: IncidentFilters, enabled = true) =>
+  useQuery({ enabled, queryKey: ['incidents', filters], queryFn: () => api<Incident[]>('/incidents', { query: { ...filters } }) });
+
+export const useIncident = (id: string) =>
+  useQuery({ queryKey: ['incident', id], queryFn: () => api<IncidentDetail>(`/incidents/${id}`) });
+
+export const useIncidentSummary = (year: number, enabled = true) =>
+  useQuery({ enabled, queryKey: ['incidents', 'summary', year], queryFn: () => api<IncidentSummary>('/incidents/summary', { query: { year } }) });
+
+const INCIDENTS = ['incidents', 'incident'];
+
+export function useDeclareIncident() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: IncidentInput) => api<Incident>('/incidents', { method: 'POST', body: input }),
+    onSuccess: () => invalidate(...INCIDENTS),
+  });
+}
+
+export function useUpdateIncident(id: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: Partial<IncidentInput> & { analysis?: string | null; preventiveMeasures?: string | null; version: number }) =>
+      api<Incident>(`/incidents/${id}`, { method: 'PATCH', body: input }),
+    onSuccess: () => invalidate(...INCIDENTS),
+  });
+}
+
+export function useIncidentAction(id: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ action, reason }: { action: 'close' | 'reopen' | 'cancel'; reason?: string }) =>
+      api<Incident>(`/incidents/${id}/${action}`, { method: 'POST', ...(reason !== undefined ? { body: { reason } } : {}) }),
+    onSuccess: () => invalidate(...INCIDENTS),
+  });
+}
+
+export async function downloadIncidentRegister(year: number) {
+  const name = `${i18n.t('health.incidents.registerFile')}-${year}.csv`;
+  saveBlob(await api<Blob>('/incidents/export', { query: { year }, asBlob: true }), name);
+}

@@ -13,8 +13,8 @@ type Guides = typeof helpFr.guides;
 
 // Sections de chaque guide, dans l'ordre de lecture
 const SECTIONS: { [R in keyof Guides]: Exclude<keyof Guides[R], 'intro'>[] } = {
-  prepose: ['handover', 'notes', 'followUps', 'messages', 'agenda', 'residents'],
-  infirmiere: ['priority', 'corrections', 'residents', 'announcements'],
+  prepose: ['handover', 'notes', 'followUps', 'messages', 'agenda', 'residents', 'medications', 'incidents'],
+  infirmiere: ['priority', 'corrections', 'residents', 'health', 'incidents', 'announcements'],
   responsable: ['security', 'team', 'settings', 'features', 'compliance', 'assistance'],
   admin: ['residences', 'features', 'security', 'audit', 'assistance', 'admins'],
 };
@@ -37,10 +37,14 @@ const SECTION_NEEDS: Record<string, Need[]> = {
   'prepose.messages': [['messaging', 'full']],
   'prepose.agenda': [['agenda'], ['schedule']],
   'prepose.residents': [['residents']],
+  'prepose.medications': [['mar']],
+  'prepose.incidents': [['incidents', 'full']],
   'infirmiere.priority': [['priority', 'full']],
   'infirmiere.corrections': [['journal', 'full']],
   'infirmiere.residents': [['residents', 'full']],
   'infirmiere.announcements': [['announcements', 'full']],
+  'infirmiere.health': [['health'], ['medications'], ['documents']],
+  'infirmiere.incidents': [['incidents']],
 };
 
 const GENERAL = ['install', 'notifications', 'shared', 'privacy', 'language'] as const;

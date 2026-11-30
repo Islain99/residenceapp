@@ -88,6 +88,8 @@ export default {
       announcementsHint: 'À lire et à confirmer.',
       followUps: 'Suivis',
       followUpsHint: 'Un suivi m’est confié, ou arrive à échéance.',
+      incidents: 'Incidents et accidents',
+      incidentsHint: 'Une déclaration est faite dans la résidence.',
     },
   },
   mfa: {

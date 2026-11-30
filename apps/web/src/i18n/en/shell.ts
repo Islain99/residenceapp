@@ -11,6 +11,8 @@ export default {
     agenda: 'Calendar',
     schedule: 'Schedules',
     residents: 'Residents',
+    mar: 'Medications',
+    incidents: 'Incidents',
     admin: 'Admin',
     profile: 'My profile',
     profileOf: 'My profile ({{name}})',

@@ -26,6 +26,8 @@ const LINKS: NavItem[] = [
   { to: '/agenda', label: 'agenda', icon: 'agenda', end: false },
   { to: '/horaires', label: 'schedule', icon: 'horaires', end: false },
   { to: '/residents', label: 'residents', icon: 'residents', end: false },
+  { to: '/medicaments', label: 'mar', icon: 'medicaments', end: false },
+  { to: '/incidents', label: 'incidents', icon: 'incidents', end: false },
 ];
 // Responsable : équipe, catégories, quarts, journal d'audit
 const ADMIN_LINK: NavItem = { to: '/administration', label: 'admin', icon: 'admin', end: false };
@@ -166,7 +168,7 @@ export function Layout() {
       <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur">
         <OfflineBanner />
         <AssistanceBanner />
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 lg:gap-6">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 lg:gap-6">
           <span className="flex shrink-0 items-center gap-2 font-bold">
             <Logo className="size-10" />
             {/* Ordinateur : le nom laisse la place aux onglets, sauf sur grand écran */}
@@ -180,7 +182,7 @@ export function Layout() {
                 end={link.end}
                 data-tour={`nav-${link.label}`}
                 className={({ isActive }) => cx(
-                  'flex items-center rounded-lg px-3 py-2 text-sm font-medium',
+                  'flex items-center whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium xl:px-3',
                   isActive ? 'bg-info-soft text-primary' : 'text-muted hover:bg-sunken hover:text-ink',
                 )}
               >
@@ -196,9 +198,9 @@ export function Layout() {
             </NavLink>
             {/* Rond avec les initiales, puis le nom (le nom seul disparaît quand la place manque) */}
             <NavLink to="/compte" data-tour="header-profile" title={t('shell.nav.profile')} aria-label={t('shell.nav.profileOf', { name: fullName(user) })}
-              className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 hover:bg-sunken lg:rounded-lg lg:pr-2">
+              className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 hover:bg-sunken 2xl:rounded-lg 2xl:pr-2">
               <Avatar person={user} />
-              <span className="hidden text-left leading-tight sm:block md:hidden lg:block">
+              <span className="hidden text-left leading-tight sm:block md:hidden 2xl:block">
                 <span className="block whitespace-nowrap font-medium">{fullName(user)}</span>
                 <span className="block text-xs text-muted">{assistance ? t('shell.assistance.role') : t(`common.roles.${user.role}`)}</span>
               </span>

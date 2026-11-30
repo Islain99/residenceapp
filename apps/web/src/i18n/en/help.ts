@@ -64,6 +64,14 @@ export default {
         title: 'Residents',
         body: 'Each resident’s file: room, emergency contact, special instructions, and their notes.',
       },
+      medications: {
+        title: 'Medications',
+        body: 'Medications: today’s administration record, by time; late doses come first.\nTap “Given” after the dose is taken. “Not given”: refused, held or missed, with the reason.\nAs-needed dose: “Give”, with the reason (e.g. pain).\nA data-entry mistake is cancelled with a reason (yours: within 24 hours); it stays visible, struck through.\nThe resident’s alerts (allergies, risks, diet) show with each dose.',
+      },
+      incidents: {
+        title: 'Report an incident or accident',
+        body: 'Incidents › “Report” (or from the resident’s page): when, where, what happened, what you did.\nSeverity A or B: incident (the resident wasn’t affected); C to I: accident.\nYou can complete your report until the nurse starts the analysis.\nThe nurse and the manager are told right away.',
+      },
     },
     infirmiere: {
       intro: 'On top of the team’s work: priority instructions, corrections, managing residents.',
@@ -82,6 +90,14 @@ export default {
       announcements: {
         title: 'Announcements',
         body: 'Messages › Announcements: post an instruction for the whole team.\nEveryone confirms reading it; “Read by N — see who’s missing”.',
+      },
+      health: {
+        title: 'Health record and medications',
+        body: 'Resident page › Health record: allergies, level of care, resuscitation, mobility, risks, diet, diagnoses, physician and pharmacy. Each change keeps the previous version.\nCare attendants see only the alerts (not the diagnoses or contact details).\nMedications: add, correct a data-entry mistake, stop with a reason. A dose or time change: stop it, then add the new one.\nDocuments: prescriptions, results, letters (PDF or photo); a removed document is archived, never deleted.',
+      },
+      incidents: {
+        title: 'Analyze an incident or accident',
+        body: 'Incidents: the whole register, with the year’s figures and the CSV export.\n“Analyze”: causes, then measures to prevent it from happening again.\nClosing requires the analysis, the measures and, for an accident, the date the family or representative was told.\nA report made by mistake is cancelled with a reason; a closed report is reopened with a reason.',
       },
     },
     responsable: {

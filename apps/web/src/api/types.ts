@@ -366,7 +366,8 @@ export interface PlatformResidence {
 
 // Fonctionnalités activables (API : lib/features.ts)
 export type FeatureKey = 'handover' | 'journal' | 'priority' | 'followUps' | 'messaging' | 'announcements'
-  | 'agenda' | 'schedule' | 'residents' | 'stats' | 'dictation';
+  | 'agenda' | 'schedule' | 'residents' | 'stats' | 'dictation'
+  | 'health' | 'medications' | 'mar' | 'documents' | 'incidents';
 export type FeatureLevel = 'off' | 'read' | 'full';
 export type FeatureRole = 'prepose' | 'infirmiere' | 'responsable';
 export type FeatureFormula = 'complete' | 'essential' | 'nurseJournal' | 'custom';
@@ -523,5 +524,220 @@ export interface PushPreferences {
   announcements: boolean;
   priorityNotes: boolean;
   followUps: boolean;
+  incidents: boolean;
   devices: number;
+}
+
+// ---------------------------------------------------------------------
+// Dossier de santé (routes/health-records.ts, medications.ts, documents.ts)
+// ---------------------------------------------------------------------
+export interface ResidentRef { id: string; firstName: string; lastName: string; room: string | null }
+
+export type CareLevel = 'A' | 'B' | 'C' | 'D';
+export type Mobility = 'autonomous' | 'aid' | 'assisted' | 'wheelchair' | 'bedridden';
+
+export interface HealthFields {
+  allergies: string | null;
+  diagnoses: string | null;
+  physician: string | null;
+  pharmacy: string | null;
+  careLevel: CareLevel | null;
+  cpr: boolean | null;              // réanimation : oui, non, inconnu
+  careLevelDate: string | null;     // AAAA-MM-JJ
+  mobility: Mobility | null;
+  diet: string | null;
+  fallRisk: boolean;
+  wanderingRisk: boolean;
+  swallowingRisk: boolean;
+  otherAlerts: string | null;
+}
+
+export interface HealthProfile extends HealthFields {
+  residentId: string;
+  version: number;                  // 0 : aucun profil encore
+  updatedAt: string | null;
+  updatedBy: Person | null;
+  versionCount: number;
+}
+
+export interface HealthVersion {
+  version: number;
+  editedAt: string;
+  editedBy: Person;
+  previous: Partial<HealthFields>;
+}
+
+// Alertes visibles par toute l'équipe
+export interface HealthAlerts {
+  resident: ResidentRef;
+  allergies: string | null;
+  careLevel: CareLevel | null;
+  cpr: boolean | null;
+  mobility: Mobility | null;
+  diet: string | null;
+  fallRisk: boolean;
+  wanderingRisk: boolean;
+  swallowingRisk: boolean;
+  otherAlerts: string | null;
+}
+
+export type MedicationRoute = 'oral' | 'sublingual' | 'topical' | 'inhaled' | 'ophthalmic' | 'otic' | 'nasal'
+  | 'rectal' | 'transdermal' | 'injection' | 'other';
+
+export interface MedicationInput {
+  name: string;
+  dose: string;
+  route: MedicationRoute;
+  times: string[];                  // HH:MM, heure de la résidence
+  asNeeded: boolean;
+  instructions: string | null;
+  prescriber: string | null;
+  startDate: string;
+  endDate: string | null;
+}
+
+export interface Medication extends MedicationInput {
+  id: string;
+  resident: ResidentRef;
+  status: 'active' | 'stopped';
+  stoppedAt: string | null;
+  stoppedBy: Person | null;
+  stopReason: string | null;
+  createdBy: Person;
+  createdAt: string;
+  updatedAt: string;
+  versionCount: number;
+}
+
+export interface MedicationDetail extends Medication {
+  versions: { editedAt: string; editedBy: Person; previous: Partial<MedicationInput> }[];
+}
+
+export type DoseOutcome = 'given' | 'refused' | 'held' | 'missed';
+
+export interface Administration {
+  id: string;
+  medicationId: string;
+  residentId: string;
+  scheduledFor: string | null;      // null : dose au besoin
+  givenAt: string;
+  recordedAt: string;
+  outcome: DoseOutcome;
+  reason: string | null;
+  comment: string | null;
+  recordedBy: Person;
+  status: 'active' | 'cancelled';
+  cancelReason: string | null;
+  cancelledAt: string | null;
+  cancelledBy: Person | null;
+}
+
+export type DoseState = 'done' | 'due' | 'late' | 'upcoming';
+
+export interface MarDose {
+  scheduledFor: string;
+  time: string;
+  state: DoseState;
+  medication: Medication;
+  administration: Administration | null;
+}
+
+export interface Mar {
+  date: string;
+  timezone: string;
+  doses: MarDose[];
+  other: (Administration & { medication: Medication })[];
+  asNeeded: Medication[];
+  residents: ResidentRef[];
+}
+
+export interface AdministrationInput {
+  medicationId: string;
+  scheduledFor?: string;
+  outcome: DoseOutcome;
+  givenAt?: string;
+  reason?: string | null;
+  comment?: string | null;
+}
+
+export type DocumentCategory = 'prescription' | 'result' | 'letter' | 'consent' | 'care_level' | 'other';
+
+export interface ResidentDocument {
+  id: string;
+  residentId: string;
+  title: string;
+  category: DocumentCategory;
+  documentDate: string | null;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  uploadedBy: Person;
+  archivedAt: string | null;
+  archivedBy: Person | null;
+  archiveReason: string | null;
+}
+
+// ---------------------------------------------------------------------
+// Registre des incidents et accidents (routes/incidents.ts)
+// ---------------------------------------------------------------------
+export type IncidentType = 'fall' | 'medication' | 'behaviour' | 'wandering' | 'injury' | 'choking' | 'equipment' | 'care' | 'other';
+export type Severity = 'A' | 'B' | 'C' | 'D' | 'E1' | 'E2' | 'F' | 'G' | 'H' | 'I';
+export type IncidentStatus = 'declared' | 'reviewing' | 'closed' | 'cancelled';
+
+export interface IncidentInput {
+  residentId: string | null;
+  occurredAt: string;
+  location: string | null;
+  type: IncidentType;
+  severity: Severity;
+  description: string;
+  immediateActions: string | null;
+  consequences: string | null;
+  witnesses: string | null;
+  familyNotifiedAt: string | null;
+  familyNotifiedWhom: string | null;
+  physicianNotifiedAt: string | null;
+  medicationAdministrationId?: string | null;
+}
+
+export interface Incident extends IncidentInput {
+  id: string;
+  reference: string;                // 2026-007
+  year: number;
+  number: number;
+  kind: 'incident' | 'accident';
+  resident: ResidentRef | null;
+  medicationAdministrationId: string | null;
+  declaredBy: Person;
+  declaredAt: string;
+  status: IncidentStatus;
+  analysis: string | null;
+  preventiveMeasures: string | null;
+  reviewedBy: Person | null;
+  closedBy: Person | null;
+  closedAt: string | null;
+  cancelReason: string | null;
+  cancelledBy: Person | null;
+  cancelledAt: string | null;
+  version: number;
+  updatedAt: string;
+  canEdit: boolean;
+  canReview: boolean;
+}
+
+export interface IncidentDetail extends Incident {
+  versions: { version: number; editedAt: string; editedBy: Person; previous: Record<string, unknown> }[];
+}
+
+export interface IncidentSummary {
+  year: number;
+  total: number;
+  incidents: number;
+  accidents: number;
+  open: number;
+  byMonth: number[];
+  byType: Record<IncidentType, number>;
+  bySeverity: Record<Severity, number>;
+  falls: number;
 }
