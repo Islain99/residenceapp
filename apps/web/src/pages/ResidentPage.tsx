@@ -7,6 +7,11 @@ import type { Resident } from '../api/types';
 import { isSupervisor, useUser } from '../auth/session';
 import { useAccess } from '../lib/access';
 import { AppointmentForm, AppointmentItem } from '../components/Appointments';
+import { ResidentAlerts } from '../components/health/common';
+import { DocumentsSection } from '../components/health/DocumentsSection';
+import { HealthProfileSection } from '../components/health/HealthProfileSection';
+import { ResidentIncidents } from '../components/health/Incidents';
+import { MedicationsSection } from '../components/health/MedicationsSection';
 import { FollowUpItem } from '../components/FollowUps';
 import { NoteCard } from '../components/NoteCard';
 import { NoteForm } from '../components/NoteForm';
@@ -105,6 +110,8 @@ function ResidentView({ resident }: { resident: Resident }) {
           </div>
         )}
 
+        {can('health') && <ResidentAlerts residentId={resident.id} />}
+
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
           <div><dt className="text-muted">{t('residents.detail.emergencyContact')}</dt><dd>{resident.emergencyContact ?? '—'}</dd></div>
           <div><dt className="text-muted">{t('residents.detail.admission')}</dt><dd>{resident.admittedAt ? formatDate(resident.admittedAt) : '—'}</dd></div>
@@ -117,6 +124,12 @@ function ResidentView({ resident }: { resident: Resident }) {
           </div>
         )}
       </Card>
+
+      {/* Dossier de santé : profil (infirmière, responsable), médicaments, documents, incidents */}
+      {supervisor && can('health') && <HealthProfileSection residentId={resident.id} />}
+      {can('medications') && <MedicationsSection residentId={resident.id} active={resident.status === 'actif'} />}
+      {supervisor && can('documents') && <DocumentsSection residentId={resident.id} active={resident.status === 'actif'} />}
+      {can('incidents') && <ResidentIncidents resident={resident} />}
 
       {can('agenda') && <section className="mt-8">
         <div className="mb-3 flex items-center justify-between">

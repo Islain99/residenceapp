@@ -39,6 +39,17 @@ const PATHS: Record<string, ReactNode> = {
     <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
     <path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.2A6.5 6.5 0 0 1 21.5 20" />
   </>,
+  // Médicaments : gélule
+  medicaments: <>
+    <rect x="3.2" y="8.5" width="17.6" height="7" rx="3.5" transform="rotate(-45 12 12)" />
+    <path d="m9.5 9.5 5 5" />
+  </>,
+  // Incidents : triangle d'avertissement
+  incidents: <>
+    <path d="M10.3 4.2 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" />
+    <path d="M12 9.5v4.5" />
+    <circle cx="12" cy="17" r=".6" fill="currentColor" />
+  </>,
   // Administration : réglages (curseurs)
   admin: <>
     <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />

@@ -9,6 +9,8 @@ export default {
     agenda: 'Agenda',
     schedule: 'Horaires',
     residents: 'Résidents',
+    mar: 'Médicaments',
+    incidents: 'Incidents',
     admin: 'Admin',
     profile: 'Mon profil',
     profileOf: 'Mon profil ({{name}})',

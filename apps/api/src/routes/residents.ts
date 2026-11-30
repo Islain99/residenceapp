@@ -19,6 +19,10 @@ import type { Residents } from '../db/types.js';
 import { audit } from '../lib/audit.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { DateOnly, IdParams, Nullable, optionalText, Text } from '../lib/schemas.js';
+import { documentQuery, toDocument } from './documents.js';
+import { profileFields } from './health-records.js';
+import { incidentQuery, toIncident } from './incidents.js';
+import { administrationQuery, medicationQuery, toAdministration, toMedication } from './medications.js';
 
 const Status = Type.Union([Type.Literal('actif'), Type.Literal('parti')]);
 export const DEPARTURE_CLOSING_NOTE = 'Départ du résident.';
@@ -252,6 +256,35 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       .execute();
     const noteIds = notes.map((n) => n.id);
 
+    // Dossier de santé : profil et ses versions, médicaments, doses, documents
+    // (description, pas le contenu des fichiers), incidents et accidents
+    const [profile, profileVersions, medications, administrations, documents, incidents] = await Promise.all([
+      db.selectFrom('health_profiles').selectAll()
+        .where('residence_id', '=', residenceId).where('resident_id', '=', resident.id).executeTakeFirst(),
+      db.selectFrom('health_profile_versions').select(['version', 'previous', 'edited_by', 'edited_at'])
+        .where('residence_id', '=', residenceId).where('resident_id', '=', resident.id).orderBy('edited_at').execute(),
+      medicationQuery(db, residenceId).where('m.resident_id', '=', resident.id).orderBy('m.start_date').orderBy('m.name').execute(),
+      administrationQuery(db, residenceId).where('a.resident_id', '=', resident.id).orderBy('a.given_at').execute(),
+      documentQuery(db, residenceId).where('d.resident_id', '=', resident.id).orderBy('d.uploaded_at').execute(),
+      incidentQuery(db, residenceId).where('i.resident_id', '=', resident.id).orderBy('i.occurred_at').execute(),
+    ]);
+    const medicationIds = medications.map((m) => m.id);
+    const incidentIds = incidents.map((i) => i.id);
+    const [medicationVersions, incidentVersions] = await Promise.all([
+      medicationIds.length === 0 ? [] : db.selectFrom('medication_versions')
+        .select(['medication_id', 'previous', 'edited_by', 'edited_at'])
+        .where('medication_id', 'in', medicationIds).orderBy('edited_at').execute(),
+      incidentIds.length === 0 ? [] : db.selectFrom('incident_versions')
+        .select(['incident_id', 'version', 'previous', 'edited_by', 'edited_at'])
+        .where('incident_id', 'in', incidentIds).orderBy('edited_at').execute(),
+    ]);
+    const healthEntities = [
+      ...medicationIds.map((id) => ['medication', id] as const),
+      ...administrations.map((a) => ['medication_administration', a.id] as const),
+      ...documents.map((d) => ['document', d.id] as const),
+      ...incidentIds.map((id) => ['incident', id] as const),
+    ];
+
     const [versions, followUps, accessLog] = await Promise.all([
       noteIds.length === 0 ? [] : db.selectFrom('note_versions as v')
         .innerJoin('users as e', 'e.id', 'v.edited_by')
@@ -267,7 +300,8 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
         .select(['l.at', 'l.action', 'l.entity', 'l.entity_id', 'u.id as user_id', 'u.first_name', 'u.last_name', 'u.role'])
         .where('l.residence_id', '=', residenceId)
         .where((eb) => eb.or([
-          eb.and([eb('l.entity', '=', 'resident'), eb('l.entity_id', '=', resident.id)]),
+          eb.and([eb('l.entity', 'in', ['resident', 'health_profile']), eb('l.entity_id', '=', resident.id)]),
+          ...healthEntities.map(([entity, id]) => eb.and([eb('l.entity', '=', entity), eb('l.entity_id', '=', id)])),
           ...(noteIds.length ? [eb.and([eb('l.entity', '=', 'note'), eb('l.entity_id', 'in', noteIds)])] : []),
         ]))
         .orderBy('l.at')
@@ -288,7 +322,7 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     reply.header('content-disposition', `attachment; filename="${fileName}.json"`);
     return {
       format: 'residence-app/dossier-resident',
-      version: 1,
+      version: 2,
       exportedAt: exportedAt.toISOString(),
       exportedBy: request.user.sub,
       residence: { id: residenceId, name: residence.name },
@@ -302,6 +336,30 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
         })),
       })),
       followUps: followUps.map((f) => toFollowUp(f, exportedAt)),
+      health: {
+        profile: profile ? {
+          ...profileFields(profile), version: profile.version, updatedBy: profile.updated_by,
+          updatedAt: profile.updated_at.toISOString(),
+        } : null,
+        profileVersions: profileVersions.map((v) => ({
+          version: v.version, editedBy: v.edited_by, editedAt: v.edited_at.toISOString(), previous: v.previous,
+        })),
+        medications: medications.map((m) => ({
+          ...toMedication(m),
+          corrections: medicationVersions.filter((v) => v.medication_id === m.id).map((v) => ({
+            editedBy: v.edited_by, editedAt: v.edited_at.toISOString(), previous: v.previous,
+          })),
+        })),
+        administrations: administrations.map(toAdministration),
+        // Les fichiers eux-mêmes se téléchargent un à un depuis le dossier
+        documents: documents.map(toDocument),
+      },
+      incidents: incidents.map((i) => ({
+        ...toIncident(i),
+        versions: incidentVersions.filter((v) => v.incident_id === i.id).map((v) => ({
+          version: v.version, editedBy: v.edited_by, editedAt: v.edited_at.toISOString(), previous: v.previous,
+        })),
+      })),
       accessLog: accessLog.map((l) => ({
         at: l.at.toISOString(),
         action: l.action,

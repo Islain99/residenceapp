@@ -4,7 +4,7 @@
 //   POST  /push/subscriptions                  abonner cet appareil { endpoint, keys: { p256dh, auth } }
 //   POST  /push/subscriptions/unsubscribe      désabonner cet appareil { endpoint } (aussi à la déconnexion)
 //   GET   /push/preferences                    ce que je reçois + nombre d'appareils abonnés
-//   PATCH /push/preferences                    { messages?, announcements?, priorityNotes?, followUps? }
+//   PATCH /push/preferences                    { messages?, announcements?, priorityNotes?, followUps?, incidents? }
 //   POST  /push/test                           notification d'essai sur mes appareils
 //
 // Un appareil (endpoint) appartient à une seule personne : s'abonner depuis un
@@ -21,6 +21,7 @@ const Preferences = Type.Object({
   announcements: Type.Boolean(),
   priorityNotes: Type.Boolean(),
   followUps: Type.Boolean(),
+  incidents: Type.Boolean(),
   devices: Type.Integer(),          // appareils abonnés (actifs)
 });
 
@@ -84,6 +85,7 @@ const pushRoutes: FastifyPluginAsyncTypebox = async (app) => {
       announcements: prefs?.announcements ?? true,
       priorityNotes: prefs?.priority_notes ?? true,
       followUps: prefs?.follow_ups ?? true,
+      incidents: prefs?.incidents ?? true,
       devices: Number(devices.n),
     };
   }
@@ -98,6 +100,7 @@ const pushRoutes: FastifyPluginAsyncTypebox = async (app) => {
         announcements: Type.Optional(Type.Boolean()),
         priorityNotes: Type.Optional(Type.Boolean()),
         followUps: Type.Optional(Type.Boolean()),
+        incidents: Type.Optional(Type.Boolean()),
       }, { minProperties: 1 }),
       response: { 200: Preferences },
     },
@@ -108,6 +111,7 @@ const pushRoutes: FastifyPluginAsyncTypebox = async (app) => {
       ...(b.announcements !== undefined ? { announcements: b.announcements } : {}),
       ...(b.priorityNotes !== undefined ? { priority_notes: b.priorityNotes } : {}),
       ...(b.followUps !== undefined ? { follow_ups: b.followUps } : {}),
+      ...(b.incidents !== undefined ? { incidents: b.incidents } : {}),
     };
     await db.insertInto('notification_preferences')
       .values({ user_id: request.user.sub, ...changes })

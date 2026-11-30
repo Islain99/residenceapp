@@ -15,6 +15,9 @@ import { AuditPage } from './pages/AuditPage';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { FollowUpsPage } from './pages/FollowUpsPage';
 import { HandoverPage } from './pages/HandoverPage';
+import { IncidentDetailPage } from './pages/IncidentDetailPage';
+import { IncidentsPage } from './pages/IncidentsPage';
+import { MarPage } from './pages/MarPage';
 import { JournalPage } from './pages/JournalPage';
 import { LoginPage } from './pages/LoginPage';
 import { MessagesPage } from './pages/MessagesPage';
@@ -110,6 +113,9 @@ const router = createBrowserRouter([
           { path: 'residents', element: <FeatureGate needs={PAGE_NEEDS['/residents']!}><ResidentsPage /></FeatureGate> },
           { path: 'residents/:id', element: <FeatureGate needs={PAGE_NEEDS['/residents']!}><ResidentPage /></FeatureGate> },
           { path: 'residents/:id/statistiques', element: <FeatureGate needs={[['stats']]}><ResidentStatsPage /></FeatureGate> },
+          { path: 'medicaments', element: <FeatureGate needs={PAGE_NEEDS['/medicaments']!}><MarPage /></FeatureGate> },
+          { path: 'incidents', element: <FeatureGate needs={PAGE_NEEDS['/incidents']!}><IncidentsPage /></FeatureGate> },
+          { path: 'incidents/:id', element: <FeatureGate needs={PAGE_NEEDS['/incidents']!}><IncidentDetailPage /></FeatureGate> },
           { path: 'compte', element: <AccountPage /> },
           { path: 'aide', element: <HelpPage /> },
           {

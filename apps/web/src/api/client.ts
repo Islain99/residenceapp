@@ -96,6 +96,10 @@ interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT';
   body?: unknown;
   query?: Query;
+  // Fichier envoyé tel quel (documents joints), avec son type
+  file?: Blob;
+  // Réponse lue comme un fichier (téléchargement) plutôt qu'en JSON
+  asBlob?: boolean;
 }
 
 function buildUrl(path: string, query?: Query) {
@@ -118,10 +122,11 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     credentials: 'same-origin',
     headers: {
       ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}),
+      ...(options.file ? { 'content-type': options.file.type } : {}),
       ...(assisted ? { authorization: `Bearer ${assistanceToken}` }
         : accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
     },
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body: options.file ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
   });
 
   let res: Response;
@@ -153,5 +158,6 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     throw new ApiError(res.status, code, translateError(code, body?.message ?? i18n.t('common.httpError', { status: res.status })));
   }
   if (res.status === 204) return undefined as T;
+  if (options.asBlob) return res.blob() as Promise<T>;
   return res.json() as Promise<T>;
 }

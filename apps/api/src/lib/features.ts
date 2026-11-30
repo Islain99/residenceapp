@@ -27,6 +27,7 @@ export type FeatureRole = (typeof FEATURE_ROLES)[number];
 export const FEATURE_KEYS = [
   'handover', 'journal', 'priority', 'followUps', 'messaging', 'announcements',
   'agenda', 'schedule', 'residents', 'stats', 'dictation',
+  'health', 'medications', 'mar', 'documents', 'incidents',
 ] as const;
 export type Feature = (typeof FEATURE_KEYS)[number];
 export const isFeature = (key: string): key is Feature => (FEATURE_KEYS as readonly string[]).includes(key);
@@ -74,6 +75,20 @@ export const FEATURES: Record<Feature, FeatureDef> = {
   },
   // Dictée : bouton micro du journal (sur l'appareil seulement)
   dictation: { levels: ['off', 'full'], ceiling: ALL_FULL, requires: [{ feature: 'journal', min: 'full' }] },
+  // Dossier de santé. Préposé (consultation) : seulement les alertes utiles au
+  // quart (allergies, niveau de soins, risques, régime) ; infirmière et
+  // responsable : profil complet (consulter ; modifier)
+  health: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'full', responsable: 'full' } },
+  // Médicaments d'un résident : consulter la liste ; la tenir (infirmière, responsable)
+  medications: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'full', responsable: 'full' } },
+  // Administration des médicaments (FADM) : consulter ; inscrire les doses
+  mar: { levels: ['off', 'read', 'full'], ceiling: ALL_FULL, requires: [{ feature: 'medications', min: 'read' }] },
+  // Documents joints au dossier (infirmière, responsable) : consulter ; ajouter, archiver
+  documents: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'off', infirmiere: 'full', responsable: 'full' } },
+  // Registre des incidents et accidents : consulter ; déclarer. L'analyse et la
+  // fermeture restent à l'infirmière et à la responsable. Un préposé voit ses
+  // propres déclarations.
+  incidents: { levels: ['off', 'read', 'full'], ceiling: ALL_FULL },
 };
 
 // Toujours actifs, jamais réglables : une résidence doit toujours pouvoir
@@ -92,7 +107,10 @@ const offForAll = { prepose: 'off', infirmiere: 'off', responsable: 'off' } as c
 
 export const FORMULAS = {
   complete: {},
-  essential: { agenda: offForAll, schedule: offForAll, messaging: offForAll, announcements: offForAll },
+  essential: {
+    agenda: offForAll, schedule: offForAll, messaging: offForAll, announcements: offForAll,
+    medications: offForAll, mar: offForAll, documents: offForAll,
+  },
   nurseJournal: { journal: { prepose: 'read' }, residents: { prepose: 'off' } },
 } as const satisfies Record<string, RoleSettings>;
 export type Formula = keyof typeof FORMULAS | 'custom';

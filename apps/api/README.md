@@ -307,6 +307,48 @@ Toutes les écritures sont inscrites dans `audit_log` (`entity` : `shift_type`, 
 
 Aucune suppression de résident.
 
+## Dossier de santé
+
+Migration `0015_dossier_sante.sql`. Aucune de ces tables n'est lisible par `app_readonly`. Rien ne se supprime : versions gardées, annulation ou archivage avec motif.
+
+| Route | Rôle |
+| --- | --- |
+| `GET /residents/:id/health` | Infirmière, responsable : profil complet (consultation auditée). Sans profil : `version: 0` |
+| `PUT /residents/:id/health` | Infirmière, responsable : tous les champs + `version` (la version lue). Version périmée : 409 `health_conflict`. L'ancien profil va dans `health_profile_versions` ; l'audit ne garde que les noms des champs modifiés |
+| `GET /residents/:id/health/history` | Versions précédentes |
+| `GET /health-alerts?residentId=` | Toute l'équipe (module Dossier de santé) : allergies, niveau de soins, réanimation, mobilité, régime, risques, autres alertes. Jamais les diagnostics, le médecin ni la pharmacie. Sans `residentId` : résidents actuels qui ont au moins une alerte |
+| `GET /residents/:id/medications?status=active\|stopped\|all` | Médicaments (module Médicaments) |
+| `POST /residents/:id/medications` | Infirmière, responsable : `{ name, dose, route?, times: ["08:00"], asNeeded?, instructions?, prescriber?, startDate, endDate? }`. Heures : heure de la résidence |
+| `GET /medications/:id` | Avec les corrections (`versions`) |
+| `PATCH /medications/:id` | Corriger une erreur de saisie (version précédente gardée). Changement de traitement : cesser puis ajouter |
+| `POST /medications/:id/stop` | `{ reason, stoppedAt? }` |
+| `GET /mar?date=&residentId=` | Feuille d'administration d'une journée : `doses` (`state` : `late`, `due`, `upcoming`, `done`), `asNeeded`, `other` (doses au besoin et inscriptions hors horaire), `residents` |
+| `POST /medication-administrations` | `{ medicationId, scheduledFor?, outcome: given\|refused\|held\|missed, givenAt?, reason?, comment? }`. Dose prévue : une seule fois (409 `already_recorded`), pas plus de 2 h d'avance (`dose_too_early`), motif si non donnée. Dose au besoin (sans `scheduledFor`) : `given` avec raison |
+| `POST /medication-administrations/:id/cancel` | `{ reason }` : l'auteur (24 h), l'infirmière ou la responsable. La dose peut être réinscrite |
+| `GET /residents/:id/medication-administrations?from&to` | Historique (3 mois au plus) |
+| `GET /residents/:id/documents?archived=false\|true\|all` | Infirmière, responsable (module Documents) |
+| `POST /residents/:id/documents?title&category&documentDate&fileName` | Corps : le fichier brut (`application/pdf`, `image/jpeg`, `image/png`), type vérifié d'après le contenu ; au plus `DOCUMENT_MAX_MB` (10 Mo) |
+| `GET /documents/:id/file` | Téléchargement audité. Refusé en accès d'assistance |
+| `POST /documents/:id/archive` | `{ reason }` |
+
+## Registre des incidents et accidents
+
+Gravité de A à I (inspirée du formulaire AH-223) : A et B = incident (le résident n'a pas été touché), C à I = accident. Numéro par résidence et par année de l'événement (`2026-007`).
+
+| Route | Rôle |
+| --- | --- |
+| `GET /incidents?year=&status=open\|closed\|cancelled\|all&residentId=&type=` | Infirmière, responsable : tout le registre. Préposé : ses déclarations. Sans `year` : 12 derniers mois et tout ce qui est ouvert |
+| `GET /incidents/:id` | Avec les versions précédentes (consultation auditée) |
+| `POST /incidents` | Toute l'équipe : `{ residentId?, occurredAt, location?, type, severity, description, immediateActions?, consequences?, witnesses?, familyNotifiedAt?, familyNotifiedWhom?, physicianNotifiedAt?, medicationAdministrationId? }`. Avis push (`incidents`) à l'infirmière et à la responsable |
+| `PATCH /incidents/:id` | `{ version, … }`. Le déclarant tant que l'état est `declared` ; l'infirmière et la responsable jusqu'à la fermeture (`analysis`, `preventiveMeasures` : passe à `reviewing`). Version périmée : 409 `incident_conflict` |
+| `POST /incidents/:id/close` | Infirmière, responsable. Exige l'analyse, les mesures et, pour un accident qui touche un résident, `familyNotifiedAt` |
+| `POST /incidents/:id/reopen` | `{ reason }` |
+| `POST /incidents/:id/cancel` | `{ reason }` : le déclarant (avant l'analyse), l'infirmière ou la responsable |
+| `GET /incidents/summary?year=` | Infirmière, responsable : totaux, par mois, type, gravité |
+| `GET /incidents/export?year=` | Infirmière, responsable : registre CSV (`;`, UTF-8 avec BOM, formules neutralisées), audité. Refusé en accès d'assistance |
+
+L'export d'un dossier (`GET /residents/:id/export`, version 2) contient aussi le profil de santé et ses versions, les médicaments et leurs corrections, les doses, la liste des documents et les incidents du résident.
+
 ## Administration (responsable)
 
 | Route | Rôle |

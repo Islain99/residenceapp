@@ -8,6 +8,9 @@
 - **Agenda** : rendez-vous des résidents (médecin, transport, visite…) et de la résidence (activités, réunions) ; ceux des prochaines 24 h apparaissent dans la relève.
 - **Horaires** : la responsable place les quarts de l'équipe (Jour, Soir, Nuit…) semaine par semaine ; chacun voit son horaire.
 - **Résidents** : fiches, consignes particulières, notes réservées aux infirmières et responsables ; statistiques par mois ou par année (tendances par catégorie, moments de la journée) pour l'infirmière et la responsable.
+- **Dossier de santé** : profil de chaque résident (allergies, niveau de soins et réanimation, mobilité, risques de chute, de fugue ou de dysphagie, régime, diagnostics, médecin, pharmacie), avec l'historique de chaque modification. Les préposés voient seulement les **alertes** utiles au quart ; le profil complet est réservé à l'infirmière et à la responsable. **Documents** joints (ordonnances, résultats, lettres : PDF ou photo), archivés mais jamais effacés.
+- **Médicaments** : liste par résident (posologie, heures, au besoin), corrections gardées, arrêt avec motif. **Feuille d'administration (FADM)** du jour : doses en retard, à donner, plus tard et faites ; « Donné » en un geste, « Non donné » avec motif (refusé, retenu, omis), doses au besoin avec raison. Une dose ne s'inscrit qu'une fois ; une erreur s'annule avec un motif et reste visible.
+- **Incidents et accidents** : registre de la résidence. Toute l'équipe déclare (numéro par année, gravité de A à I) ; l'infirmière et la responsable analysent (causes, mesures de prévention), ferment (divulgation à la famille exigée pour un accident) et exportent le registre en CSV. Avis push à la déclaration, sans nom ni contenu.
 - **Équipe** : la responsable invite les employés par courriel ; chacun choisit son mot de passe.
 - **Français / English** : l'interface entière, les courriels et les notifications existent dans les deux langues. Choix sur la page de connexion ou dans « Mon profil », gardé dans le compte. Français par défaut.
 - **Mon profil** : chacun choisit son avatar (galerie de personnages illustrés, ou ses initiales ; affiché en haut à droite), modifie son nom et son téléphone, et change son mot de passe (avec l'actuel ; option « déconnecter mes autres appareils » ; avis par courriel).
@@ -47,7 +50,7 @@ cp .env.example .env      # puis remplacer TOUS les mots de passe (sans espaces)
 docker compose up -d --build
 ```
 
-Démarre la base principale, le serveur de reprise et Mailpit (boîte de réception de test). Au premier démarrage, le schéma et des **données fictives** sont créés (1 résidence, 15 résidents, environ 180 notes sur le dernier mois plus un an d'historique pour les statistiques, deux semaines d'horaire).
+Démarre la base principale, le serveur de reprise et Mailpit (boîte de réception de test). Au premier démarrage, le schéma et des **données fictives** sont créés (1 résidence, 15 résidents, environ 180 notes sur le dernier mois plus un an d'historique pour les statistiques, deux semaines d'horaire, six profils de santé, dix médicaments avec les doses d'hier, quatre déclarations d'incident ou d'accident).
 
 > **Sous Windows**
 > - Si Git a converti les scripts en fins de ligne Windows, les conteneurs ne démarrent pas (`bash\r: No such file or directory`). Voir « Prérequis » dans [database/README.md](database/README.md).
@@ -103,7 +106,7 @@ Les mots de passe ne sont stockés nulle part en clair, seulement sous forme hac
 
 L'administration de la plateforme choisit, pour chaque résidence, ce que chaque rôle voit et peut faire (Plateforme › une résidence › **Fonctionnalités**). Trois niveaux par module : **Masqué**, **Consultation** (lire sans écrire), **Complet**. Formules prêtes : Complète (par défaut), Essentielle, Journal infirmier ; exceptions possibles pour une personne précise.
 
-- **Onze modules** : Relève, Journal, Consignes prioritaires, Suivis, Messagerie, Annonces, Agenda, Horaires, Résidents, Statistiques, Dictée. Toujours actifs : journal d'audit, export d'un dossier (Loi 25), équipe, Mon profil, Aide.
+- **Seize modules** : Relève, Journal, Consignes prioritaires, Suivis, Messagerie, Annonces, Agenda, Horaires, Résidents, Statistiques, Dictée, Dossier de santé, Médicaments, Administration des médicaments, Documents, Incidents et accidents. Toujours actifs : journal d'audit, export d'un dossier (Loi 25), équipe, Mon profil, Aide.
 - **Un réglage ne donne jamais plus que le rôle**, et les dépendances sont appliquées (sans Journal, pas de Relève ni de Dictée).
 - **L'API décide** : chaque route est rattachée à un module (`apps/api/src/lib/feature-routes.ts`) ; une route sans règle empêche l'API de démarrer. L'interface cache ce que l'API refuserait (navigation, boutons, sections, visite guidée, aide, notifications).
 - **Rien n'est effacé** : réactiver un module rend ses données. Chaque changement est tracé et la responsable est prévenue par courriel ; elle voit les réglages dans Admin › Fonctionnalités (lecture seule).

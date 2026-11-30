@@ -63,6 +63,14 @@ export default {
         title: 'Les résidents',
         body: 'Fiche de chaque résident : chambre, contact d’urgence, consignes particulières, et ses notes.',
       },
+      medications: {
+        title: 'Les médicaments',
+        body: 'Médicaments : la feuille d’administration du jour, par heure ; les doses en retard en premier.\nToucher « Donné » après la prise. « Non donné » : refusé, retenu ou omis, avec le motif.\nDose au besoin : « Donner », avec la raison (ex. douleur).\nUne erreur de saisie s’annule avec un motif (vous : pendant 24 heures) ; elle reste visible, barrée.\nLes alertes du résident (allergies, risques, régime) s’affichent avec chaque dose.',
+      },
+      incidents: {
+        title: 'Déclarer un incident ou un accident',
+        body: 'Incidents › « Déclarer » (ou depuis la fiche du résident) : quand, où, ce qui s’est passé, ce que vous avez fait.\nGravité A ou B : incident (le résident n’a pas été touché) ; de C à I : accident.\nVous pouvez compléter votre déclaration tant que l’infirmière n’a pas commencé l’analyse.\nL’infirmière et la responsable sont avisées tout de suite.',
+      },
     },
     infirmiere: {
       intro: 'En plus du travail d’équipe : les consignes prioritaires, les corrections, la gestion des résidents.',
@@ -81,6 +89,14 @@ export default {
       announcements: {
         title: 'Annonces',
         body: 'Messages › Annonces : publier une consigne pour toute l’équipe.\nChacun confirme sa lecture ; « Lue par N — voir qui manque ».',
+      },
+      health: {
+        title: 'Dossier de santé et médicaments',
+        body: 'Fiche du résident › Dossier de santé : allergies, niveau de soins, réanimation, mobilité, risques, régime, diagnostics, médecin et pharmacie. Chaque modification garde la version précédente.\nLes préposés voient seulement les alertes (pas les diagnostics ni les coordonnées).\nMédicaments : ajouter, corriger une erreur de saisie, cesser avec un motif. Un changement de dose ou d’heure : cesser puis ajouter le nouveau.\nDocuments : ordonnances, résultats, lettres (PDF ou photo) ; un document retiré est archivé, jamais effacé.',
+      },
+      incidents: {
+        title: 'Analyser un incident ou un accident',
+        body: 'Incidents : tout le registre, avec les chiffres de l’année et l’export CSV.\n« Analyser » : causes, puis mesures pour éviter que ça se reproduise.\nFermer exige l’analyse, les mesures et, pour un accident, la date d’avis à la famille ou au représentant.\nUne déclaration faite par erreur s’annule avec un motif ; une déclaration fermée se rouvre avec un motif.',
       },
     },
     responsable: {
