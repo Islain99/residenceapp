@@ -2,7 +2,7 @@ import type fr from '../fr/common';
 import type { Translation } from '../types';
 
 export default {
-  appName: 'Logbook',
+  appName: 'Havria',
   loading: 'Loading',
   errorGeneric: 'Something went wrong.',
   close: 'Close',
