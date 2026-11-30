@@ -49,6 +49,10 @@ const ConfigSchema = Type.Object({
   VAPID_SUBJECT: Type.String({ default: 'mailto:no-reply@residence.local' }),
   // Rappels d'échéance des suivis : vérification toutes les N secondes (0 : jamais)
   PUSH_REMINDER_INTERVAL_SECONDS: Type.Integer({ minimum: 0, default: 300 }),
+  // Documents joints au dossier d'un résident (PDF, JPEG, PNG) : taille maximale
+  // d'un fichier, en Mo. Hébergement derrière Vercel : la requête relayée vers
+  // l'API est aussi limitée par Vercel (vérifier la limite du plan).
+  DOCUMENT_MAX_MB: Type.Integer({ minimum: 1, maximum: 50, default: 10 }),
 });
 
 export type Config = Static<typeof ConfigSchema>;

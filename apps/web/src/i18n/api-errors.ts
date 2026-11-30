@@ -93,4 +93,20 @@ export const API_ERRORS_EN: Record<string, string> = {
   // Notifications
   push_disabled: 'Notifications aren’t set up on this server.',
   invalid_endpoint: 'Unrecognized notification service.',
+  // Dossier de santé, médicaments, documents
+  health_conflict: 'Someone else changed this profile in the meantime: reload it before saving.',
+  times_required: 'Add at least one time (or mark it as needed).',
+  invalid_end_date: 'The end date is before the start date.',
+  resident_departed: 'This resident has left the residence.',
+  invalid_medication: 'Unknown medication, or name and dose missing.',
+  medication_stopped: 'This medication is stopped.',
+  invalid_stopped_at: 'The stop date is in the future.',
+  invalid_given_at: 'The time taken is in the future.',
+  invalid_dose: 'This dose isn’t scheduled for this medication.',
+  dose_too_early: 'Too early to record this dose.',
+  invalid_outcome: 'An as-needed dose is recorded only when it’s given.',
+  already_recorded: 'This dose is already recorded.',
+  already_cancelled: 'This entry is already cancelled.',
+  invalid_file: 'File refused: PDF, JPEG or PNG only.',
+  already_archived: 'This document is already archived.',
 };

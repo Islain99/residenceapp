@@ -91,12 +91,14 @@ export function requireRole(...roles: Role[]) {
 // retiré ou expiré, une résidence suspendue, un compte admin désactivé
 // coupent l'accès immédiatement.
 //   * lecture seule : toute requête autre que GET est refusée ;
-//   * jamais la messagerie (échanges privés entre employés) ni l'export
-//     d'un dossier ;
+//   * jamais la messagerie (échanges privés entre employés), l'export
+//     d'un dossier ni le contenu des documents joints ;
 //   * chaque consultation est inscrite au journal de la résidence
 //     (une ligne par page consultée et par tranche de 5 minutes).
 // ---------------------------------------------------------------------
-const ASSISTANCE_BLOCKED = [/^\/conversations/, /^\/messages/, /^\/messaging/, /^\/admin\/conversations/, /\/export$/];
+// Ni le contenu des documents joints au dossier d'un résident
+const ASSISTANCE_BLOCKED = [/^\/conversations/, /^\/messages/, /^\/messaging/, /^\/admin\/conversations/, /\/export$/,
+  /^\/documents\/:id\/file$/];
 
 async function authenticateAssistance(request: FastifyRequest, grantId: string): Promise<void> {
   const { db } = request.server;

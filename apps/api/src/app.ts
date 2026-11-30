@@ -19,6 +19,9 @@ import featureRoutes from './routes/features.js';
 import followUpRoutes from './routes/follow-ups.js';
 import handoverRoutes from './routes/handover.js';
 import healthRoutes from './routes/health.js';
+import healthRecordRoutes from './routes/health-records.js';
+import documentRoutes from './routes/documents.js';
+import medicationRoutes from './routes/medications.js';
 import messageRoutes from './routes/messages.js';
 import noteRoutes from './routes/notes.js';
 import passwordRoutes from './routes/password.js';
@@ -185,6 +188,9 @@ export async function buildApp(
   await app.register(pushRoutes);
   await app.register(featureRoutes);
   await app.register(platformFeatureRoutes);
+  await app.register(healthRecordRoutes);
+  await app.register(medicationRoutes);
+  await app.register(documentRoutes);
   checkRoutes = false;
 
   return app;

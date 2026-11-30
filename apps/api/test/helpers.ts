@@ -115,7 +115,7 @@ export async function loginAll(app: App, names: string[]): Promise<Record<string
 }
 
 export function caller(app: App, tokens: Record<string, string>) {
-  return (who: string, method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object) =>
+  return (who: string, method: 'GET' | 'POST' | 'PATCH' | 'PUT', url: string, payload?: object) =>
     app.inject({ method, url, payload, headers: bearer(tokens[who]!) });
 }
 
@@ -128,4 +128,13 @@ export async function seedIds(app: App) {
   const users = await app.db.selectFrom('users').select(['id', 'email']).execute();
   const userId = (name: string) => users.find((u) => u.email === `${name}@exemple.test`)!.id;
   return { categoryId: category.id, residentId: resident.id, userId };
+}
+
+// Résident fictif de la résidence A, par numéro de chambre. Chaque fichier de
+// tests du dossier de santé prend le sien (les fichiers tournent en
+// parallèle) : 113, 114 et 115, sans profil ni médicament dans les données fictives.
+export async function testResident(app: App, room: string): Promise<string> {
+  const row = await app.db.selectFrom('residents').select('id')
+    .where('residence_id', '=', RESIDENCE_A).where('room', '=', room).executeTakeFirstOrThrow();
+  return row.id;
 }
