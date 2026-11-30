@@ -42,7 +42,7 @@ afterAll(async () => {
 });
 
 describe('demande de vacances', () => {
-  it('aperçu : quarts touchés, préavis court, jours estimés, pas encore de solde', async () => {
+  it('aperçu : quarts touchés, préavis court, jours estimés, solde de l’année', async () => {
     const res = await call('prepose1', 'GET', `/absences/preview?type=vacation&startDate=${nextMonday}&endDate=${plus(nextMonday, 6)}`);
     expect(res.statusCode, res.body).toBe(200);
     const p = res.json();
@@ -50,7 +50,7 @@ describe('demande de vacances', () => {
     expect(p.vacationDays).toBe(p.shifts.length);
     expect(p.flags.shortNotice).toBe(true);
     expect(p.appliesImmediately).toBe(false);
-    expect(p.balance).toMatchObject({ entitlement: null, remaining: null });
+    expect(p.balance).toMatchObject({ yearStart: expect.stringMatching(/-05-01$/) });
     expect(p.othersAbsent).toEqual([]);
   });
 
@@ -112,7 +112,7 @@ describe('absence signalée (maladie, imprévu)', () => {
   it('la résidence peut exiger l’approbation', async () => {
     await call('responsable', 'PUT', '/absence-settings', { ...DEFAULTS, sickNeedsApproval: true });
     try {
-      const a = await request('prepose3', { type: 'unforeseen', startDate: plus(today, 1) });
+      const a = await request('prepose2', { type: 'unforeseen', startDate: plus(today, 1) });
       expect(a.status).toBe('pending');
     } finally {
       await call('responsable', 'PUT', '/absence-settings', DEFAULTS);
@@ -122,11 +122,11 @@ describe('absence signalée (maladie, imprévu)', () => {
   it('un seul quart : la date est celle du quart ; un quart d’un autre employé est refusé', async () => {
     const shift = await app.db.selectFrom('shifts').select(['id', 'work_date', 'user_id'])
       .where('residence_id', '=', RESIDENCE_A).where('cancelled_at', 'is', null)
-      .where('user_id', '=', ids.userId('prepose2')).where('work_date', '>=', plus(nextMonday, 4))
+      .where('user_id', '=', ids.userId('prepose3')).where('work_date', '>=', plus(nextMonday, 4)).where('replaces_shift_id', 'is', null)
       .orderBy('work_date').executeTakeFirstOrThrow();
-    const other = await call('prepose3', 'POST', '/absences', { type: 'personal', shiftId: shift.id });
+    const other = await call('prepose2', 'POST', '/absences', { type: 'personal', shiftId: shift.id });
     expect(other.json().error).toBe('invalid_shift');
-    const a = await request('responsable', { type: 'personal', shiftId: shift.id, userId: ids.userId('prepose2') });
+    const a = await request('responsable', { type: 'personal', shiftId: shift.id, userId: ids.userId('prepose3') });
     expect(a).toMatchObject({ startDate: shift.work_date, endDate: shift.work_date, shiftId: shift.id, status: 'approved' });
     expect((await call('responsable', 'GET', `/absences/${a.id}`)).json().shifts.map((s: { shiftId: string }) => s.shiftId)).toEqual([shift.id]);
   });
