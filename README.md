@@ -1,6 +1,6 @@
-# Journal de bord — résidences pour aînés
+# Havria — journal de bord des résidences pour aînés
 
-Application web pour les équipes de résidences (RPA, RI). Les préposés, infirmières et responsables y consignent ce qui se passe pendant leur quart et se passent le relais entre les quarts.
+**Havria** est une application web pour les équipes de résidences (RPA, RI). Les préposés, infirmières et responsables y consignent ce qui se passe pendant leur quart et se passent le relais entre les quarts.
 
 - **Relève** : en début de quart, ce qui s'est passé depuis ma dernière relève (consignes prioritaires d'abord) et les suivis à faire.
 - **Journal de bord** : notes par résident, recherche, corrections avec historique, annulation avec motif. Rien n'est jamais supprimé. **Dictée** des notes au micro, transcrite sur l'appareil même (la voix n'est envoyée nulle part) quand le navigateur le permet (Chrome récent).

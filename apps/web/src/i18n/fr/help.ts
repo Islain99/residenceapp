@@ -152,7 +152,7 @@ export default {
       later: 'Plus tard',
     },
     steps: {
-      welcome: { title: 'Bienvenue dans le Journal de bord', body: 'Voici une courte visite de l’application. Vous pouvez la quitter à tout moment et la relancer depuis la page Aide.' },
+      welcome: { title: 'Bienvenue dans Havria', body: 'Voici une courte visite de l’application. Vous pouvez la quitter à tout moment et la relancer depuis la page Aide.' },
       handoverTab: { title: 'La relève', body: 'Votre point de départ à chaque quart : ce qui s’est passé depuis votre dernière relève. La pastille indique les notes non lues.' },
       handoverAck: { title: 'J’ai pris connaissance', body: 'Après avoir lu, confirmez ici. Les consignes prioritaires se confirment d’abord une à une.' },
       journalNew: { title: 'Écrire une note', body: 'Résident, catégorie, ce qui s’est passé et ce que vous avez fait. Le micro permet de dicter la note.' },

@@ -23,8 +23,8 @@ export const MAIL_TEXT = {
     hello: (name: string) => `Bonjour ${name},`,
     buttonFallback: 'Si le bouton ne fonctionne pas, copier ce lien :',
     invite: {
-      subject: (residence: string) => `Votre accès au journal de bord — ${residence}`,
-      body: (by: string, residence: string) => `${by} vous a créé un accès au journal de bord de ${residence}.`,
+      subject: (residence: string) => `Votre accès à Havria — ${residence}`,
+      body: (by: string, residence: string) => `${by} vous a créé un accès à Havria pour ${residence}.`,
       validity: 'Pour l’activer, choisissez votre mot de passe. Le lien est valable 72 heures.',
       button: 'Choisir mon mot de passe',
       footer: 'Si vous n’attendiez pas ce message, vous pouvez l’ignorer.',
@@ -32,20 +32,20 @@ export const MAIL_TEXT = {
       platformPlace: 'l’administration de la plateforme',
     },
     reset: {
-      subject: 'Réinitialiser votre mot de passe — Journal de bord',
+      subject: 'Réinitialiser votre mot de passe — Havria',
       body: 'Vous avez demandé à changer votre mot de passe. Le lien est valable 1 heure et ne sert qu’une fois.',
       button: 'Choisir un nouveau mot de passe',
       footer: 'Si vous n’êtes pas à l’origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.',
     },
     passwordChanged: {
       subject: 'Votre mot de passe a été changé',
-      body: 'Le mot de passe de votre compte du journal de bord vient d’être changé.',
+      body: 'Le mot de passe de votre compte Havria vient d’être changé.',
       warning: 'Si ce n’est pas vous, choisissez tout de suite un nouveau mot de passe et prévenez votre responsable.',
       button: 'Choisir un nouveau mot de passe',
       footer: 'Courriel automatique, ne pas y répondre.',
     },
     test: {
-      subject: 'Essai d’envoi — Journal de bord',
+      subject: 'Essai d’envoi — Havria',
       body: 'Ce courriel confirme que l’envoi fonctionne (invitations, mots de passe oubliés).',
     },
     features: {
@@ -57,7 +57,7 @@ export const MAIL_TEXT = {
       exceptionRemoved: (name: string, module: string, level: string) =>
         `• Exception retirée pour ${name} — ${module} : retour au niveau de son rôle (${level})`,
       effect: 'Les changements s’appliquent tout de suite. Rien n’est effacé : un module réactivé retrouve ses données. Le détail est au journal d’audit.',
-      button: 'Ouvrir le journal de bord',
+      button: 'Ouvrir Havria',
       footer: 'Courriel automatique, ne pas y répondre. Une question : écrivez à l’administration de la plateforme.',
     },
   },
@@ -65,8 +65,8 @@ export const MAIL_TEXT = {
     hello: (name: string) => `Hello ${name},`,
     buttonFallback: 'If the button doesn’t work, copy this link:',
     invite: {
-      subject: (residence: string) => `Your logbook access — ${residence}`,
-      body: (by: string, residence: string) => `${by} created an access for you to the ${residence} logbook.`,
+      subject: (residence: string) => `Your Havria access — ${residence}`,
+      body: (by: string, residence: string) => `${by} created a Havria access for you at ${residence}.`,
       validity: 'To activate it, choose your password. The link is valid for 72 hours.',
       button: 'Choose my password',
       footer: 'If you weren’t expecting this message, you can ignore it.',
@@ -74,20 +74,20 @@ export const MAIL_TEXT = {
       platformPlace: 'the platform administration',
     },
     reset: {
-      subject: 'Reset your password — Logbook',
+      subject: 'Reset your password — Havria',
       body: 'You asked to change your password. The link is valid for 1 hour and works only once.',
       button: 'Choose a new password',
       footer: 'If you didn’t make this request, ignore this message: your current password still works.',
     },
     passwordChanged: {
       subject: 'Your password was changed',
-      body: 'The password of your logbook account was just changed.',
+      body: 'The password of your Havria account was just changed.',
       warning: 'If this wasn’t you, choose a new password right away and tell your manager.',
       button: 'Choose a new password',
       footer: 'Automatic email, please don’t reply.',
     },
     test: {
-      subject: 'Test email — Logbook',
+      subject: 'Test email — Havria',
       body: 'This email confirms that sending works (invitations, forgotten passwords).',
     },
     features: {
@@ -99,7 +99,7 @@ export const MAIL_TEXT = {
       exceptionRemoved: (name: string, module: string, level: string) =>
         `• Exception removed for ${name} — ${module}: back to their role’s level (${level})`,
       effect: 'Changes apply right away. Nothing is deleted: a module turned back on gets its data back. Details are in the audit log.',
-      button: 'Open the logbook',
+      button: 'Open Havria',
       footer: 'Automatic email, please don’t reply. Questions: write to the platform administration.',
     },
   },
@@ -138,7 +138,7 @@ export const PUSH_TEXT = {
     groupMessage: (group: string, author: string) => ({ title: `${group} — ${author}`, body: 'Nouveau message. Ouvrez l’application pour le lire.' }),
     followUpAssigned: { title: 'Suivi assigné', body: 'Un suivi vous a été confié. Ouvrez l’application pour le voir.' },
     followUpDue: { title: 'Suivi à échéance', body: 'Un suivi arrive à échéance. Ouvrez l’application pour le voir.' },
-    test: { title: 'Notifications activées', body: 'Vous recevrez ici les avis du journal de bord.' },
+    test: { title: 'Notifications activées', body: 'Vous recevrez ici les avis de Havria.' },
   },
   en: {
     priority: { title: 'Priority instruction', body: 'A new instruction is waiting in the handover.' },
@@ -147,7 +147,7 @@ export const PUSH_TEXT = {
     groupMessage: (group: string, author: string) => ({ title: `${group} — ${author}`, body: 'New message. Open the app to read it.' }),
     followUpAssigned: { title: 'Follow-up assigned', body: 'A follow-up was assigned to you. Open the app to see it.' },
     followUpDue: { title: 'Follow-up due', body: 'A follow-up is coming due. Open the app to see it.' },
-    test: { title: 'Notifications on', body: 'You’ll get logbook alerts here.' },
+    test: { title: 'Notifications on', body: 'You’ll get Havria alerts here.' },
   },
 } satisfies Localized<unknown>;
 

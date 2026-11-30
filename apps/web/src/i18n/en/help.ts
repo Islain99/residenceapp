@@ -153,7 +153,7 @@ export default {
       later: 'Later',
     },
     steps: {
-      welcome: { title: 'Welcome to the Logbook', body: 'Here is a short tour of the app. You can leave it at any time and start it again from the Help page.' },
+      welcome: { title: 'Welcome to Havria', body: 'Here is a short tour of the app. You can leave it at any time and start it again from the Help page.' },
       handoverTab: { title: 'The handover', body: 'Your starting point every shift: what happened since your last handover. The badge shows unread notes.' },
       handoverAck: { title: 'I’ve reviewed the handover', body: 'Once you have read it, confirm here. Priority instructions are confirmed one by one first.' },
       journalNew: { title: 'Write a note', body: 'Resident, category, what happened and what you did. The microphone lets you dictate the note.' },

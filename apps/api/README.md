@@ -63,7 +63,7 @@ DATABASE_ADMIN_URL=${{Postgres.DATABASE_URL}}
 JWT_SECRET=<64 caractères hexadécimaux, différent>
 APP_URL=https://<projet>.vercel.app
 RESEND_API_KEY=<clé d'API Resend>          # ou BREVO_API_KEY=<clé d'API Brevo>
-MAIL_FROM=Journal de bord <no-reply@<domaine vérifié chez le fournisseur>>
+MAIL_FROM=Havria <no-reply@<domaine vérifié chez le fournisseur>>
 SEED_DEMO=true
 SEED_PASSWORD=<mot de passe des comptes fictifs, 12 caractères min.>
 MFA_ENCRYPTION_KEY=<64 caractères hexadécimaux, encore différent>

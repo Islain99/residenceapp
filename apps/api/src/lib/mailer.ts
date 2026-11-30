@@ -31,7 +31,7 @@ export function smtpMailer(url: string, from: string): Mailer {
   };
 }
 
-// « Journal de bord <no-reply@exemple.ca> » → nom et adresse
+// « Havria <no-reply@exemple.ca> » → nom et adresse
 export function parseFrom(from: string): { name?: string; email: string } {
   const match = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(from);
   if (!match) return { email: from.trim() };

@@ -287,7 +287,7 @@ describe('courriels', () => {
     expect((await call('admin', 'GET', '/platform/email')).json()).toMatchObject({ provider: 'smtp' });
     const res = await call('admin', 'POST', '/platform/email/test', {});
     expect(res.json()).toMatchObject({ to: 'admin@exemple.test' });
-    expect(lastMail()).toMatchObject({ to: 'admin@exemple.test', subject: 'Essai d’envoi — Journal de bord' });
+    expect(lastMail()).toMatchObject({ to: 'admin@exemple.test', subject: 'Essai d’envoi — Havria' });
     const other = await call('admin', 'POST', '/platform/email/test', { to: 'Compte.Resend@Exemple.test' });
     expect(other.json()).toMatchObject({ to: 'compte.resend@exemple.test' });
     expect(lastMail().to).toBe('compte.resend@exemple.test');
