@@ -8,6 +8,7 @@ export default {
     messages: 'Messages',
     agenda: 'Agenda',
     schedule: 'Horaires',
+    timeclock: 'Pointage',
     residents: 'Résidents',
     admin: 'Admin',
     profile: 'Mon profil',

@@ -26,6 +26,8 @@ import { ResidentsPage } from './pages/ResidentsPage';
 import { SchedulePage } from './pages/SchedulePage';
 import { ShiftTypesPage } from './pages/ShiftTypesPage';
 import { TeamPage } from './pages/TeamPage';
+import { TimeClockPage } from './pages/TimeClockPage';
+import { TimeClockSettingsPage } from './pages/TimeClockSettingsPage';
 import { PlatformAdminsPage } from './pages/platform/PlatformAdminsPage';
 import { PlatformAuditPage } from './pages/platform/PlatformAuditPage';
 import { PlatformHomePage } from './pages/platform/PlatformHomePage';
@@ -107,6 +109,7 @@ const router = createBrowserRouter([
           { path: 'messages/:id', element: <FeatureGate needs={PAGE_NEEDS['/messages']!}><MessagesPage /></FeatureGate> },
           { path: 'agenda', element: <FeatureGate needs={PAGE_NEEDS['/agenda']!}><AgendaPage /></FeatureGate> },
           { path: 'horaires', element: <FeatureGate needs={PAGE_NEEDS['/horaires']!}><SchedulePage /></FeatureGate> },
+          { path: 'pointage', element: <FeatureGate needs={PAGE_NEEDS['/pointage']!}><TimeClockPage /></FeatureGate> },
           { path: 'residents', element: <FeatureGate needs={PAGE_NEEDS['/residents']!}><ResidentsPage /></FeatureGate> },
           { path: 'residents/:id', element: <FeatureGate needs={PAGE_NEEDS['/residents']!}><ResidentPage /></FeatureGate> },
           { path: 'residents/:id/statistiques', element: <FeatureGate needs={[['stats']]}><ResidentStatsPage /></FeatureGate> },
@@ -123,6 +126,7 @@ const router = createBrowserRouter([
                   { path: 'equipe', element: <TeamPage /> },
                   { path: 'categories', element: <FeatureGate needs={[['journal']]}><CategoriesPage /></FeatureGate> },
                   { path: 'quarts', element: <FeatureGate needs={[['schedule', 'full']]}><ShiftTypesPage /></FeatureGate> },
+                  { path: 'pointage', element: <FeatureGate needs={[['timeclock', 'full']]}><TimeClockSettingsPage /></FeatureGate> },
                   { path: 'messagerie', element: <AdminMessagesPage /> },
                   { path: 'fonctionnalites', element: <ResidenceFeaturesPage /> },
                   { path: 'assistance', element: <AssistancePage /> },

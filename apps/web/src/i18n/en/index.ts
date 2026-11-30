@@ -13,5 +13,6 @@ import platform from './platform';
 import residents from './residents';
 import schedule from './schedule';
 import shell from './shell';
+import timeclock from './timeclock';
 
-export default { common, auth, shell, journal, residents, agenda, schedule, messages, admin, account, platform, help } satisfies Translation<typeof fr>;
+export default { common, auth, shell, journal, residents, agenda, schedule, timeclock, messages, admin, account, platform, help } satisfies Translation<typeof fr>;

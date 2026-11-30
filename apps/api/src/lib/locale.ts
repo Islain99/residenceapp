@@ -111,7 +111,7 @@ export const FEATURE_TEXT = {
     features: {
       handover: 'Relève', journal: 'Journal', priority: 'Consignes prioritaires', followUps: 'Suivis',
       messaging: 'Messagerie', announcements: 'Annonces', agenda: 'Agenda', schedule: 'Horaires',
-      residents: 'Résidents', stats: 'Statistiques', dictation: 'Dictée',
+      residents: 'Résidents', stats: 'Statistiques', dictation: 'Dictée', timeclock: 'Pointage',
     },
     roles: { prepose: 'Préposés', infirmiere: 'Infirmières', responsable: 'Responsables' },
     levels: { off: 'Masqué', read: 'Consultation', full: 'Complet' },
@@ -120,7 +120,7 @@ export const FEATURE_TEXT = {
     features: {
       handover: 'Handover', journal: 'Journal', priority: 'Priority instructions', followUps: 'Follow-ups',
       messaging: 'Messaging', announcements: 'Announcements', agenda: 'Agenda', schedule: 'Schedule',
-      residents: 'Residents', stats: 'Statistics', dictation: 'Dictation',
+      residents: 'Residents', stats: 'Statistics', dictation: 'Dictation', timeclock: 'Time clock',
     },
     roles: { prepose: 'Care attendants', infirmiere: 'Nurses', responsable: 'Managers' },
     levels: { off: 'Hidden', read: 'View only', full: 'Full' },

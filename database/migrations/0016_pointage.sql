@@ -126,8 +126,9 @@ CREATE TABLE time_punches (
   CONSTRAINT time_punches_void          CHECK ((voided_at IS NULL) = (voided_by IS NULL)
                                                AND (voided_at IS NULL) = (void_reason IS NULL))
 );
--- Pas deux événements valides au même instant pour une personne
-CREATE UNIQUE INDEX time_punches_user_at ON time_punches (user_id, at) WHERE voided_at IS NULL;
+-- Pas deux fois le même événement au même instant pour une personne (fin de
+-- pause et fin de quart peuvent partager le même instant)
+CREATE UNIQUE INDEX time_punches_user_kind_at ON time_punches (user_id, kind, at) WHERE voided_at IS NULL;
 CREATE INDEX time_punches_residence_at ON time_punches (residence_id, at) WHERE voided_at IS NULL;
 
 -- Un événement ne se modifie pas : seule l'annulation (une fois) est permise

@@ -108,6 +108,17 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'POST /shifts/:id/cancel': full('schedule'),
   'POST /shifts/copy-week': full('schedule'),
 
+  // Pointage (routes/timeclock.ts vérifie ensuite le rôle : l'employé pointe,
+  // la responsable règle)
+  'GET /timeclock/me': read('timeclock'),
+  'GET /timeclock/me/history': read('timeclock'),
+  'POST /timeclock/punch': full('timeclock'),
+  'GET /timeclock/settings': read('timeclock'),
+  'PATCH /timeclock/settings': full('timeclock'),
+  'GET /timeclock/break-types': read('timeclock'),
+  'POST /timeclock/break-types': full('timeclock'),
+  'PATCH /timeclock/break-types/:id': full('timeclock'),
+
   // Messagerie et annonces (routes/messages.ts filtre ensuite par conversation)
   'GET /conversations': conversations,
   'GET /messaging/summary': conversations,

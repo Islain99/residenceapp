@@ -366,7 +366,7 @@ export interface PlatformResidence {
 
 // Fonctionnalités activables (API : lib/features.ts)
 export type FeatureKey = 'handover' | 'journal' | 'priority' | 'followUps' | 'messaging' | 'announcements'
-  | 'agenda' | 'schedule' | 'residents' | 'stats' | 'dictation';
+  | 'agenda' | 'schedule' | 'residents' | 'stats' | 'dictation' | 'timeclock';
 export type FeatureLevel = 'off' | 'read' | 'full';
 export type FeatureRole = 'prepose' | 'infirmiere' | 'responsable';
 export type FeatureFormula = 'complete' | 'essential' | 'nurseJournal' | 'custom';
@@ -524,4 +524,78 @@ export interface PushPreferences {
   priorityNotes: boolean;
   followUps: boolean;
   devices: number;
+}
+
+// ---------------------------------------------------------------------
+// Pointage (API : routes/timeclock.ts)
+// ---------------------------------------------------------------------
+export type PunchKind = 'shift_start' | 'shift_end' | 'break_start' | 'break_end';
+export type ClockStatus = 'off' | 'working' | 'on_break';
+
+export interface BreakType {
+  id: string;
+  label: string;
+  paid: boolean;
+  expectedMinutes: number;
+  maxMinutes: number | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface WorkTotals {
+  workedMinutes: number;
+  paidBreakMinutes: number;
+  unpaidBreakMinutes: number;
+}
+
+export interface TimeclockMe {
+  status: ClockStatus;
+  sessionStart: string | null;
+  currentBreak: { breakTypeId: string; label: string; paid: boolean; start: string; expectedMinutes: number; maxMinutes: number | null } | null;
+  today: WorkTotals & { date: string };
+  week: { start: string; workedMinutes: number; overtimeMinutes: number };
+  plannedShift: { id: string; label: string; workDate: string; start: string; end: string } | null;
+  breakTypes: BreakType[];
+  geofence: { enabled: boolean; radiusM: number };
+  canPunch: boolean;
+  serverTime: string;
+}
+
+export interface PunchResult extends TimeclockMe {
+  geo: { status: 'inside' | 'outside' | 'unavailable' | 'denied'; distanceM: number | null } | null;
+}
+
+export interface PunchInput {
+  kind: PunchKind;
+  breakTypeId?: string;
+  location?: { lat: number; lng: number; accuracy: number };
+  locationError?: 'denied' | 'unavailable';
+}
+
+export interface WorkSession extends WorkTotals {
+  start: string;
+  end: string | null;
+  abandoned: boolean;
+  manual: boolean;
+  outsideZone: boolean;
+  breaks: { breakTypeId: string; label: string; paid: boolean; start: string; end: string | null }[];
+}
+
+export interface TimeclockHistory {
+  from: string;
+  to: string;
+  days: (WorkTotals & { date: string; regularMinutes: number; overtimeMinutes: number; sessions: WorkSession[] })[];
+  totals: WorkTotals & { regularMinutes: number; overtimeMinutes: number };
+}
+
+export interface TimeclockSettings {
+  geofence: { enabled: boolean; lat: number | null; lng: number | null; radiusM: number };
+  weeklyOvertimeHours: number;
+  dailyOvertimeHours: number | null;
+  weekStartsOn: number;
+  payPeriodWeeks: number;
+  payPeriodAnchor: string;
+  lateGraceMinutes: number;
+  earlyStartMinutes: number;
+  maxShiftHours: number;
 }

@@ -33,6 +33,11 @@ const PATHS: Record<string, ReactNode> = {
     <circle cx="12" cy="12" r="9" />
     <path d="M12 7.5V12l3 2" />
   </>,
+  // Pointage : chronomètre
+  pointage: <>
+    <circle cx="12" cy="13.5" r="7.5" />
+    <path d="M12 13.5V10M10 3h4M18.5 6.5l1.5-1.5" />
+  </>,
   // Résidents : deux personnes
   residents: <>
     <circle cx="9" cy="8" r="3.5" />

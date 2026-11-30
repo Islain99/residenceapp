@@ -10,7 +10,7 @@ import type {
   NotePage, Resident, ResidentInput, ResidentSummary, StaffMember,
   AssistanceGrant, NewResidenceInput, OpenAssistanceGrant, PlatformAccount, PlatformAuditPage, PlatformResidence,
   PlatformResidenceDetail, PlatformSecurity, MfaStatus, PushConfig, PushPreferences,
-  ProfileInput, User, FeatureChange, FeatureKey, FeatureLevel, FeatureSettings, PlatformFeatures, ResidenceFeatures,
+  ProfileInput, User, FeatureChange, BreakType, PunchInput, PunchResult, TimeclockHistory, TimeclockMe, TimeclockSettings, FeatureKey, FeatureLevel, FeatureSettings, PlatformFeatures, ResidenceFeatures,
 } from './types';
 
 export interface NoteFilters {
@@ -650,3 +650,54 @@ export const useSendTestEmail = () =>
   useMutation({
     mutationFn: (to?: string) => api<{ to: string; provider: string }>('/platform/email/test', { method: 'POST', body: to ? { to } : {} }),
   });
+
+// ---------------------------------------------------------------------
+// Pointage. L'état est relu chaque minute (et au retour sur l'onglet) :
+// un pointage fait sur un autre appareil apparaît vite.
+// ---------------------------------------------------------------------
+export const useTimeclockMe = (enabled = true) =>
+  useQuery({ queryKey: ['timeclock', 'me'], queryFn: () => api<TimeclockMe>('/timeclock/me'), refetchInterval: 60_000, enabled });
+
+export const useTimeclockHistory = (from: string, to: string) =>
+  useQuery({
+    queryKey: ['timeclock', 'history', from, to],
+    queryFn: () => api<TimeclockHistory>('/timeclock/me/history', { query: { from, to } }),
+    placeholderData: (previous) => previous,
+  });
+
+export function usePunch() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: PunchInput) => api<PunchResult>('/timeclock/punch', { method: 'POST', body: input }),
+    onSuccess: (result) => {
+      client.setQueryData(['timeclock', 'me'], result);
+      void client.invalidateQueries({ queryKey: ['timeclock', 'history'] });
+    },
+  });
+}
+
+export const useTimeclockSettings = () =>
+  useQuery({ queryKey: ['timeclock', 'settings'], queryFn: () => api<TimeclockSettings>('/timeclock/settings') });
+
+export function useSaveTimeclockSettings() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: Partial<Omit<TimeclockSettings, 'geofence'>> & { geofence?: Partial<TimeclockSettings['geofence']> }) =>
+      api<TimeclockSettings>('/timeclock/settings', { method: 'PATCH', body: input }),
+    onSuccess: () => invalidate('timeclock'),
+  });
+}
+
+export const useBreakTypes = (all = false) =>
+  useQuery({ queryKey: ['timeclock', 'break-types', all], queryFn: () => api<BreakType[]>('/timeclock/break-types', { query: { all } }) });
+
+export function useSaveBreakType(id?: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: Partial<Omit<BreakType, 'id'>>) =>
+      id
+        ? api<BreakType>(`/timeclock/break-types/${id}`, { method: 'PATCH', body: input })
+        : api<BreakType>('/timeclock/break-types', { method: 'POST', body: input }),
+    onSuccess: () => invalidate('timeclock'),
+  });
+}

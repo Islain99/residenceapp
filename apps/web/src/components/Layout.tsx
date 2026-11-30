@@ -16,7 +16,8 @@ import { OfflineBanner } from './OfflineBanner';
 import { TourHost, TourOffer } from './Tour';
 
 type NavLabel = keyof typeof shellFr.nav;
-interface NavItem { to: string; label: NavLabel; icon: NavIconName; end: boolean }
+// employeesOnly : pas pour la responsable (le pointage : elle ne pointe pas)
+interface NavItem { to: string; label: NavLabel; icon: NavIconName; end: boolean; employeesOnly?: boolean }
 
 const LINKS: NavItem[] = [
   { to: '/', label: 'handover', icon: 'releve', end: true },
@@ -25,6 +26,7 @@ const LINKS: NavItem[] = [
   { to: '/messages', label: 'messages', icon: 'messages', end: false },
   { to: '/agenda', label: 'agenda', icon: 'agenda', end: false },
   { to: '/horaires', label: 'schedule', icon: 'horaires', end: false },
+  { to: '/pointage', label: 'timeclock', icon: 'pointage', end: false, employeesOnly: true },
   { to: '/residents', label: 'residents', icon: 'residents', end: false },
 ];
 // Responsable : équipe, catégories, quarts, journal d'audit
@@ -144,7 +146,8 @@ export function Layout() {
   const { canAny } = useAccess();
   // Modules masqués pour cette personne (fonctionnalités activables) ; en
   // assistance, la messagerie reste privée (l'API la refuse aussi)
-  const base = LINKS.filter((l) => canAny(PAGE_NEEDS[l.to]!) && !(assistance && l.to === '/messages'));
+  const base = LINKS.filter((l) => canAny(PAGE_NEEDS[l.to]!) && !(assistance && l.to === '/messages')
+    && !(l.employeesOnly && user.role === 'responsable'));
   const links = user.role === 'responsable' ? [...base, ADMIN_LINK] : base;
   const mobileMain = links.filter((l) => MOBILE_MAIN.includes(l.to));
   // « Mon profil » : rond avec les initiales en haut, et aussi dans « Plus » sur téléphone

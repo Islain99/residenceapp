@@ -141,7 +141,7 @@ export default {
     modules: {
       handover: 'Relève', journal: 'Journal', priority: 'Consignes prioritaires', followUps: 'Suivis',
       messaging: 'Messagerie', announcements: 'Annonces', agenda: 'Agenda', schedule: 'Horaires',
-      residents: 'Résidents', stats: 'Statistiques', dictation: 'Dictée',
+      residents: 'Résidents', stats: 'Statistiques', dictation: 'Dictée', timeclock: 'Pointage',
     },
     moduleHints: {
       handover: 'Ce qui s’est passé depuis la dernière relève',
@@ -155,6 +155,7 @@ export default {
       residents: 'Fiches : consulter ; gérer',
       stats: 'Tendances d’un résident',
       dictation: 'Bouton micro du journal',
+      timeclock: 'Pointer son quart ; superviser et valider (responsable)',
     },
     roleOnly: '— (rôle)',
     roleOnlyHint: 'Ce rôle n’y a pas accès, quel que soit le réglage.',

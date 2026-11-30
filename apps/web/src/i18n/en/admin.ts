@@ -7,6 +7,7 @@ export default {
     team: 'Team',
     categories: 'Categories',
     shifts: 'Shifts',
+    timeclock: 'Time clock',
     messaging: 'Messaging',
     features: 'Features',
     assistance: 'Support',

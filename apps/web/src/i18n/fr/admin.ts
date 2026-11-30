@@ -5,6 +5,7 @@ export default {
     team: 'Équipe',
     categories: 'Catégories',
     shifts: 'Quarts',
+    timeclock: 'Pointage',
     messaging: 'Messagerie',
     features: 'Fonctionnalités',
     assistance: 'Assistance',

@@ -10,6 +10,7 @@ export default {
     messages: 'Messages',
     agenda: 'Calendar',
     schedule: 'Schedules',
+    timeclock: 'Time clock',
     residents: 'Residents',
     admin: 'Admin',
     profile: 'My profile',

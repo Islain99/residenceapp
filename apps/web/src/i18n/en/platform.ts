@@ -143,7 +143,7 @@ export default {
     modules: {
       handover: 'Handover', journal: 'Journal', priority: 'Priority instructions', followUps: 'Follow-ups',
       messaging: 'Messaging', announcements: 'Announcements', agenda: 'Agenda', schedule: 'Schedule',
-      residents: 'Residents', stats: 'Statistics', dictation: 'Dictation',
+      residents: 'Residents', stats: 'Statistics', dictation: 'Dictation', timeclock: 'Time clock',
     },
     moduleHints: {
       handover: 'What happened since the last handover',
@@ -157,6 +157,7 @@ export default {
       residents: 'Files: view; manage',
       stats: 'A resident’s trends',
       dictation: 'Journal microphone button',
+      timeclock: 'Punch in and out; supervise and approve (manager)',
     },
     roleOnly: '— (role)',
     roleOnlyHint: 'This role has no access, whatever the setting.',

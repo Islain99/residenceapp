@@ -90,6 +90,18 @@ export const API_ERRORS_EN: Record<string, string> = {
   assistance_ended: 'Support access ended or revoked.',
   assistance_active: 'A support access is already open.',
   assistance_closed: 'This support access is already closed.',
+  // Pointage
+  timeclock_employees_only: 'The time clock is for employees (care attendants, nurses).',
+  already_on_shift: 'Your shift has already started.',
+  not_on_shift: 'No shift in progress: start your shift first.',
+  already_on_break: 'A break is already in progress.',
+  not_on_break: 'No break in progress.',
+  invalid_break_type: 'Unknown or turned-off break type.',
+  already_punched: 'This punch was just recorded.',
+  period_locked: 'This period is locked: the manager must reopen it.',
+  invalid_pay_period: 'A pay period starts on the first day of the week.',
+  geofence_center_required: 'Enter the residence’s location to turn on the zone.',
+  invalid_break_max: 'The maximum length must be at least the expected length.',
   // Notifications
   push_disabled: 'Notifications aren’t set up on this server.',
   invalid_endpoint: 'Unrecognized notification service.',
