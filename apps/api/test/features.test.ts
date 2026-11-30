@@ -3,11 +3,18 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../src/app.js';
 import {
-  effectiveFeatures, FEATURE_KEYS, FEATURE_ROLES, FEATURES, FeatureStore, FORMULAS, formulaOf, type Level,
+  effectiveFeatures, FEATURE_KEYS, FEATURE_ROLES, FEATURES, FeatureStore, FORMULAS, formulaOf, hiddenFeatures, type Level,
 } from '../src/lib/features.js';
 import { bearer, buildTestApp, caller, ensureResidenceB, loginAll, loginAs, RESIDENCE_A, RESIDENCE_B, seedIds } from './helpers.js';
 
 describe('calcul des niveaux', () => {
+  it('modules masqués pour tous les rôles (tableau de bord), dépendances comprises', () => {
+    expect(hiddenFeatures({})).toEqual([]);
+    expect(hiddenFeatures(FORMULAS.essential).sort()).toEqual(
+      ['absences', 'agenda', 'announcements', 'documents', 'mar', 'medications', 'messaging', 'schedule'].sort());
+    expect(hiddenFeatures(FORMULAS.nurseJournal)).toEqual([]);
+  });
+
   it('sans réglage : le comportement d’avant (plafond de chaque rôle)', () => {
     expect(effectiveFeatures('prepose')).toMatchObject({
       handover: 'full', journal: 'full', priority: 'off', followUps: 'full', messaging: 'full',

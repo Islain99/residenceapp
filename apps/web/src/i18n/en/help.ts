@@ -143,7 +143,7 @@ export default {
       },
       features: {
         title: 'A residence’s features',
-        body: 'A residence’s page › Features tab: what each role sees and can do. Hidden: the page disappears; View only: read without writing; Full: everything.\nStart with a plan (Complete, Essential, Nurse-kept journal), then adjust cell by cell: it becomes “Custom”.\nA setting never gives more than the role (“— (role)”); a module another one depends on is flagged before saving (no Journal, no Handover).\nExceptions for a person: a different level for one employee, with a reason; removed automatically if their role changes.\nNothing is deleted: turning a module back on brings its data back. Every change is logged and the manager gets an email; it applies within a minute.',
+        body: 'A residence’s page › Features tab: what each role sees and can do. Hidden: the page disappears; View only: read without writing; Full: everything.\nStart with a plan (Complete, Essential, Nurse-kept journal), then adjust cell by cell: it becomes “Custom”. Modules are grouped (Handover and journal, Communication, Residents and care, Staff); “Hide everywhere” and “Default” set a whole row at once.\nThe residences dashboard shows each one’s plan and hidden modules.\nA setting never gives more than the role (“— (role)”); a module another one depends on is flagged before saving (no Journal, no Handover).\nExceptions for a person: a different level for one employee, with a reason; removed automatically if their role changes.\nNothing is deleted: turning a module back on brings its data back. Every change is logged and the manager gets an email; it applies within a minute.',
       },
       security: {
         title: 'Security',

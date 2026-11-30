@@ -178,7 +178,7 @@ Niveau effectif d'une personne : son exception (`user_features`) si elle en a un
 | `stats` Statistiques | — | read | read | off · read |
 | `dictation` Dictée | full | full | full | off · full |
 
-Le tableau de bord de la plateforme indique la formule de chaque résidence (`formula` dans `GET /platform/residences`).
+Le tableau de bord de la plateforme indique la formule de chaque résidence et les modules masqués pour tous ses rôles (`formula`, `hiddenModules` dans `GET /platform/residences`).
 
 Une exception suit la personne : si son rôle change (responsable, ou plateforme qui nomme un employé responsable), ses exceptions sont retirées d'office et le retrait est tracé (`feature_exception_revoke`, motif `role_changed`).
 
@@ -387,7 +387,7 @@ L'export d'un dossier (`GET /residents/:id/export`, version 2) contient aussi le
 | `GET /note-categories?all=true` | Toutes les catégories, désactivées comprises (`sortOrder`, `isActive`) |
 | `POST /note-categories` | `{ label, sortOrder? }` (à la fin par défaut) ; nom en double : 409 `duplicate_label` |
 | `PATCH /note-categories/:id` | `{ label?, sortOrder?, isActive? }`. Jamais supprimées ; une catégorie désactivée n'est plus proposée pour une nouvelle note |
-| `GET /audit` | Journal d'audit de ma résidence, plus récent d'abord. Filtres : `from`, `to`, `userId`, `action`, `entity`, `entityId` ; pagination `limit` (50, max 200) et `cursor` (= `nextCursor`) |
+| `GET /audit` | Journal d'audit de ma résidence, plus récent d'abord. Filtres : `from`, `to`, `userId`, `action`, `entity` (un type, ou plusieurs séparés par des virgules), `entityId` ; chaque ligne a `target`, la personne visée (compte, employé d'une absence ou d'une banque de vacances, remplaçant) ; pagination `limit` (50, max 200) et `cursor` (= `nextCursor`) |
 | `GET /residents/:id/export` | Dossier complet en JSON, en pièce jointe (`Content-Disposition`) : fiche avec champs réservés, toutes les notes (annulées comprises) et leurs corrections, suivis, historique des consultations et modifications. Pour une demande d'accès (Loi 25). L'export est audité (`export`) |
 
 Qui a consulté un dossier : `GET /audit?entity=resident&entityId=<id>&action=view`.

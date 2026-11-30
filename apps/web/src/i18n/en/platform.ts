@@ -132,7 +132,7 @@ export default {
     },
     formulaHints: {
       complete: 'Everything on, as today (default).',
-      essential: 'Handover, journal, follow-ups and residents, without agenda, schedule or messaging.',
+      essential: 'Handover, journal, follow-ups, residents, health and incidents, without agenda, schedule, absences, messaging, medications or documents.',
       nurseJournal: 'Nurses keep the journal; care attendants view it, without resident files.',
       custom: 'Set cell by cell.',
     },
@@ -166,6 +166,9 @@ export default {
       incidents: 'Register: view; report (analysis: nurse, manager)',
       absences: 'Own absences and offered shifts: view; request, say you’re available',
     },
+    groups: { daily: 'Handover and journal', communication: 'Communication', care: 'Residents and care', staff: 'Staff', other: 'Other' },
+    hideRow: 'Hide everywhere',
+    resetRow: 'Default',
     roleOnly: '— (role)',
     roleOnlyHint: 'This role has no access, whatever the setting.',
     blockedBy: 'Hidden: depends on {{modules}}',
@@ -218,6 +221,8 @@ export default {
     notified_one: '{{count}} manager notified by email.',
     notified_other: '{{count}} managers notified by email.',
     notNotified: 'No email could be sent.',
+    hiddenModules: 'Hidden modules: {{list}}',
+    moreModules: ' and {{count}} more',
     formulaBadge: 'Plan: {{name}}',
   },
   security: {

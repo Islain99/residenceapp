@@ -130,7 +130,7 @@ export default {
     },
     formulaHints: {
       complete: 'Tout actif, comme aujourd’hui (par défaut).',
-      essential: 'Relève, journal, suivis, résidents, santé et incidents, sans agenda, horaires, messagerie, médicaments ni documents.',
+      essential: 'Relève, journal, suivis, résidents, santé et incidents, sans agenda, horaires, absences, messagerie, médicaments ni documents.',
       nurseJournal: 'Les infirmières tiennent le journal ; les préposés le consultent, sans les fiches des résidents.',
       custom: 'Réglée case par case.',
     },
@@ -164,6 +164,9 @@ export default {
       incidents: 'Registre : consulter ; déclarer (analyse : infirmière, responsable)',
       absences: 'Ses absences et les quarts offerts : consulter ; demander, se dire disponible',
     },
+    groups: { daily: 'Relève et journal', communication: 'Communication', care: 'Résidents et soins', staff: 'Personnel', other: 'Autres' },
+    hideRow: 'Masquer partout',
+    resetRow: 'Par défaut',
     roleOnly: '— (rôle)',
     roleOnlyHint: 'Ce rôle n’y a pas accès, quel que soit le réglage.',
     blockedBy: 'Masqué : dépend de {{modules}}',
@@ -216,6 +219,8 @@ export default {
     notified_one: '{{count}} responsable prévenue par courriel.',
     notified_other: '{{count}} responsables prévenues par courriel.',
     notNotified: 'Aucun courriel n’a pu partir.',
+    hiddenModules: 'Modules masqués : {{list}}',
+    moreModules: ' et {{count}} autres',
     formulaBadge: 'Formule : {{name}}',
   },
   security: {

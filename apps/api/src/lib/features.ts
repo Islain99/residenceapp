@@ -165,6 +165,13 @@ export function formulaOf(settings: RoleSettings): Formula {
   return 'custom';
 }
 
+// Modules masqués pour tous les rôles (dépendances comprises) : résumé du
+// tableau de bord de la plateforme
+export function hiddenFeatures(settings: RoleSettings): Feature[] {
+  const grids = FEATURE_ROLES.map((role) => effectiveFeatures(role, settings));
+  return FEATURE_KEYS.filter((feature) => grids.every((g) => g[feature] === 'off'));
+}
+
 // Lignes residence_features (level non NULL) → réglages
 export function settingsFromRows(rows: { feature: string; role: string; level: string | null }[]): RoleSettings {
   const settings: RoleSettings = {};
