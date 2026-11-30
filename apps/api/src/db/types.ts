@@ -127,6 +127,130 @@ export interface Handovers {
   user_id: string;
 }
 
+export interface HealthProfiles {
+  allergies: string | null;
+  care_level: string | null;
+  care_level_date: string | null;
+  cpr: boolean | null;
+  created_at: Generated<Timestamp>;
+  diagnoses: string | null;
+  diet: string | null;
+  fall_risk: Generated<boolean>;
+  mobility: string | null;
+  other_alerts: string | null;
+  pharmacy: string | null;
+  physician: string | null;
+  residence_id: string;
+  resident_id: string;
+  swallowing_risk: Generated<boolean>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  version: Generated<number>;
+  wandering_risk: Generated<boolean>;
+}
+
+export interface HealthProfileVersions {
+  edited_at: Generated<Timestamp>;
+  edited_by: string;
+  id: Generated<string>;
+  previous: Json;
+  residence_id: string;
+  resident_id: string;
+  version: number;
+}
+
+export interface Incidents {
+  analysis: string | null;
+  cancel_reason: string | null;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  closed_at: Timestamp | null;
+  closed_by: string | null;
+  consequences: string | null;
+  declared_at: Generated<Timestamp>;
+  declared_by: string;
+  description: string;
+  family_notified_at: Timestamp | null;
+  family_notified_whom: string | null;
+  id: Generated<string>;
+  immediate_actions: string | null;
+  location: string | null;
+  medication_administration_id: string | null;
+  number: number;
+  occurred_at: Timestamp;
+  physician_notified_at: Timestamp | null;
+  preventive_measures: string | null;
+  residence_id: string;
+  resident_id: string | null;
+  reviewed_by: string | null;
+  severity: string;
+  status: Generated<string>;
+  type: string;
+  updated_at: Generated<Timestamp>;
+  version: Generated<number>;
+  witnesses: string | null;
+  year: number;
+}
+
+export interface IncidentVersions {
+  edited_at: Generated<Timestamp>;
+  edited_by: string;
+  id: Generated<string>;
+  incident_id: string;
+  previous: Json;
+  residence_id: string;
+  version: number;
+}
+
+export interface MedicationAdministrations {
+  cancel_reason: string | null;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  comment: string | null;
+  given_at: Timestamp;
+  id: Generated<string>;
+  medication_id: string;
+  outcome: string;
+  reason: string | null;
+  recorded_at: Generated<Timestamp>;
+  recorded_by: string;
+  residence_id: string;
+  resident_id: string;
+  scheduled_for: Timestamp | null;
+  status: Generated<string>;
+}
+
+export interface Medications {
+  as_needed: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  dose: string;
+  end_date: string | null;
+  id: Generated<string>;
+  instructions: string | null;
+  name: string;
+  prescriber: string | null;
+  residence_id: string;
+  resident_id: string;
+  route: Generated<string>;
+  start_date: string;
+  status: Generated<string>;
+  stop_reason: string | null;
+  stopped_at: Timestamp | null;
+  stopped_by: string | null;
+  times: Generated<string[]>;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface MedicationVersions {
+  edited_at: Generated<Timestamp>;
+  edited_by: string;
+  id: Generated<string>;
+  medication_id: string;
+  previous: Json;
+  residence_id: string;
+}
+
 export interface MessageAcks {
   acked_at: Generated<Timestamp>;
   message_id: string;
@@ -210,6 +334,7 @@ export interface NoteVersions {
 export interface NotificationPreferences {
   announcements: Generated<boolean>;
   follow_ups: Generated<boolean>;
+  incidents: Generated<boolean>;
   messages: Generated<boolean>;
   priority_notes: Generated<boolean>;
   updated_at: Generated<Timestamp>;
@@ -258,6 +383,30 @@ export interface Residences {
   timezone: Generated<string>;
   type: string;
   updated_at: Generated<Timestamp>;
+}
+
+export interface ResidentDocumentFiles {
+  content: Buffer;
+  document_id: string;
+  residence_id: string;
+}
+
+export interface ResidentDocuments {
+  archive_reason: string | null;
+  archived_at: Timestamp | null;
+  archived_by: string | null;
+  category: string;
+  document_date: string | null;
+  file_name: string;
+  id: Generated<string>;
+  mime_type: string;
+  residence_id: string;
+  resident_id: string;
+  sha256: string;
+  size_bytes: number;
+  title: string;
+  uploaded_at: Generated<Timestamp>;
+  uploaded_by: string;
 }
 
 export interface Residents {
@@ -350,6 +499,13 @@ export interface DB {
   conversations: Conversations;
   follow_ups: FollowUps;
   handovers: Handovers;
+  health_profile_versions: HealthProfileVersions;
+  health_profiles: HealthProfiles;
+  incident_versions: IncidentVersions;
+  incidents: Incidents;
+  medication_administrations: MedicationAdministrations;
+  medication_versions: MedicationVersions;
+  medications: Medications;
   message_acks: MessageAcks;
   message_versions: MessageVersions;
   messages: Messages;
@@ -363,6 +519,8 @@ export interface DB {
   refresh_tokens: RefreshTokens;
   residence_features: ResidenceFeatures;
   residences: Residences;
+  resident_document_files: ResidentDocumentFiles;
+  resident_documents: ResidentDocuments;
   residents: Residents;
   shift_types: ShiftTypes;
   shifts: Shifts;
