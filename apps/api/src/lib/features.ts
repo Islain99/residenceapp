@@ -27,7 +27,7 @@ export type FeatureRole = (typeof FEATURE_ROLES)[number];
 export const FEATURE_KEYS = [
   'handover', 'journal', 'priority', 'followUps', 'messaging', 'announcements',
   'agenda', 'schedule', 'residents', 'stats', 'dictation',
-  'health', 'medications', 'mar', 'documents', 'incidents',
+  'health', 'medications', 'mar', 'documents', 'incidents', 'absences',
 ] as const;
 export type Feature = (typeof FEATURE_KEYS)[number];
 export const isFeature = (key: string): key is Feature => (FEATURE_KEYS as readonly string[]).includes(key);
@@ -89,6 +89,10 @@ export const FEATURES: Record<Feature, FeatureDef> = {
   // fermeture restent à l'infirmière et à la responsable. Un préposé voit ses
   // propres déclarations.
   incidents: { levels: ['off', 'read', 'full'], ceiling: ALL_FULL },
+  // Absences et remplacements : consulter ses absences et les quarts offerts ;
+  // demander, signaler, se dire disponible. Approuver, offrir et confirmer
+  // restent à la responsable. Sans horaire dans l'application, pas d'absences.
+  absences: { levels: ['off', 'read', 'full'], ceiling: ALL_FULL, requires: [{ feature: 'schedule', min: 'read' }] },
 };
 
 // Toujours actifs, jamais réglables : une résidence doit toujours pouvoir
