@@ -168,6 +168,10 @@ export default {
         title: 'Utilisation',
         body: 'Menu Utilisation : toutes les résidences sur 30 ou 90 jours, comparées à la période d’avant. Employés actifs, notes et connexions jour par jour ; adoption par rôle (vus cette semaine, dans les 30 jours, jamais connectés) ; usage de chaque module par résidence (« masqué » : module non offert).\nFiche d’une résidence › onglet Utilisation : les mêmes chiffres pour elle seule.\nDes chiffres seulement : aucun contenu ni nom de résident.',
       },
+      documentation: {
+        title: 'Documentation',
+        body: 'Menu Documentation : chaque étape du développement de la plateforme, avec son besoin, ce qui a été fait, les migrations de la base, les pull requests et les commits. Recherche (mot, numéro de migration, #PR), filtre par domaine, lien direct vers une étape à partager.',
+      },
     },
   },
   tour: {

@@ -14,6 +14,7 @@ import { TourHost, TourOffer } from './Tour';
 const LINKS = [
   { to: '/plateforme', label: 'residences', end: true },
   { to: '/plateforme/utilisation', label: 'usage', end: false },
+  { to: '/plateforme/documentation', label: 'documentation', end: false },
   { to: '/plateforme/securite', label: 'security', end: false },
   { to: '/plateforme/journal', label: 'platformAudit', end: false },
   { to: '/plateforme/administrateurs', label: 'admins', end: false },
@@ -53,7 +54,7 @@ export function PlatformLayout() {
             <Logo className="size-10" />
             <span className="whitespace-nowrap">{t('shell.nav.platform')}</span>
           </span>
-          {nav('hidden gap-1 lg:flex')}
+          {nav('hidden gap-1 xl:flex')}
           <div className="ml-auto flex items-center gap-3 text-sm">
             <NavLink to="/plateforme/aide" data-tour="header-help" title={t('help.nav')} aria-label={t('help.nav')}
               className={({ isActive }) => cx('rounded-full p-2', isActive ? 'bg-info-soft text-primary' : 'text-muted hover:bg-sunken hover:text-ink')}>
@@ -61,10 +62,10 @@ export function PlatformLayout() {
             </NavLink>
             {/* Rond avec les initiales, puis le nom (à partir de la largeur d'une tablette) */}
             <NavLink to="/plateforme/compte" data-tour="header-profile" title={t('shell.nav.profile')} aria-label={t('shell.nav.profileOf', { name: fullName(user) })}
-              className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 hover:bg-sunken sm:rounded-lg sm:pr-2 lg:rounded-full lg:pr-1 xl:rounded-lg xl:pr-2">
+              className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 hover:bg-sunken sm:rounded-lg sm:pr-2 xl:rounded-full xl:pr-1 2xl:rounded-lg 2xl:pr-2">
               <Avatar person={user} />
               {/* Le nom laisse la place aux onglets entre tablette et grand écran */}
-              <span className="hidden text-left leading-tight sm:block lg:hidden xl:block">
+              <span className="hidden text-left leading-tight sm:block xl:hidden 2xl:block">
                 <span className="block whitespace-nowrap font-medium">{fullName(user)}</span>
                 <span className="block whitespace-nowrap text-xs text-muted">{t('shell.nav.platformRole')}</span>
               </span>
@@ -74,8 +75,8 @@ export function PlatformLayout() {
             </button>
           </div>
         </div>
-        {/* Téléphone et tablette : les onglets sous l'en-tête, défilants */}
-        {nav('flex gap-1 overflow-x-auto border-t border-line px-2 py-1 lg:hidden')}
+        {/* Jusqu'à 1280 px : les onglets sous l'en-tête, défilants */}
+        {nav('flex gap-1 overflow-x-auto border-t border-line px-2 py-1 xl:hidden')}
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6">

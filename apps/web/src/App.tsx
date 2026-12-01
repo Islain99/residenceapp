@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createBrowserRouter, Link, Navigate, Outlet, RouterProvider, useLocation } from 'react-router';
 import { useAuth, useUser } from './auth/session';
@@ -44,6 +44,9 @@ import { PlatformFeaturesPage } from './pages/platform/PlatformFeaturesPage';
 import { PlatformAbsencesPage } from './pages/platform/PlatformAbsencesPage';
 import { PlatformResidenceUsagePage } from './pages/platform/PlatformResidenceUsagePage';
 import { PlatformUsagePage } from './pages/platform/PlatformUsagePage';
+
+// Documentation du développement : chargée à part (son contenu est volumineux)
+const PlatformDocsPage = lazy(() => import('./pages/platform/PlatformDocsPage'));
 import { PlatformResidencePage } from './pages/platform/PlatformResidencePage';
 import { PlatformSecurityPage } from './pages/platform/PlatformSecurityPage';
 
@@ -100,6 +103,7 @@ const router = createBrowserRouter([
           { path: 'residences/:id/absences', element: <PlatformAbsencesPage /> },
           { path: 'residences/:id/utilisation', element: <PlatformResidenceUsagePage /> },
           { path: 'utilisation', element: <PlatformUsagePage /> },
+          { path: 'documentation', element: <Suspense fallback={<Loading />}><PlatformDocsPage /></Suspense> },
           { path: 'securite', element: <PlatformSecurityPage /> },
           { path: 'journal', element: <PlatformAuditPage /> },
           { path: 'administrateurs', element: <PlatformAdminsPage /> },
