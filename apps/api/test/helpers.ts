@@ -138,3 +138,16 @@ export async function testResident(app: App, room: string): Promise<string> {
     .where('residence_id', '=', RESIDENCE_A).where('room', '=', room).executeTakeFirstOrThrow();
   return row.id;
 }
+
+// Accès d'assistance pour la résidence fictive A. Un seul peut être ouvert à
+// la fois (409 assistance_active) et plusieurs fichiers de tests en ouvrent un
+// en parallèle : on attend que l'autre fichier ait retiré le sien (au plus
+// 15 s). Chaque test retire son accès à la fin.
+export async function grantAssistance(app: App, responsableToken: string, payload: object = { hours: 1 }) {
+  for (let attempt = 0; attempt < 75; attempt++) {
+    const res = await app.inject({ method: 'POST', url: '/assistance', headers: bearer(responsableToken), payload });
+    if (res.statusCode !== 409 || res.json().error !== 'assistance_active') return res;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error('Un accès d’assistance est resté ouvert plus de 15 s (un autre test ne l’a pas retiré).');
+}

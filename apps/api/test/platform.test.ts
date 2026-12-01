@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../src/app.js';
-import { bearer, buildTestApp, caller, loginAll, outbox, passwordLogin, RESIDENCE_A, testMailer, tokenFromMail } from './helpers.js';
+import { bearer, buildTestApp, caller, grantAssistance, loginAll, outbox, passwordLogin, RESIDENCE_A, testMailer, tokenFromMail } from './helpers.js';
 
 let app: App;
 let call: ReturnType<typeof caller>;
@@ -210,7 +210,7 @@ describe('administrateurs et journal de la plateforme', () => {
 
 describe('accès d’assistance', () => {
   async function grant(token = tokens.responsable!, hours = 1) {
-    const res = await as(token, 'POST', '/assistance', { hours, reason: 'Problème d’affichage de la relève' });
+    const res = await grantAssistance(app, token, { hours, reason: 'Problème d’affichage de la relève' });
     expect(res.statusCode, res.body).toBe(201);
     return res.json();
   }
