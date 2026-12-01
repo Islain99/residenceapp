@@ -23,7 +23,75 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type Numeric = ColumnType<string, number | string, number | string>;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
+
+export interface AbsenceBlackouts {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  end_date: string;
+  id: Generated<string>;
+  label: string;
+  removed_at: Timestamp | null;
+  removed_by: string | null;
+  residence_id: string;
+  start_date: string;
+}
+
+export interface Absences {
+  cancel_reason: string | null;
+  cancel_requested_at: Timestamp | null;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  comment: string | null;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  decision_comment: string | null;
+  end_date: string;
+  id: Generated<string>;
+  in_blackout: Generated<boolean>;
+  over_balance: Generated<boolean>;
+  over_limit: Generated<boolean>;
+  requested_at: Generated<Timestamp>;
+  requested_by: string;
+  residence_id: string;
+  shift_id: string | null;
+  short_notice: Generated<boolean>;
+  start_date: string;
+  status: Generated<string>;
+  type: string;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+  vacation_days: Numeric | null;
+}
+
+export interface AbsenceSettings {
+  auto_confirm_minutes: Generated<number>;
+  max_absent_infirmiere: number | null;
+  max_absent_prepose: number | null;
+  residence_id: string;
+  sick_needs_approval: Generated<boolean>;
+  uncovered_reminder_hours: Generated<number>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  vacation_notice_days: Generated<number>;
+  vacation_year_start: Generated<string>;
+  weekly_hours_warning: Generated<Numeric>;
+}
+
+export interface AbsenceShifts {
+  absence_id: string;
+  covered_at: Timestamp | null;
+  covered_by: string | null;
+  created_at: Generated<Timestamp>;
+  reminded_at: Timestamp | null;
+  replacement_shift_id: string | null;
+  residence_id: string;
+  shift_id: string;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
 
 export interface AccountTokens {
   created_at: Generated<Timestamp>;
@@ -127,6 +195,130 @@ export interface Handovers {
   user_id: string;
 }
 
+export interface HealthProfiles {
+  allergies: string | null;
+  care_level: string | null;
+  care_level_date: string | null;
+  cpr: boolean | null;
+  created_at: Generated<Timestamp>;
+  diagnoses: string | null;
+  diet: string | null;
+  fall_risk: Generated<boolean>;
+  mobility: string | null;
+  other_alerts: string | null;
+  pharmacy: string | null;
+  physician: string | null;
+  residence_id: string;
+  resident_id: string;
+  swallowing_risk: Generated<boolean>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  version: Generated<number>;
+  wandering_risk: Generated<boolean>;
+}
+
+export interface HealthProfileVersions {
+  edited_at: Generated<Timestamp>;
+  edited_by: string;
+  id: Generated<string>;
+  previous: Json;
+  residence_id: string;
+  resident_id: string;
+  version: number;
+}
+
+export interface Incidents {
+  analysis: string | null;
+  cancel_reason: string | null;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  closed_at: Timestamp | null;
+  closed_by: string | null;
+  consequences: string | null;
+  declared_at: Generated<Timestamp>;
+  declared_by: string;
+  description: string;
+  family_notified_at: Timestamp | null;
+  family_notified_whom: string | null;
+  id: Generated<string>;
+  immediate_actions: string | null;
+  location: string | null;
+  medication_administration_id: string | null;
+  number: number;
+  occurred_at: Timestamp;
+  physician_notified_at: Timestamp | null;
+  preventive_measures: string | null;
+  residence_id: string;
+  resident_id: string | null;
+  reviewed_by: string | null;
+  severity: string;
+  status: Generated<string>;
+  type: string;
+  updated_at: Generated<Timestamp>;
+  version: Generated<number>;
+  witnesses: string | null;
+  year: number;
+}
+
+export interface IncidentVersions {
+  edited_at: Generated<Timestamp>;
+  edited_by: string;
+  id: Generated<string>;
+  incident_id: string;
+  previous: Json;
+  residence_id: string;
+  version: number;
+}
+
+export interface MedicationAdministrations {
+  cancel_reason: string | null;
+  cancelled_at: Timestamp | null;
+  cancelled_by: string | null;
+  comment: string | null;
+  given_at: Timestamp;
+  id: Generated<string>;
+  medication_id: string;
+  outcome: string;
+  reason: string | null;
+  recorded_at: Generated<Timestamp>;
+  recorded_by: string;
+  residence_id: string;
+  resident_id: string;
+  scheduled_for: Timestamp | null;
+  status: Generated<string>;
+}
+
+export interface Medications {
+  as_needed: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  dose: string;
+  end_date: string | null;
+  id: Generated<string>;
+  instructions: string | null;
+  name: string;
+  prescriber: string | null;
+  residence_id: string;
+  resident_id: string;
+  route: Generated<string>;
+  start_date: string;
+  status: Generated<string>;
+  stop_reason: string | null;
+  stopped_at: Timestamp | null;
+  stopped_by: string | null;
+  times: Generated<string[]>;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface MedicationVersions {
+  edited_at: Generated<Timestamp>;
+  edited_by: string;
+  id: Generated<string>;
+  medication_id: string;
+  previous: Json;
+  residence_id: string;
+}
+
 export interface MessageAcks {
   acked_at: Generated<Timestamp>;
   message_id: string;
@@ -208,12 +400,23 @@ export interface NoteVersions {
 }
 
 export interface NotificationPreferences {
+  absences: Generated<boolean>;
   announcements: Generated<boolean>;
   follow_ups: Generated<boolean>;
+  incidents: Generated<boolean>;
   messages: Generated<boolean>;
   priority_notes: Generated<boolean>;
   updated_at: Generated<Timestamp>;
   user_id: string;
+}
+
+export interface PlatformSettings {
+  id: Generated<boolean>;
+  session_idle_minutes: Generated<number>;
+  session_max_hours: Generated<number>;
+  shared_idle_minutes: Generated<number>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
 }
 
 export interface PushSubscriptions {
@@ -233,8 +436,10 @@ export interface RefreshTokens {
   created_at: Generated<Timestamp>;
   expires_at: Timestamp;
   id: Generated<string>;
+  last_activity_at: Generated<Timestamp>;
   revoked_at: Timestamp | null;
   rotated_at: Timestamp | null;
+  session_started_at: Generated<Timestamp>;
   shared_device: Generated<boolean>;
   token_hash: string;
   user_agent: string | null;
@@ -260,6 +465,30 @@ export interface Residences {
   updated_at: Generated<Timestamp>;
 }
 
+export interface ResidentDocumentFiles {
+  content: Buffer;
+  document_id: string;
+  residence_id: string;
+}
+
+export interface ResidentDocuments {
+  archive_reason: string | null;
+  archived_at: Timestamp | null;
+  archived_by: string | null;
+  category: string;
+  document_date: string | null;
+  file_name: string;
+  id: Generated<string>;
+  mime_type: string;
+  residence_id: string;
+  resident_id: string;
+  sha256: string;
+  size_bytes: number;
+  title: string;
+  uploaded_at: Generated<Timestamp>;
+  uploaded_by: string;
+}
+
 export interface Residents {
   admitted_at: string | null;
   birth_date: string | null;
@@ -277,7 +506,29 @@ export interface Residents {
   updated_at: Generated<Timestamp>;
 }
 
+export interface ShiftOfferResponses {
+  available: boolean;
+  confirmed_at: Timestamp | null;
+  offer_id: string;
+  residence_id: string;
+  responded_at: Generated<Timestamp>;
+  user_id: string;
+}
+
+export interface ShiftOffers {
+  closed_at: Timestamp | null;
+  closed_reason: string | null;
+  id: Generated<string>;
+  message: string | null;
+  offered_at: Generated<Timestamp>;
+  offered_by: string;
+  residence_id: string;
+  role: string;
+  shift_id: string;
+}
+
 export interface Shifts {
+  auto_confirmed: Generated<boolean>;
   cancelled_at: Timestamp | null;
   cancelled_by: string | null;
   created_at: Generated<Timestamp>;
@@ -285,6 +536,7 @@ export interface Shifts {
   end_time: string;
   id: Generated<string>;
   notes: string | null;
+  replaces_shift_id: string | null;
   residence_id: string;
   shift_type_id: string;
   start_time: string;
@@ -340,7 +592,31 @@ export interface Users {
   updated_at: Generated<Timestamp>;
 }
 
+export interface VacationAdjustments {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  days: Numeric;
+  id: Generated<string>;
+  reason: string;
+  residence_id: string;
+  user_id: string;
+  year_start: string;
+}
+
+export interface VacationEntitlements {
+  days: Numeric;
+  residence_id: string;
+  set_at: Generated<Timestamp>;
+  set_by: string;
+  user_id: string;
+  year_start: string;
+}
+
 export interface DB {
+  absence_blackouts: AbsenceBlackouts;
+  absence_settings: AbsenceSettings;
+  absence_shifts: AbsenceShifts;
+  absences: Absences;
   account_tokens: AccountTokens;
   appointments: Appointments;
   assistance_grants: AssistanceGrants;
@@ -350,6 +626,13 @@ export interface DB {
   conversations: Conversations;
   follow_ups: FollowUps;
   handovers: Handovers;
+  health_profile_versions: HealthProfileVersions;
+  health_profiles: HealthProfiles;
+  incident_versions: IncidentVersions;
+  incidents: Incidents;
+  medication_administrations: MedicationAdministrations;
+  medication_versions: MedicationVersions;
+  medications: Medications;
   message_acks: MessageAcks;
   message_versions: MessageVersions;
   messages: Messages;
@@ -359,13 +642,20 @@ export interface DB {
   note_versions: NoteVersions;
   notes: Notes;
   notification_preferences: NotificationPreferences;
+  platform_settings: PlatformSettings;
   push_subscriptions: PushSubscriptions;
   refresh_tokens: RefreshTokens;
   residence_features: ResidenceFeatures;
   residences: Residences;
+  resident_document_files: ResidentDocumentFiles;
+  resident_documents: ResidentDocuments;
   residents: Residents;
+  shift_offer_responses: ShiftOfferResponses;
+  shift_offers: ShiftOffers;
   shift_types: ShiftTypes;
   shifts: Shifts;
   user_features: UserFeatures;
   users: Users;
+  vacation_adjustments: VacationAdjustments;
+  vacation_entitlements: VacationEntitlements;
 }

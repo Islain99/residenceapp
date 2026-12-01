@@ -12,7 +12,7 @@ import { ResidenceTabs } from '../../components/platform';
 import { Badge, Button, Card, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, SelectField, TextField } from '../../components/ui';
 import { cx } from '../../lib/cx';
 import {
-  applyDependencies, atLeast, blockers, diff, effectiveGrid, FEATURE_ROLES, formulaOf, levelsFor, requestedGrid, toSettings,
+  applyDependencies, atLeast, blockers, diff, effectiveGrid, FEATURE_ROLES, formulaOf, groupCatalogue, levelsFor, requestedGrid, toSettings,
 } from '../../lib/features';
 import { formatWhen, fullName } from '../../lib/format';
 
@@ -62,6 +62,17 @@ function FeaturesEditor({ data, notice, setNotice }: {
     setDraft((g) => ({ ...g, [role]: { ...g[role], [feature]: level } }));
   }
 
+  // Une ligne entière : masquer pour tous les rôles, ou revenir au niveau par
+  // défaut de chaque rôle (son plafond)
+  function setRow(def: FeatureDef, to: 'off' | 'default') {
+    setNotice(null);
+    setDraft((g) => Object.fromEntries(FEATURE_ROLES.map((role) => [role, {
+      ...g[role], [def.key]: to === 'off' ? 'off' : def.ceiling[role],
+    }])) as FeatureGrid);
+  }
+  const editable = (def: FeatureDef) => FEATURE_ROLES.filter((role) => levelsFor(def, role).length > 1);
+  const groups = groupCatalogue(data.catalogue);
+
   function applyFormula(name: Exclude<FeatureFormula, 'custom'>) {
     setNotice(null);
     setDraft(requestedGrid(data.catalogue, data.formulas[name]));
@@ -103,11 +114,16 @@ function FeaturesEditor({ data, notice, setNotice }: {
       {/* Grille modules × rôles */}
       <section className="mb-6">
         {/* Téléphone : un module par carte, un menu par rôle */}
-        <ul className="flex flex-col gap-3 md:hidden">
-          {data.catalogue.map((def) => (
+        <div className="flex flex-col gap-5 md:hidden">
+          {groups.map((group) => (
+          <section key={group.key} aria-label={t(`platform.features.groups.${group.key}`)}>
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t(`platform.features.groups.${group.key}`)}</h3>
+          <ul className="flex flex-col gap-3">
+          {group.defs.map((def) => (
             <li key={def.key} className="rounded-xl border border-line bg-surface p-4 text-sm">
               <p className="font-medium">{label.module(def.key)}</p>
-              <p className="mb-3 text-xs text-muted">{t(`platform.features.moduleHints.${def.key}`)}</p>
+              <p className="mb-2 text-xs text-muted">{t(`platform.features.moduleHints.${def.key}`)}</p>
+              <div className="mb-3"><RowActions def={def} roles={editable(def)} draft={draft} onRow={setRow} /></div>
               <div className="flex flex-col gap-3">
                 {FEATURE_ROLES.map((role) => (
                   <div key={role} className="grid grid-cols-[7rem_1fr] items-start gap-2">
@@ -120,7 +136,10 @@ function FeaturesEditor({ data, notice, setNotice }: {
               </div>
             </li>
           ))}
-        </ul>
+          </ul>
+          </section>
+          ))}
+        </div>
         <div className="hidden overflow-x-auto rounded-xl border border-line bg-surface md:block">
           <table className="w-full text-sm">
             <thead>
@@ -129,12 +148,19 @@ function FeaturesEditor({ data, notice, setNotice }: {
                 {FEATURE_ROLES.map((role) => <th key={role} scope="col" className="px-3 py-3 font-semibold">{label.role(role)}</th>)}
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
-              {data.catalogue.map((def) => (
+            {groups.map((group) => (
+            <tbody key={group.key} className="divide-y divide-line border-t border-line">
+              <tr className="bg-sunken/60">
+                <th scope="colgroup" colSpan={FEATURE_ROLES.length + 1} className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted">
+                  {t(`platform.features.groups.${group.key}`)}
+                </th>
+              </tr>
+              {group.defs.map((def) => (
                 <tr key={def.key}>
                   <th scope="row" className="px-4 py-3 text-left align-top font-normal">
                     <span className="block font-medium">{label.module(def.key)}</span>
                     <span className="block text-xs text-muted">{t(`platform.features.moduleHints.${def.key}`)}</span>
+                    <RowActions def={def} roles={editable(def)} draft={draft} onRow={setRow} />
                   </th>
                   {FEATURE_ROLES.map((role) => (
                     <td key={role} className="px-3 py-3 align-top">
@@ -146,6 +172,7 @@ function FeaturesEditor({ data, notice, setNotice }: {
                 </tr>
               ))}
             </tbody>
+            ))}
           </table>
         </div>
         <p className="mt-2 text-xs text-muted">{t('platform.features.locked')}</p>
@@ -235,6 +262,25 @@ type Labels = {
   module: (k: FeatureKey) => string;
   level: (l: FeatureLevel) => string;
 };
+
+// « Masquer partout » / « Par défaut » pour une ligne ; seulement ce qui
+// changerait quelque chose
+function RowActions({ def, roles, draft, onRow }: {
+  def: FeatureDef; roles: FeatureRole[]; draft: FeatureGrid; onRow: (def: FeatureDef, to: 'off' | 'default') => void;
+}) {
+  const { t } = useTranslation();
+  if (roles.length === 0) return null;
+  const canHide = roles.some((role) => draft[role][def.key] !== 'off');
+  const canReset = roles.some((role) => draft[role][def.key] !== def.ceiling[role]);
+  if (!canHide && !canReset) return null;
+  const link = 'text-xs font-medium text-primary underline-offset-2 hover:underline';
+  return (
+    <span className="mt-1 flex flex-wrap gap-3">
+      {canHide && <button type="button" className={link} onClick={() => onRow(def, 'off')}>{t('platform.features.hideRow')}</button>}
+      {canReset && <button type="button" className={link} onClick={() => onRow(def, 'default')}>{t('platform.features.resetRow')}</button>}
+    </span>
+  );
+}
 
 function Cell({ def, role, requested, effective, saved, label, onChange, exceptions }: {
   def: FeatureDef; role: FeatureRole; requested: FeatureLevel; effective: Record<FeatureKey, FeatureLevel>;

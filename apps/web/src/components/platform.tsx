@@ -96,12 +96,14 @@ export function ResidenceTabs({ id }: { id: string }) {
   const { t } = useTranslation();
   const tabs = [
     { to: `/plateforme/residences/${id}`, label: t('platform.features.overviewTab'), end: true },
+    { to: `/plateforme/residences/${id}/utilisation`, label: t('stats.usage.tab'), end: false },
     { to: `/plateforme/residences/${id}/fonctionnalites`, label: t('platform.features.tab'), end: false },
+    { to: `/plateforme/residences/${id}/absences`, label: t('absences.tabs.manage'), end: false },
   ];
   return (
     <nav aria-label={t('platform.features.title')} className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
       {tabs.map((tab) => (
-        <NavLink key={tab.to} to={tab.to} end={tab.end} data-tour={tab.end ? undefined : 'platform-features-tab'}
+        <NavLink key={tab.to} to={tab.to} end={tab.end} data-tour={tab.to.endsWith('/fonctionnalites') ? 'platform-features-tab' : undefined}
           className={({ isActive }) => cx(
             '-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium',
             isActive ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink',

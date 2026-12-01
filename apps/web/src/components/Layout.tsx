@@ -4,7 +4,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type shellFr from '../i18n/fr/shell';
 import { useEndAssistance, useHandover, useMessagingSummary } from '../api/hooks';
-import { useAuth, useUser } from '../auth/session';
+import { isSupervisor, useAuth, useUser } from '../auth/session';
 import { PAGE_NEEDS, useAccess } from '../lib/access';
 import { formatWhen, fullName } from '../lib/format';
 import { cx } from '../lib/cx';
@@ -26,9 +26,26 @@ const LINKS: NavItem[] = [
   { to: '/agenda', label: 'agenda', icon: 'agenda', end: false },
   { to: '/horaires', label: 'schedule', icon: 'horaires', end: false },
   { to: '/residents', label: 'residents', icon: 'residents', end: false },
+  { to: '/medicaments', label: 'mar', icon: 'medicaments', end: false },
+  { to: '/incidents', label: 'incidents', icon: 'incidents', end: false },
+  { to: '/statistiques', label: 'statistics', icon: 'statistiques', end: false },
 ];
 // Responsable : équipe, catégories, quarts, journal d'audit
 const ADMIN_LINK: NavItem = { to: '/administration', label: 'admin', icon: 'admin', end: false };
+
+// Ordinateur : à partir de quelle largeur un onglet tient dans la barre du
+// haut ; plus étroit, il passe dans le menu « Plus » (CSS seulement).
+type Bp = 'md' | 'lg' | 'xl' | '2xl';
+const SHOW: Record<string, Bp> = {
+  '/': 'md', '/journal': 'md', '/suivis': 'md', '/messages': 'md',
+  '/agenda': 'lg', '/residents': 'lg', '/administration': 'lg',
+  '/horaires': 'xl',
+  '/medicaments': 'xl', '/incidents': 'xl', '/statistiques': '2xl',
+};
+const BAR: Record<Bp, string> = { md: 'flex', lg: 'hidden lg:flex', xl: 'hidden xl:flex', '2xl': 'hidden 2xl:flex' };
+const IN_MORE: Record<Bp, string> = { md: 'hidden', lg: 'flex lg:hidden', xl: 'flex xl:hidden', '2xl': 'flex 2xl:hidden' };
+const MORE_BUTTON: Record<Bp, string> = { md: 'hidden', lg: 'md:flex lg:hidden', xl: 'md:flex xl:hidden', '2xl': 'md:flex 2xl:hidden' };
+const ORDER: Bp[] = ['md', 'lg', 'xl', '2xl'];
 
 // Téléphone : les 5 écrans du quotidien en bas, le reste dans « Plus »
 const MOBILE_MAIN = ['/', '/journal', '/suivis', '/messages', '/residents'];
@@ -140,11 +157,12 @@ function MobileTab({ icon, label, active, badge }: { icon: NavIconName; label: s
 export function Layout() {
   const { t } = useTranslation();
   const user = useUser();
-  const { logout, sharedDevice, assistance } = useAuth();
+  const { logout, assistance } = useAuth();
   const { canAny } = useAccess();
   // Modules masqués pour cette personne (fonctionnalités activables) ; en
   // assistance, la messagerie reste privée (l'API la refuse aussi)
-  const base = LINKS.filter((l) => canAny(PAGE_NEEDS[l.to]!) && !(assistance && l.to === '/messages'));
+  const base = LINKS.filter((l) => canAny(PAGE_NEEDS[l.to]!) && !(assistance && l.to === '/messages')
+    && (l.to !== '/statistiques' || isSupervisor(user.role)));
   const links = user.role === 'responsable' ? [...base, ADMIN_LINK] : base;
   const mobileMain = links.filter((l) => MOBILE_MAIN.includes(l.to));
   // « Mon profil » : rond avec les initiales en haut, et aussi dans « Plus » sur téléphone
@@ -159,20 +177,27 @@ export function Layout() {
   const moreOpen = moreOpenOn === location.pathname;
   const setMoreOpen = (open: boolean) => setMoreOpenOn(open ? location.pathname : null);
   const inMore = mobileMore.some((l) => location.pathname.startsWith(l.to));
+  // Ordinateur : onglets repliés dans « Plus » selon la largeur
+  const bp = (to: string) => SHOW[to] ?? '2xl';
+  const widest = links.reduce<Bp>((m, l) => (ORDER.indexOf(bp(l.to)) > ORDER.indexOf(m) ? bp(l.to) : m), 'md');
+  const [deskMoreOn, setDeskMoreOn] = useState<string | null>(null);
+  const deskMoreOpen = deskMoreOn === location.pathname;
+  const folded = links.filter((l) => bp(l.to) !== 'md');
+  const foldedActive = folded.find((l) => location.pathname.startsWith(l.to) && l.to !== '/');
 
   return (
     <div className="min-h-dvh pb-[var(--nav-h)] md:pb-0">
-      {sharedDevice && <IdleLogout />}
+      <IdleLogout />
       <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur">
         <OfflineBanner />
         <AssistanceBanner />
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 lg:gap-6">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 lg:gap-6">
           <span className="flex shrink-0 items-center gap-2 font-bold">
             <Logo className="size-10" />
             {/* Ordinateur : le nom laisse la place aux onglets, sauf sur grand écran */}
-            <span className="whitespace-nowrap md:hidden 2xl:inline">{t('common.appName')}</span>
+            <span className="whitespace-nowrap md:hidden min-[1700px]:inline">{t('common.appName')}</span>
           </span>
-          <nav aria-label={t('shell.nav.main')} className="hidden gap-1 md:flex">
+          <nav aria-label={t('shell.nav.main')} className="hidden min-w-0 gap-1 md:flex">
             {links.map((link) => (
               <NavLink
                 key={link.to}
@@ -180,7 +205,7 @@ export function Layout() {
                 end={link.end}
                 data-tour={`nav-${link.label}`}
                 className={({ isActive }) => cx(
-                  'flex items-center rounded-lg px-3 py-2 text-sm font-medium',
+                  BAR[bp(link.to)], 'items-center whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium',
                   isActive ? 'bg-info-soft text-primary' : 'text-muted hover:bg-sunken hover:text-ink',
                 )}
               >
@@ -188,6 +213,31 @@ export function Layout() {
                 <NavBadge to={link.to} />
               </NavLink>
             ))}
+            {widest !== 'md' && (
+              <div className={cx('relative hidden', MORE_BUTTON[widest])}>
+                <button type="button" aria-expanded={deskMoreOpen} aria-controls="menu-plus-bureau"
+                  onClick={() => setDeskMoreOn(deskMoreOpen ? null : location.pathname)}
+                  className={cx('flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium',
+                    foldedActive || deskMoreOpen ? 'bg-info-soft text-primary' : 'text-muted hover:bg-sunken hover:text-ink')}>
+                  {t('shell.nav.more')} <span aria-hidden>▾</span>
+                </button>
+                {deskMoreOpen && (
+                  <>
+                    <button type="button" aria-label={t('shell.nav.closeMenu')} className="fixed inset-0 z-10 cursor-default" onClick={() => setDeskMoreOn(null)} />
+                    <div id="menu-plus-bureau" className="absolute left-0 top-full z-20 mt-1 flex min-w-48 flex-col rounded-xl border border-line bg-surface p-1.5 shadow-lg">
+                      {folded.map((link) => (
+                        <NavLink key={link.to} to={link.to} end={link.end}
+                          className={({ isActive }) => cx(IN_MORE[bp(link.to)], 'items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium',
+                            isActive ? 'bg-info-soft text-primary' : 'text-ink hover:bg-sunken')}>
+                          <NavIcon name={link.icon} className="size-5" />
+                          {t(`shell.nav.${link.label}`)}
+                        </NavLink>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <NavLink to="/aide" data-tour="header-help" title={t('help.nav')} aria-label={t('help.nav')}
@@ -196,9 +246,9 @@ export function Layout() {
             </NavLink>
             {/* Rond avec les initiales, puis le nom (le nom seul disparaît quand la place manque) */}
             <NavLink to="/compte" data-tour="header-profile" title={t('shell.nav.profile')} aria-label={t('shell.nav.profileOf', { name: fullName(user) })}
-              className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 hover:bg-sunken lg:rounded-lg lg:pr-2">
+              className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 hover:bg-sunken min-[1700px]:rounded-lg min-[1700px]:pr-2">
               <Avatar person={user} />
-              <span className="hidden text-left leading-tight sm:block md:hidden lg:block">
+              <span className="hidden text-left leading-tight sm:block md:hidden min-[1700px]:block">
                 <span className="block whitespace-nowrap font-medium">{fullName(user)}</span>
                 <span className="block text-xs text-muted">{assistance ? t('shell.assistance.role') : t(`common.roles.${user.role}`)}</span>
               </span>

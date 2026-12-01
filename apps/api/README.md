@@ -63,7 +63,7 @@ DATABASE_ADMIN_URL=${{Postgres.DATABASE_URL}}
 JWT_SECRET=<64 caractères hexadécimaux, différent>
 APP_URL=https://<projet>.vercel.app
 RESEND_API_KEY=<clé d'API Resend>          # ou BREVO_API_KEY=<clé d'API Brevo>
-MAIL_FROM=Journal de bord <no-reply@<domaine vérifié chez le fournisseur>>
+MAIL_FROM=Havria <no-reply@<domaine vérifié chez le fournisseur>>
 SEED_DEMO=true
 SEED_PASSWORD=<mot de passe des comptes fictifs, 12 caractères min.>
 MFA_ENCRYPTION_KEY=<64 caractères hexadécimaux, encore différent>
@@ -74,7 +74,7 @@ VAPID_SUBJECT=mailto:<adresse de contact>
 
 `MFA_ENCRYPTION_KEY` chiffre les secrets de double authentification ; sans elle, la clé est dérivée de `JWT_SECRET` (changer `JWT_SECRET` obligerait alors chaque responsable à reconfigurer son application). Ne plus la changer une fois des comptes configurés. Sans clés VAPID, les notifications push sont simplement désactivées.
 
-`PORT` est fourni par Railway. `HOST=::` : l'API écoute en IPv6 et en IPv4 ; avec `0.0.0.0` (IPv4 seulement), le test de santé de Railway échoue. **Courriels** : Railway bloque le SMTP sortant (sauf plan Pro) ; l'API envoie donc par l'API HTTPS de Resend (`RESEND_API_KEY`) ou de Brevo (`BREVO_API_KEY`), prioritaires sur `SMTP_URL`. Le domaine de `MAIL_FROM` doit être vérifié chez le fournisseur (enregistrements DNS SPF/DKIM qu'il indique). Vérification : Plateforme › Sécurité › « M'envoyer un courriel d'essai » (`POST /platform/email/test`). En cas d'échec, la cause (clé, domaine) est dans le journal de l'API (« envoi de courriel »). Sans envoi, inviter un employé, créer une résidence ou « mot de passe oublié » échouent (502), rien n'est créé. Au premier déploiement, `db:setup` crée les rôles (`app_migrator`, `app_user`, `app_readonly`), applique les migrations et charge les données fictives ; ensuite, il applique seulement les nouvelles migrations. L'API se connecte toujours en `app_user` (aucun DELETE, audit en ajout seul) ; le compte administrateur ne sert qu'à l'étape *pre-deploy*.
+`PORT` est fourni par Railway. `HOST=::` : l'API écoute en IPv6 et en IPv4 ; avec `0.0.0.0` (IPv4 seulement), le test de santé de Railway échoue. **Courriels** : Railway bloque le SMTP sortant (sauf plan Pro) ; l'API envoie donc par l'API HTTPS de Resend (`RESEND_API_KEY`) ou de Brevo (`BREVO_API_KEY`), prioritaires sur `SMTP_URL`. Le domaine de `MAIL_FROM` doit être vérifié chez le fournisseur (enregistrements DNS SPF/DKIM qu'il indique). Vérification : Plateforme › Sécurité › « M'envoyer un courriel d'essai » (`POST /platform/email/test`). En cas d'échec, la cause (clé, domaine) est dans le journal de l'API (« envoi de courriel »). Sans envoi, inviter un employé, créer une résidence ou « mot de passe oublié » échouent (502), rien n'est créé. Au premier déploiement, `db:setup` crée les rôles (`app_migrator`, `app_user`, `app_readonly`), applique les migrations et charge les données fictives ; ensuite, il applique seulement les nouvelles migrations. Avec `SEED_DEMO=true`, il charge aussi, une seule fois, les compléments de données fictives des nouvelles fonctionnalités (`database/seed/additions/`, ex. le dossier de santé de la migration 0015) dans la résidence fictive d'une base de démonstration déjà en place ; sur une base sans cette résidence (vraies données), ils ne font rien. L'API se connecte toujours en `app_user` (aucun DELETE, audit en ajout seul) ; le compte administrateur ne sert qu'à l'étape *pre-deploy*.
 
 `TRUST_PROXY=2` : Vercel puis le proxy de Railway sont devant l'API. Sans ce réglage, toutes les requêtes sembleraient venir de la même adresse, et la limite de connexions par IP s'appliquerait à toutes les résidences ensemble.
 
@@ -109,7 +109,7 @@ Mêmes commandes : `npm run db:setup` (`DATABASE_ADMIN_URL` = compte maître RDS
 | `POST /auth/mfa/enable` | `{ mfaToken, code }` | comme `/auth/login`, + `backupCodes` (10, affichés une seule fois) |
 | `GET /auth/mfa` | — | `{ required, enabled, enabledAt, backupCodesRemaining }` |
 | `POST /auth/mfa/backup-codes` | `{ code }` (6 chiffres) | `{ backupCodes }` : nouvelle série, l'ancienne ne vaut plus rien |
-| `POST /auth/refresh` | `{ refreshToken }` (ou `{}` + cookie) | `{ accessToken, refreshToken, expiresIn }` |
+| `POST /auth/refresh` | `{ refreshToken?, lastActivityAt? }` (sans `refreshToken` : cookie) | `{ accessToken, refreshToken, expiresIn, session }`. 401 `session_idle` ou `session_max` : session terminée (voir « Durée des sessions ») |
 | `POST /auth/logout` | `{ refreshToken }` (ou `{}` + cookie) | 204 |
 | `GET /staff` | — | Employés actifs de ma résidence (`id`, nom, rôle), pour assigner un suivi |
 | `PATCH /auth/me` | `{ firstName?, lastName?, phone?, avatar?, avatarColor? }` | Mon profil, comme `GET /auth/me`. `phone` : chiffres, espaces, `+ ( ) . -`, 7 à 30 caractères (vide ou `null` : retiré). `avatar` : avatar illustré de la galerie, `lorelei:<nom>` ou `notionists:<nom>` (minuscules ; dessiné par l'interface, aucune image stockée ; `null` : initiales). `avatarColor` : `teal`, `blue`, `indigo`, `violet`, `pink`, `red`, `orange`, `green`, `slate` (`null` : couleur tirée de l'id). Courriel et rôle : non modifiables ici. Audité (`profile_update`, noms des champs seulement) |
@@ -119,14 +119,15 @@ Mêmes commandes : `npm run db:setup` (`DATABASE_ADMIN_URL` = compte maître RDS
 
 - **Mots de passe** : Argon2id. Un courriel inconnu, un mauvais mot de passe ou un compte désactivé donnent la même réponse 401, dans le même temps.
 - **Jeton d'accès** : JWT HS256 de 15 min, contient `sub` (utilisateur), `rid` (résidence) et `role`. Sans jeton ou jeton invalide : 401 `unauthorized` ; jeton expiré : 401 `token_expired` (le client appelle alors `/auth/refresh`).
-- **Jeton de rafraîchissement** : 12 h (`REFRESH_TOKEN_TTL_HOURS`), à usage unique (remplacé à chaque `/auth/refresh`), stocké haché. Un jeton déjà utilisé présenté de nouveau révoque toutes les sessions de l'utilisateur (vol probable). Exception : un jeton remplacé il y a moins de 30 s (deux rechargements rapprochés, réponse perdue en route) redonne simplement une session (`refresh_tokens.rotated_at`).
+- **Jeton de rafraîchissement** : valable jusqu'à la fin de la session (ci-dessous), à usage unique (remplacé à chaque `/auth/refresh`), stocké haché. Un jeton déjà utilisé présenté de nouveau révoque toutes les sessions de l'utilisateur (vol probable). Exception : un jeton remplacé il y a moins de 30 s (deux rechargements rapprochés, réponse perdue en route) redonne simplement une session (`refresh_tokens.rotated_at`).
+- **Durée des sessions** (migration 0017, `platform_settings`, réglable dans Plateforme › Sécurité › Sessions, `GET|PUT /platform/session-policy`) : une politique pour toute la plateforme. Une session se termine après **3 h sans action** (15 min sur un appareil partagé) ou **12 h après la connexion**, la première échéance atteinte. L'inactivité se mesure d'après la dernière action de la personne (clic, clavier, toucher), envoyée par l'interface dans `lastActivityAt` à chaque `/auth/refresh` : les appels automatiques (actualisation des listes) ne prolongent rien. Le serveur ne recule jamais cette heure et la ramène à maintenant si elle est dans le futur ; sans `lastActivityAt`, aucune activité n'est comptée. Un renouvellement garde l'heure de connexion (`session_started_at`). Fin : 401 `session_idle` ou `session_max`, jeton révoqué, audité (`session_idle`, `session_max`). La connexion et chaque renouvellement renvoient `session: { idleMinutes, maxEndsAt }` ; l'interface avertit avant la fin et ferme l'écran à l'échéance. Un nouveau réglage s'applique aux sessions ouvertes à leur prochain renouvellement (15 min au plus). Le cookie de session expire à `maxEndsAt` (cookie de session du navigateur sur un appareil partagé). L'interface ne ferme la session que sur un refus de l'API (4xx) : une coupure réseau, un 429 ou un 5xx pendant `/auth/refresh` la gardent (la requête échoue comme une erreur réseau).
 - **Double authentification** (responsables, admins — obligatoire) : après le bon mot de passe, l'API ne remet qu'un jeton d'étape 2 (10 min, n'ouvre aucune route). Code TOTP à 6 chiffres (RFC 6238 : Google Authenticator, Microsoft Authenticator…), un pas de 30 s de tolérance, jamais deux fois le même code ; ou un des 10 codes de secours (hachés, usage unique). Les mauvais codes comptent dans le blocage du compte (5 essais). Le secret est chiffré en base (AES-256-GCM). Première connexion : code QR, confirmation, codes de secours. Un employé nommé responsable doit se reconnecter et la configurer. Téléphone et codes perdus : un admin la réinitialise (`POST /platform/users/:id/reset-mfa`) ; pour le dernier admin, `npm run mfa:reset -- <courriel>` sur le serveur.
 - **Mode cookie (navigateur)** : `session: "cookie"` à la connexion → le jeton de rafraîchissement est posé dans un cookie `httpOnly`, `SameSite=Strict` (`Secure` en production) et n'apparaît pas dans la réponse ; `/auth/refresh` et `/auth/logout` le lisent dans le cookie. Le site doit être servi sur la même origine que l'API (proxy `/api`). Sans `session` (mode `token`, application mobile) : jeton dans le corps, comme avant.
 - **Appareil partagé** : `sharedDevice: true` à la connexion → le cookie est un cookie de session (effacé à la fermeture du navigateur), y compris après chaque `/auth/refresh`.
 - **Blocage par compte** : 5 mauvais mots de passe d'affilée (`LOGIN_MAX_ATTEMPTS`) bloquent le compte 15 min (`LOGIN_LOCK_MINUTES`), quelle que soit l'adresse IP : 429 `account_locked`, même avec le bon mot de passe. Une connexion réussie ou un nouveau mot de passe (lien « mot de passe oublié ») remet le compteur à zéro. Un courriel inconnu ne bloque rien et répond toujours 401. Seul effet visible de l'extérieur : après 5 essais, un compte existant répond 429 au lieu de 401.
 - **Limite par adresse IP** : 30 requêtes de connexion par minute (`LOGIN_RATE_LIMIT_MAX`, 429 `too_many_requests`). Large exprès : tout le personnel d'une résidence passe souvent par le même Wi-Fi.
 - **Compte relu à chaque requête** : un compte désactivé perd l'accès immédiatement (401 `inactive_account`), sans attendre la fin du jeton d'accès ; un changement de rôle s'applique aussi tout de suite.
-- **Audit** : `login` (avec `mfa` : `totp`, `backup`, `setup`), `login_failed` (avec le motif : `bad_password`, `bad_mfa_code`, `locked`…), `logout`, `refresh_reuse`, `mfa_enabled`, `mfa_backup_codes`, `mfa_reset` dans `audit_log`.
+- **Audit** : `login` (avec `mfa` : `totp`, `backup`, `setup`), `login_failed` (avec le motif : `bad_password`, `bad_mfa_code`, `locked`…), `logout`, `refresh_reuse`, `session_idle`, `session_max`, `mfa_enabled`, `mfa_backup_codes`, `mfa_reset` dans `audit_log`.
 
 ## Langue (français / anglais)
 
@@ -173,11 +174,12 @@ Niveau effectif d'une personne : son exception (`user_features`) si elle en a un
 | `announcements` Annonces | read | full | full | off · read · full |
 | `agenda` Agenda | full | full | full | off · read · full |
 | `schedule` Horaires | read | read | full | off · read · full |
+| `absences` Absences et remplacements (exige Horaires) | full | full | full | off · read · full |
 | `residents` Résidents | read | full | full | off · read · full |
 | `stats` Statistiques | — | read | read | off · read |
 | `dictation` Dictée | full | full | full | off · full |
 
-Le tableau de bord de la plateforme indique la formule de chaque résidence (`formula` dans `GET /platform/residences`).
+Le tableau de bord de la plateforme indique la formule de chaque résidence et les modules masqués pour tous ses rôles (`formula`, `hiddenModules` dans `GET /platform/residences`).
 
 Une exception suit la personne : si son rôle change (responsable, ou plateforme qui nomme un employé responsable), ses exceptions sont retirées d'office et le retrait est tracé (`feature_exception_revoke`, motif `role_changed`).
 
@@ -279,6 +281,18 @@ Renvoie, pour la période et la précédente : totaux (notes, prioritaires, posi
 
 - Les notes annulées ne comptent pas.
 - Périodes et heures au **fuseau de la résidence** (`residences.timezone`) : une note de 23 h 30 reste sur son jour.
+- Santé, si la personne voit ces modules (sinon `null`) : `doses` (données, refusées, retenues, omises ; période précédente) et `incidents` du résident (total, chutes, liste de la période).
+
+## Statistiques de la résidence
+
+**Infirmière et responsable seulement** ; chaque consultation est inscrite dans `audit_log` (`residence_stats`, `incident_stats`).
+
+| Route | Contenu |
+| --- | --- |
+| `GET /stats/residents?period=month\|year&date=` | Tous les résidents, comparés à la période précédente : totaux, catégories, `timeline` (un point par jour ou par mois, avec la valeur au même rang de la période précédente), tableau par résident (notes, prioritaires, chutes, incidents, doses non données) avec des signaux (`flags`), occupation (présents, admissions, départs, séjour moyen, âge moyen, tranches d'âge, présents à la fin de chacun des 12 derniers mois) |
+| `GET /stats/incidents?year=` | Totaux comparés à l'année précédente ; mois par mois ; par gravité, type, lieu (regroupés sans tenir compte de la casse ni des espaces ; 8 premiers, puis « autres »), moment de la journée, jour de la semaine ; résidents à risque (au moins 2 chutes en 90 jours, résidents présents) ; délais (de la déclaration à la première modification par une infirmière ou la responsable, à la fermeture : moyenne et médiane, en jours ; ouverts depuis plus de 30 jours ; les 5 plus anciens) |
+
+Signaux d'un résident (`WATCH` dans `routes/residence-stats.ts`) : `repeatedFalls` (2 chutes ou plus sur la période), `priorityUp` et `notesUp` (hausse nette, au moins 1,5 fois celle de toute la résidence, pour qu'une hausse générale ne signale pas tout le monde), `dosesNotGiven` (3 doses refusées, retenues ou omises ou plus). Chutes et doses : seulement si la personne voit Incidents et Administration des médicaments. Notes et incidents annulés exclus ; jours et heures au fuseau de la résidence.
 
 ## Horaires du personnel
 
@@ -288,13 +302,43 @@ Heures locales `HH:MM` (pas de fuseau) ; une fin ≤ début signifie que le quar
 | --- | --- |
 | `GET /shift-types` | Quarts types actifs (Jour, Soir, Nuit… par défaut). `?all=true` : responsable, aussi les désactivés |
 | `POST /shift-types` / `PATCH /shift-types/:id` | Responsable : `{ label, startTime, endTime, sortOrder?, isActive? }`. Changer les heures ne modifie pas les quarts déjà planifiés |
-| `GET /shifts` | Tous : quarts de `[from, to]` (dates `AAAA-MM-JJ`, 62 jours au plus), `?userId=` pour un employé. Chaque quart indique `overnight` et `adjusted` (heures différentes du quart type) |
-| `POST /shifts` | Responsable : `{ userId, workDate, shiftTypeId, startTime?, endTime?, notes? }` (sans heures : celles du quart type). Même quart, même jour, même employé : 409 |
+| `GET /shifts` | Tous : quarts de `[from, to]` (dates `AAAA-MM-JJ`, 62 jours au plus), `?userId=` pour un employé. Chaque quart indique `overnight` et `adjusted` (heures différentes du quart type) ; avec les absences : `absent`, `coverage` (`uncovered`, `offered`, `covered`), `replacedBy`, `replaces`, `autoConfirmed` (jamais le motif) |
+| `POST /shifts` | Responsable : `{ userId, workDate, shiftTypeId, startTime?, endTime?, notes?, confirmAbsent? }` (sans heures : celles du quart type). Même quart, même jour, même employé : 409. Employé absent ce jour-là : 409 `employee_absent`, sauf avec `confirmAbsent: true` |
 | `PATCH /shifts/:id` | Responsable : quart type (et ses heures), heures ajustées, note |
 | `POST /shifts/:id/cancel` | Responsable : retirer de l'horaire (204, rien n'est supprimé) |
 | `POST /shifts/copy-week` | Responsable : `{ fromWeek, toWeek }` (lundis) → `{ created, skipped }` ; les quarts déjà présents sont gardés |
 
 Toutes les écritures sont inscrites dans `audit_log` (`entity` : `shift_type`, `shift`).
+
+## Absences et remplacements
+
+Une absence n'est jamais supprimée : refusée ou annulée, elle reste dans l'historique (avec l'horaire, consultable des années plus tard). Le motif (`type`), le commentaire et les réponses ne sont visibles que par l'employé et la responsable, jamais en accès d'assistance.
+
+| Route | Rôle |
+| --- | --- |
+| `GET /absences?status=pending\|approved\|refused\|cancelled\|open&userId=&from=&to=` | Les siennes ; la responsable : toute l'équipe. `open` : à traiter (en attente, ou annulation demandée) |
+| `GET /absences/preview?type&startDate&endDate&shiftId?&userId?` | Avant l'envoi : quarts touchés, signaux (`shortNotice`, `inBlackout`, `overLimit`, `overBalance`), jours de vacances estimés (jours avec un quart, sinon jours civils), solde, `appliesImmediately` ; la responsable voit aussi qui d'autre est absent |
+| `GET /absences/:id` | Avec les quarts touchés et leur remplaçant |
+| `POST /absences` | `{ type, startDate?, endDate?, shiftId?, comment?, userId? }`. `sick` / `unforeseen` : aujourd'hui ou demain (`report_window`), appliqués tout de suite sauf si la résidence exige l'approbation. Autres types : en attente de la responsable. Inscrite par la responsable (`userId`) : approuvée d'office, même dans le passé. Chevauchement : 409 `absence_overlap`. Avis push (`absences`) |
+| `POST /absences/:id/approve` / `refuse` | Responsable : `{ comment?, vacationDays? }` / `{ comment }` (obligatoire). Approuvée : ses quarts deviennent « à combler » |
+| `POST /absences/:id/cancel` | Employé : annule une demande en attente, ou demande l'annulation d'une absence approuvée. Responsable : annule (`{ reason }`), les quarts sont libérés |
+| `POST /absences/:id/keep` | Responsable : garder l'absence malgré la demande d'annulation |
+| `GET /absence-settings` · `PUT` (responsable) | Réglages : `sickNeedsApproval` (non), `vacationNoticeDays` (14), `maxAbsentPrepose` / `maxAbsentInfirmiere` (sans limite), `weeklyHoursWarning` (40), `uncoveredReminderHours` (12), `autoConfirmMinutes` (60 ; 0 : jamais), `vacationYearStart` (`05-01`) ; et périodes bloquées |
+| `POST /absence-blackouts` · `POST /absence-blackouts/:id/remove` | Responsable : périodes bloquées pour les vacances (signalées, la responsable décide) |
+| `GET\|PUT /platform/residences/:id/absence-settings`, `POST /platform/residences/:id/absence-blackouts`, `POST /platform/absence-blackouts/:id/remove` | Administration de la plateforme : les mêmes réglages pour une résidence |
+| `GET /vacation/balance?userId&date` | Solde de l'année de référence qui contient `date` : droit, ajustements, pris (vacances approuvées), en attente, restant |
+| `GET /vacation/balances?date` | Responsable : toute l'équipe |
+| `PUT /vacation/entitlements` | Responsable : `{ userId, yearStart, days }` (droit annuel en jours) |
+| `GET\|POST /vacation/adjustments` | Responsable : `{ userId, yearStart, days (±), reason }` |
+| `GET /shifts/uncovered` | Responsable, infirmière : quarts d'employés absents encore à combler (sans le motif) |
+| `GET /shifts/:id/candidates` | Responsable : employés du **même rôle** ; occupés pendant le quart ou absents : non admissibles ; heures de la semaine avec et sans le quart, `overThreshold` |
+| `GET /shifts/check?userId&workDate&shiftTypeId&startTime?&endTime?` | Responsable, avant de placer un quart : absent ce jour-là ? heures de la semaine avec ce quart |
+| `POST /shifts/:id/offers` | Responsable : `{ message? }` → avis aux admissibles du même rôle. Une offre ouverte par quart (409 `already_offered`) |
+| `POST /shifts/:id/assign` | Responsable : `{ userId }`, placement direct |
+| `GET /shift-offers` | Employé : offres de son rôle (`myResponse`) ; responsable : avec les réponses |
+| `POST /shift-offers/:id/respond` · `confirm` · `withdraw` | `{ available }` (employé) ; `{ userId }` (responsable) ; retirer l'offre |
+
+Tâches périodiques (toutes les `ABSENCE_JOBS_INTERVAL_SECONDS`, 60 s ; 0 : désactivées) : offres des quarts commencés fermées ; `autoConfirmMinutes` avant le quart, le premier disponible est confirmé automatiquement (`autoConfirmed` dans l'horaire) et la responsable est avisée ; `uncoveredReminderHours` avant, un rappel (une fois) si le quart n'est pas comblé. Écritures dans `audit_log` (`entity` : `absence`, `absence_settings`, `absence_blackout`, `vacation`, `shift_offer`, `shift`).
 
 ## Résidents
 
@@ -307,6 +351,48 @@ Toutes les écritures sont inscrites dans `audit_log` (`entity` : `shift_type`, 
 
 Aucune suppression de résident.
 
+## Dossier de santé
+
+Migration `0015_dossier_sante.sql`. Aucune de ces tables n'est lisible par `app_readonly`. Rien ne se supprime : versions gardées, annulation ou archivage avec motif.
+
+| Route | Rôle |
+| --- | --- |
+| `GET /residents/:id/health` | Infirmière, responsable : profil complet (consultation auditée). Sans profil : `version: 0` |
+| `PUT /residents/:id/health` | Infirmière, responsable : tous les champs + `version` (la version lue). Version périmée : 409 `health_conflict`. L'ancien profil va dans `health_profile_versions` ; l'audit ne garde que les noms des champs modifiés |
+| `GET /residents/:id/health/history` | Versions précédentes |
+| `GET /health-alerts?residentId=` | Toute l'équipe (module Dossier de santé) : allergies, niveau de soins, réanimation, mobilité, régime, risques, autres alertes. Jamais les diagnostics, le médecin ni la pharmacie. Sans `residentId` : résidents actuels qui ont au moins une alerte |
+| `GET /residents/:id/medications?status=active\|stopped\|all` | Médicaments (module Médicaments) |
+| `POST /residents/:id/medications` | Infirmière, responsable : `{ name, dose, route?, times: ["08:00"], asNeeded?, instructions?, prescriber?, startDate, endDate? }`. Heures : heure de la résidence |
+| `GET /medications/:id` | Avec les corrections (`versions`) |
+| `PATCH /medications/:id` | Corriger une erreur de saisie (version précédente gardée). Changement de traitement : cesser puis ajouter |
+| `POST /medications/:id/stop` | `{ reason, stoppedAt? }` |
+| `GET /mar?date=&residentId=` | Feuille d'administration d'une journée : `doses` (`state` : `late`, `due`, `upcoming`, `done`), `asNeeded`, `other` (doses au besoin et inscriptions hors horaire), `residents` |
+| `POST /medication-administrations` | `{ medicationId, scheduledFor?, outcome: given\|refused\|held\|missed, givenAt?, reason?, comment? }`. Dose prévue : une seule fois (409 `already_recorded`), pas plus de 2 h d'avance (`dose_too_early`), motif si non donnée. Dose au besoin (sans `scheduledFor`) : `given` avec raison |
+| `POST /medication-administrations/:id/cancel` | `{ reason }` : l'auteur (24 h), l'infirmière ou la responsable. La dose peut être réinscrite |
+| `GET /residents/:id/medication-administrations?from&to` | Historique (3 mois au plus) |
+| `GET /residents/:id/documents?archived=false\|true\|all` | Infirmière, responsable (module Documents) |
+| `POST /residents/:id/documents?title&category&documentDate&fileName` | Corps : le fichier brut (`application/pdf`, `image/jpeg`, `image/png`), type vérifié d'après le contenu ; au plus `DOCUMENT_MAX_MB` (10 Mo) |
+| `GET /documents/:id/file` | Téléchargement audité. Refusé en accès d'assistance |
+| `POST /documents/:id/archive` | `{ reason }` |
+
+## Registre des incidents et accidents
+
+Gravité de A à I (inspirée du formulaire AH-223) : A et B = incident (le résident n'a pas été touché), C à I = accident. Numéro par résidence et par année de l'événement (`2026-007`).
+
+| Route | Rôle |
+| --- | --- |
+| `GET /incidents?year=&status=open\|closed\|cancelled\|all&residentId=&type=` | Infirmière, responsable : tout le registre. Préposé : ses déclarations. Sans `year` : 12 derniers mois et tout ce qui est ouvert |
+| `GET /incidents/:id` | Avec les versions précédentes (consultation auditée) |
+| `POST /incidents` | Toute l'équipe : `{ residentId?, occurredAt, location?, type, severity, description, immediateActions?, consequences?, witnesses?, familyNotifiedAt?, familyNotifiedWhom?, physicianNotifiedAt?, medicationAdministrationId? }`. Avis push (`incidents`) à l'infirmière et à la responsable |
+| `PATCH /incidents/:id` | `{ version, … }`. Le déclarant tant que l'état est `declared` ; l'infirmière et la responsable jusqu'à la fermeture (`analysis`, `preventiveMeasures` : passe à `reviewing`). Version périmée : 409 `incident_conflict` |
+| `POST /incidents/:id/close` | Infirmière, responsable. Exige l'analyse, les mesures et, pour un accident qui touche un résident, `familyNotifiedAt` |
+| `POST /incidents/:id/reopen` | `{ reason }` |
+| `POST /incidents/:id/cancel` | `{ reason }` : le déclarant (avant l'analyse), l'infirmière ou la responsable |
+| `GET /incidents/summary?year=` | Infirmière, responsable : totaux, par mois, type, gravité |
+| `GET /incidents/export?year=` | Infirmière, responsable : registre CSV (`;`, UTF-8 avec BOM, formules neutralisées), audité. Refusé en accès d'assistance |
+
+L'export d'un dossier (`GET /residents/:id/export`, version 2) contient aussi le profil de santé et ses versions, les médicaments et leurs corrections, les doses, la liste des documents et les incidents du résident.
+
 ## Administration (responsable)
 
 | Route | Rôle |
@@ -314,7 +400,7 @@ Aucune suppression de résident.
 | `GET /note-categories?all=true` | Toutes les catégories, désactivées comprises (`sortOrder`, `isActive`) |
 | `POST /note-categories` | `{ label, sortOrder? }` (à la fin par défaut) ; nom en double : 409 `duplicate_label` |
 | `PATCH /note-categories/:id` | `{ label?, sortOrder?, isActive? }`. Jamais supprimées ; une catégorie désactivée n'est plus proposée pour une nouvelle note |
-| `GET /audit` | Journal d'audit de ma résidence, plus récent d'abord. Filtres : `from`, `to`, `userId`, `action`, `entity`, `entityId` ; pagination `limit` (50, max 200) et `cursor` (= `nextCursor`) |
+| `GET /audit` | Journal d'audit de ma résidence, plus récent d'abord. Filtres : `from`, `to`, `userId`, `action`, `entity` (un type, ou plusieurs séparés par des virgules), `entityId` ; chaque ligne a `target`, la personne visée (compte, employé d'une absence ou d'une banque de vacances, remplaçant) ; pagination `limit` (50, max 200) et `cursor` (= `nextCursor`) |
 | `GET /residents/:id/export` | Dossier complet en JSON, en pièce jointe (`Content-Disposition`) : fiche avec champs réservés, toutes les notes (annulées comprises) et leurs corrections, suivis, historique des consultations et modifications. Pour une demande d'accès (Loi 25). L'export est audité (`export`) |
 
 Qui a consulté un dossier : `GET /audit?entity=resident&entityId=<id>&action=view`.
@@ -363,6 +449,8 @@ Rôle `admin` (compte sans résidence). L'administrateur gère **les résidences
 | `POST /platform/users/:id/unlock` · `/revoke-sessions` | Tout compte : débloquer après trop d'essais · fermer toutes ses sessions |
 | `GET /platform/admins` · `POST /platform/admins` | Administrateurs ; inviter `{ email, firstName, lastName }` |
 | `GET /platform/security` | Comptes bloqués, connexions refusées (24 h) par résidence, événements à surveiller (7 jours) |
+| `GET /platform/session-policy` · `PUT /platform/session-policy` | Durée des sessions : `{ idleMinutes, maxHours, sharedIdleMinutes }` (15–1440 min, 1–168 h, 5–240 min ; aucune inactivité au-delà de la durée maximale, sinon 400 `invalid_session_policy`). Réponse : `policy`, `defaults`, `limits`, `updatedAt`, `updatedBy`. Audité (`update` de `session_policy`, avant → après) |
+| `GET /platform/usage?days=30\|90&residenceId=` | Utilisation (des chiffres seulement) : par jour, employés actifs (session, note ou action au journal ce jour-là), notes, connexions ; totaux et période précédente de même durée ; usage de chaque module par résidence (notes, relèves, suivis, messages, annonces, rendez-vous, quarts, absences, doses, incidents, documents) avec les modules masqués ; adoption par rôle (vus dans les 7 et 30 jours, jamais connectés). Jours au fuseau de la résidence choisie, sinon `America/Toronto` |
 | `GET /platform/audit` | Journal de la plateforme : actions des admins et événements sans résidence (`residenceId`, `action`, curseur). L'activité d'une résidence reste dans son journal |
 
 Chaque action d'un admin sur une résidence figure **aussi** au journal de cette résidence (la responsable la voit).

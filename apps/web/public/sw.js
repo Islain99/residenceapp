@@ -1,4 +1,4 @@
-// Service worker du journal de bord (PWA installable).
+// Service worker de Havria (PWA installable).
 //
 // Règle Loi 25 : AUCUNE réponse de l'API (/api/*) n'est mise en cache. Seuls
 // les fichiers de l'interface (code, styles, icônes) le sont, pour un
@@ -57,7 +57,7 @@ self.addEventListener('push', (event) => {
   } catch {
     data = {};
   }
-  const title = data.title || 'Journal de bord';
+  const title = data.title || 'Havria';
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || '',
     icon: '/icons/icon-192.png',

@@ -117,7 +117,7 @@ export async function loginAll(app: App, names: string[]): Promise<Record<string
 }
 
 export function caller(app: App, tokens: Record<string, string>) {
-  return (who: string, method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object) =>
+  return (who: string, method: 'GET' | 'POST' | 'PATCH' | 'PUT', url: string, payload?: object) =>
     app.inject({ method, url, payload, headers: bearer(tokens[who]!) });
 }
 
@@ -168,4 +168,27 @@ export async function expectResidentNames(
     }
   }
   return withResident;
+}
+
+// Résident fictif de la résidence A, par numéro de chambre. Chaque fichier de
+// tests du dossier de santé prend le sien (les fichiers tournent en
+// parallèle) : 113, 114 et 115, sans profil ni médicament dans les données fictives.
+// residents est sous RLS : lu au nom de la résidence A.
+export async function testResident(app: App, room: string): Promise<string> {
+  const row = await withResidence(app.db, RESIDENCE_A, (db) => db.selectFrom('residents').select('id')
+    .where('residence_id', '=', RESIDENCE_A).where('room', '=', room).executeTakeFirstOrThrow());
+  return row.id;
+}
+
+// Accès d'assistance pour la résidence fictive A. Un seul peut être ouvert à
+// la fois (409 assistance_active) et plusieurs fichiers de tests en ouvrent un
+// en parallèle : on attend que l'autre fichier ait retiré le sien (au plus
+// 15 s). Chaque test retire son accès à la fin.
+export async function grantAssistance(app: App, responsableToken: string, payload: object = { hours: 1 }) {
+  for (let attempt = 0; attempt < 75; attempt++) {
+    const res = await app.inject({ method: 'POST', url: '/assistance', headers: bearer(responsableToken), payload });
+    if (res.statusCode !== 409 || res.json().error !== 'assistance_active') return res;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error('Un accès d’assistance est resté ouvert plus de 15 s (un autre test ne l’a pas retiré).');
 }

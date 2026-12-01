@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hors connexion — Journal de bord</title>
+  <title>Hors connexion — Havria</title>
   <link rel="icon" type="image/png" href="/icons/favicon-64.png" />
   <style>
     :root { --page: #f4f6f6; --surface: #fff; --ink: #17201f; --muted: #5b6766; --primary: #0f766e; --on-primary: #fff; --line: #d9dfdf; }
@@ -23,7 +23,7 @@
   <main>
     <img id="logo" src="/logo.png" alt="" />
     <h1 id="title">Hors connexion</h1>
-    <p id="text">Le journal de bord a besoin du réseau. Pour protéger les renseignements des résidents,
+    <p id="text">Havria a besoin du réseau. Pour protéger les renseignements des résidents,
        aucune note n'est gardée sur cet appareil. Vérifiez le Wi-Fi, puis réessayez.</p>
     <button id="retry" type="button" onclick="location.reload()">Réessayer</button>
   </main>
@@ -39,9 +39,9 @@
     try {
       if (localStorage.getItem('lang') === 'en') {
         document.documentElement.lang = 'en-CA';
-        document.title = 'Offline — Logbook';
+        document.title = 'Offline — Havria';
         document.getElementById('title').textContent = 'Offline';
-        document.getElementById('text').textContent = 'The logbook needs the network. To protect residents’ information, '
+        document.getElementById('text').textContent = 'Havria needs the network. To protect residents’ information, '
           + 'no notes are kept on this device. Check the Wi-Fi, then try again.';
         document.getElementById('retry').textContent = 'Try again';
       }

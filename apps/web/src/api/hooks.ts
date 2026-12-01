@@ -5,12 +5,18 @@ import { useAuth } from '../auth/session';
 import i18n from '../i18n';
 import { api } from './client';
 import type {
+  SessionPolicy, SessionPolicySettings,
   AdminConversation, AnnouncementAcks, ConsultedMessage, Conversation, Message, MessagePage, MessagingSummary,
   Account, AccountInput, Appointment, AppointmentInput, AppointmentKind, AuditPage, Category, ResidentStats, Shift, ShiftType, StatsPeriod, FollowUp, Handover, ManagedCategory, Note, NoteDetail, NoteInput,
   NotePage, Resident, ResidentInput, ResidentSummary, StaffMember,
   AssistanceGrant, NewResidenceInput, OpenAssistanceGrant, PlatformAccount, PlatformAuditPage, PlatformResidence,
   PlatformResidenceDetail, PlatformSecurity, MfaStatus, PushConfig, PushPreferences,
   ProfileInput, User, FeatureChange, FeatureKey, FeatureLevel, FeatureSettings, PlatformFeatures, ResidenceFeatures,
+  Administration, AdministrationInput, DocumentCategory, HealthAlerts, HealthFields, HealthProfile, HealthVersion,
+  Incident, IncidentDetail, IncidentInput, IncidentSummary, IncidentType, Mar, Medication, MedicationDetail,
+  MedicationInput, ResidentDocument,
+  Absence, AbsenceDetail, AbsenceInput, AbsencePreview, AbsenceSettings, AbsenceSettingsView, AbsenceStatus, AbsenceType,
+  Candidate, IncidentStats, PlatformUsage, ResidenceResidentsStats, ShiftCheck, ShiftOffer, UncoveredShift, VacationAdjustment, VacationBalance,
 } from './types';
 
 export interface NoteFilters {
@@ -50,8 +56,8 @@ export const useAudit = (filters: AuditFilters) =>
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
-export const useStaff = () =>
-  useQuery({ queryKey: ['staff'], queryFn: () => api<StaffMember[]>('/staff'), staleTime: 10 * 60_000 });
+export const useStaff = (enabled = true) =>
+  useQuery({ enabled, queryKey: ['staff'], queryFn: () => api<StaffMember[]>('/staff'), staleTime: 10 * 60_000 });
 
 export const useResidents = (status: 'actif' | 'parti' | 'all' = 'actif', q = '') =>
   useQuery({
@@ -311,10 +317,11 @@ export function useSaveShiftType(id?: string) {
   });
 }
 
-export const useShifts = (from: string, to: string, userId?: string) =>
-  useQuery({ queryKey: ['shifts', from, to, userId], queryFn: () => api<Shift[]>('/shifts', { query: { from, to, userId } }) });
+export const useShifts = (from: string, to: string, userId?: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['shifts', from, to, userId], queryFn: () => api<Shift[]>('/shifts', { query: { from, to, userId } }) });
 
 export interface ShiftInput {
+  confirmAbsent?: boolean;   // placer quand même un quart un jour d'absence
   userId: string;
   workDate: string;
   shiftTypeId: string;
@@ -330,7 +337,7 @@ export function useSaveShift(id?: string) {
       id
         ? api<Shift>(`/shifts/${id}`, { method: 'PATCH', body: input })
         : api<Shift>('/shifts', { method: 'POST', body: input }),
-    onSuccess: () => invalidate('shifts'),
+    onSuccess: () => invalidate('shifts', 'uncovered'),
   });
 }
 
@@ -338,7 +345,7 @@ export function useCancelShift() {
   const invalidate = useInvalidate();
   return useMutation({
     mutationFn: (id: string) => api<void>(`/shifts/${id}/cancel`, { method: 'POST', body: {} }),
-    onSuccess: () => invalidate('shifts'),
+    onSuccess: () => invalidate('shifts', 'uncovered', 'absence'),
   });
 }
 
@@ -646,7 +653,345 @@ export const useSendTestPush = () =>
 export const usePlatformEmail = () =>
   useQuery({ queryKey: ['platform', 'email'], queryFn: () => api<{ provider: string; from: string }>('/platform/email') });
 
+export const usePlatformSessionPolicy = () =>
+  useQuery({ queryKey: ['platform', 'session-policy'], queryFn: () => api<SessionPolicySettings>('/platform/session-policy') });
+
+export function useSaveSessionPolicy() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (policy: SessionPolicy) => api<SessionPolicySettings>('/platform/session-policy', { method: 'PUT', body: policy }),
+    onSuccess: (data) => queryClient.setQueryData(['platform', 'session-policy'], data),
+  });
+}
+
 export const useSendTestEmail = () =>
   useMutation({
     mutationFn: (to?: string) => api<{ to: string; provider: string }>('/platform/email/test', { method: 'POST', body: to ? { to } : {} }),
+  });
+
+// ---------------------------------------------------------------------
+// Dossier de santé : profil, alertes, médicaments, administration, documents
+// ---------------------------------------------------------------------
+export const useHealthProfile = (residentId: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['health', residentId], queryFn: () => api<HealthProfile>(`/residents/${residentId}/health`) });
+
+export const useHealthHistory = (residentId: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['health-history', residentId], queryFn: () => api<HealthVersion[]>(`/residents/${residentId}/health/history`) });
+
+export function useSaveHealthProfile(residentId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: HealthFields & { version: number }) =>
+      api<HealthProfile>(`/residents/${residentId}/health`, { method: 'PUT', body: input }),
+    onSuccess: () => invalidate('health', 'health-history', 'health-alerts'),
+  });
+}
+
+// Alertes d'un résident, ou de tous les résidents actuels
+export const useHealthAlerts = (residentId?: string, enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['health-alerts', residentId ?? 'all'],
+    queryFn: () => api<HealthAlerts[]>('/health-alerts', { query: { residentId } }),
+    staleTime: 60_000,
+  });
+
+export const useMedications = (residentId: string, status: 'active' | 'stopped' | 'all' = 'active', enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['medications', residentId, status],
+    queryFn: () => api<Medication[]>(`/residents/${residentId}/medications`, { query: { status } }),
+  });
+
+export const useMedication = (id: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['medication', id], queryFn: () => api<MedicationDetail>(`/medications/${id}`) });
+
+const MEDICATIONS = ['medications', 'medication', 'mar'];
+
+export function useSaveMedication(residentId: string, id?: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: MedicationInput) => id
+      ? api<Medication>(`/medications/${id}`, { method: 'PATCH', body: input })
+      : api<Medication>(`/residents/${residentId}/medications`, { method: 'POST', body: input }),
+    onSuccess: () => invalidate(...MEDICATIONS),
+  });
+}
+
+export function useStopMedication() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      api<Medication>(`/medications/${id}/stop`, { method: 'POST', body: { reason } }),
+    onSuccess: () => invalidate(...MEDICATIONS),
+  });
+}
+
+// Feuille d'administration d'une journée (AAAA-MM-JJ ; absent : aujourd'hui).
+// Relue chaque minute : l'état des doses (à donner, en retard) change avec l'heure.
+export const useMar = (date?: string, residentId?: string, enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['mar', date ?? 'today', residentId ?? 'all'],
+    queryFn: () => api<Mar>('/mar', { query: { date, residentId } }),
+    refetchInterval: 60_000,
+  });
+
+export const useResidentAdministrations = (residentId: string, from: string, to: string, enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['mar', 'resident', residentId, from, to],
+    queryFn: () => api<(Administration & { medication: Medication })[]>(`/residents/${residentId}/medication-administrations`, { query: { from, to } }),
+  });
+
+export function useRecordDose() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: AdministrationInput) => api<Administration>('/medication-administrations', { method: 'POST', body: input }),
+    onSuccess: () => invalidate('mar'),
+  });
+}
+
+export function useCancelDose() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      api<Administration>(`/medication-administrations/${id}/cancel`, { method: 'POST', body: { reason } }),
+    onSuccess: () => invalidate('mar'),
+  });
+}
+
+export const useDocuments = (residentId: string, archived: 'false' | 'true' | 'all' = 'false', enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['documents', residentId, archived],
+    queryFn: () => api<ResidentDocument[]>(`/residents/${residentId}/documents`, { query: { archived } }),
+  });
+
+export function useUploadDocument(residentId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ file, title, category, documentDate }: { file: File; title: string; category: DocumentCategory; documentDate?: string }) =>
+      api<ResidentDocument>(`/residents/${residentId}/documents`, {
+        method: 'POST', file, query: { title, category, documentDate, fileName: file.name },
+      }),
+    onSuccess: () => invalidate('documents'),
+  });
+}
+
+export function useArchiveDocument() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      api<ResidentDocument>(`/documents/${id}/archive`, { method: 'POST', body: { reason } }),
+    onSuccess: () => invalidate('documents'),
+  });
+}
+
+// Téléchargement d'un fichier reçu de l'API (document joint, registre CSV)
+function saveBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function downloadDocument(doc: Pick<ResidentDocument, 'id' | 'fileName'>) {
+  saveBlob(await api<Blob>(`/documents/${doc.id}/file`, { asBlob: true }), doc.fileName);
+}
+
+// ---------------------------------------------------------------------
+// Registre des incidents et accidents
+// ---------------------------------------------------------------------
+export interface IncidentFilters {
+  year?: number;
+  status?: 'open' | 'closed' | 'cancelled' | 'all';
+  residentId?: string;
+  type?: IncidentType;
+}
+
+export const useIncidents = (filters: IncidentFilters, enabled = true) =>
+  useQuery({ enabled, queryKey: ['incidents', filters], queryFn: () => api<Incident[]>('/incidents', { query: { ...filters } }) });
+
+export const useIncident = (id: string) =>
+  useQuery({ queryKey: ['incident', id], queryFn: () => api<IncidentDetail>(`/incidents/${id}`) });
+
+export const useIncidentSummary = (year: number, enabled = true) =>
+  useQuery({ enabled, queryKey: ['incidents', 'summary', year], queryFn: () => api<IncidentSummary>('/incidents/summary', { query: { year } }) });
+
+const INCIDENTS = ['incidents', 'incident'];
+
+export function useDeclareIncident() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: IncidentInput) => api<Incident>('/incidents', { method: 'POST', body: input }),
+    onSuccess: () => invalidate(...INCIDENTS),
+  });
+}
+
+export function useUpdateIncident(id: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: Partial<IncidentInput> & { analysis?: string | null; preventiveMeasures?: string | null; version: number }) =>
+      api<Incident>(`/incidents/${id}`, { method: 'PATCH', body: input }),
+    onSuccess: () => invalidate(...INCIDENTS),
+  });
+}
+
+export function useIncidentAction(id: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ action, reason }: { action: 'close' | 'reopen' | 'cancel'; reason?: string }) =>
+      api<Incident>(`/incidents/${id}/${action}`, { method: 'POST', ...(reason !== undefined ? { body: { reason } } : {}) }),
+    onSuccess: () => invalidate(...INCIDENTS),
+  });
+}
+
+export async function downloadIncidentRegister(year: number) {
+  const name = `${i18n.t('health.incidents.registerFile')}-${year}.csv`;
+  saveBlob(await api<Blob>('/incidents/export', { query: { year }, asBlob: true }), name);
+}
+
+// ---------------------------------------------------------------------
+// Absences, remplacements, banque de vacances
+// ---------------------------------------------------------------------
+const ABSENCES = ['absences', 'absence', 'shifts', 'uncovered', 'shift-offers', 'vacation'];
+
+export interface AbsenceFilters { status?: AbsenceStatus | 'open'; userId?: string; from?: string; to?: string }
+
+export const useAbsences = (filters: AbsenceFilters = {}, enabled = true) =>
+  useQuery({ enabled, queryKey: ['absences', filters], queryFn: () => api<Absence[]>('/absences', { query: { ...filters } }) });
+
+export const useAbsence = (id: string | null) =>
+  useQuery({ enabled: Boolean(id), queryKey: ['absence', id], queryFn: () => api<AbsenceDetail>(`/absences/${id}`) });
+
+export interface PreviewInput { type: AbsenceType; startDate: string; endDate: string; shiftId?: string; userId?: string }
+
+export const useAbsencePreview = (input: PreviewInput | null) =>
+  useQuery({
+    enabled: Boolean(input && input.startDate && input.endDate && input.endDate >= input.startDate),
+    queryKey: ['absences', 'preview', input],
+    queryFn: () => api<AbsencePreview>('/absences/preview', { query: { ...input! } }),
+  });
+
+export function useCreateAbsence() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: AbsenceInput) => api<Absence>('/absences', { method: 'POST', body: input }),
+    onSuccess: () => invalidate(...ABSENCES),
+  });
+}
+
+export function useAbsenceAction() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, action, body }: { id: string; action: 'approve' | 'refuse' | 'cancel' | 'keep'; body: object }) =>
+      api<Absence>(`/absences/${id}/${action}`, { method: 'POST', body }),
+    onSuccess: () => invalidate(...ABSENCES),
+  });
+}
+
+// Réglages : ceux de ma résidence, ou ceux d'une résidence (administration de la plateforme)
+const settingsPath = (residenceId?: string) => residenceId ? `/platform/residences/${residenceId}/absence-settings` : '/absence-settings';
+
+export const useAbsenceSettings = (residenceId?: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['absence-settings', residenceId ?? 'mine'], queryFn: () => api<AbsenceSettingsView>(settingsPath(residenceId)) });
+
+export function useSaveAbsenceSettings(residenceId?: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: AbsenceSettings) => api<AbsenceSettingsView>(settingsPath(residenceId), { method: 'PUT', body: input }),
+    onSuccess: () => invalidate('absence-settings'),
+  });
+}
+
+export function useBlackoutAction(residenceId?: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: { add: { startDate: string; endDate: string; label: string } } | { remove: string }) => 'add' in input
+      ? api<AbsenceSettingsView>(residenceId ? `/platform/residences/${residenceId}/absence-blackouts` : '/absence-blackouts', { method: 'POST', body: input.add })
+      : api<AbsenceSettingsView>(residenceId ? `/platform/absence-blackouts/${input.remove}/remove` : `/absence-blackouts/${input.remove}/remove`, { method: 'POST', body: {} }),
+    onSuccess: () => invalidate('absence-settings'),
+  });
+}
+
+export const useVacationBalance = (userId?: string, date?: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['vacation', 'balance', userId ?? 'me', date], queryFn: () => api<VacationBalance>('/vacation/balance', { query: { userId, date } }) });
+
+export const useVacationBalances = (date?: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['vacation', 'balances', date], queryFn: () => api<VacationBalance[]>('/vacation/balances', { query: { date } }) });
+
+export const useVacationAdjustments = (userId: string, yearStart: string, enabled = true) =>
+  useQuery({ enabled, queryKey: ['vacation', 'adjustments', userId, yearStart], queryFn: () => api<VacationAdjustment[]>('/vacation/adjustments', { query: { userId, yearStart } }) });
+
+export function useVacationAction() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: { entitlement: { userId: string; yearStart: string; days: number } } | { adjustment: { userId: string; yearStart: string; days: number; reason: string } }) =>
+      'entitlement' in input
+        ? api<VacationBalance>('/vacation/entitlements', { method: 'PUT', body: input.entitlement })
+        : api<VacationBalance>('/vacation/adjustments', { method: 'POST', body: input.adjustment }),
+    onSuccess: () => invalidate('vacation'),
+  });
+}
+
+export const useUncoveredShifts = (enabled = true) =>
+  useQuery({ enabled, queryKey: ['uncovered'], queryFn: () => api<UncoveredShift[]>('/shifts/uncovered'), refetchInterval: 60_000 });
+
+export const useCandidates = (shiftId: string | null) =>
+  useQuery({ enabled: Boolean(shiftId), queryKey: ['uncovered', 'candidates', shiftId], queryFn: () => api<{ threshold: number; candidates: Candidate[] }>(`/shifts/${shiftId}/candidates`) });
+
+export const useShiftCheck = (input: { userId: string; workDate: string; shiftTypeId: string; startTime?: string; endTime?: string } | null) =>
+  useQuery({
+    enabled: Boolean(input?.shiftTypeId),
+    queryKey: ['shifts', 'check', input],
+    queryFn: () => api<ShiftCheck>('/shifts/check', { query: { ...input! } }),
+  });
+
+export const useShiftOffers = (enabled = true) =>
+  useQuery({ enabled, queryKey: ['shift-offers'], queryFn: () => api<ShiftOffer[]>('/shift-offers'), refetchInterval: 60_000 });
+
+export function useReplacementAction() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input:
+      | { offer: string; message: string | null }
+      | { assign: string; userId: string }
+      | { confirm: string; userId: string }
+      | { withdraw: string }
+      | { respond: string; available: boolean }) => {
+      if ('offer' in input) return api<unknown>(`/shifts/${input.offer}/offers`, { method: 'POST', body: { message: input.message } });
+      if ('assign' in input) return api<unknown>(`/shifts/${input.assign}/assign`, { method: 'POST', body: { userId: input.userId } });
+      if ('confirm' in input) return api<unknown>(`/shift-offers/${input.confirm}/confirm`, { method: 'POST', body: { userId: input.userId } });
+      if ('withdraw' in input) return api<unknown>(`/shift-offers/${input.withdraw}/withdraw`, { method: 'POST', body: {} });
+      return api<unknown>(`/shift-offers/${input.respond}/respond`, { method: 'POST', body: { available: input.available } });
+    },
+    onSuccess: () => invalidate(...ABSENCES),
+  });
+}
+
+// ---------------------------------------------------------------------
+// Statistiques de la résidence ; utilisation de la plateforme
+// ---------------------------------------------------------------------
+export const useResidenceStats = (period: StatsPeriod, date?: string) =>
+  useQuery({
+    queryKey: ['residence-stats', period, date],
+    queryFn: () => api<ResidenceResidentsStats>('/stats/residents', { query: { period, date } }),
+    placeholderData: (previous) => previous,
+  });
+
+export const useIncidentStats = (year: number, enabled = true) =>
+  useQuery({
+    enabled, queryKey: ['incidents', 'stats', year],
+    queryFn: () => api<IncidentStats>('/stats/incidents', { query: { year } }),
+    placeholderData: (previous) => previous,
+  });
+
+export const usePlatformUsage = (days: 30 | 90, residenceId?: string) =>
+  useQuery({
+    queryKey: ['platform', 'usage', days, residenceId ?? 'all'],
+    queryFn: () => api<PlatformUsage>('/platform/usage', { query: { days, residenceId } }),
+    placeholderData: (previous) => previous,
   });

@@ -90,6 +90,8 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'POST /residents': full('residents'),
   'PATCH /residents/:id': full('residents'),
   'GET /residents/:id/stats': read('stats'),
+  'GET /stats/residents': read('stats'),
+  'GET /stats/incidents': read('incidents'),
 
   // Agenda
   'GET /appointments': read('agenda'),
@@ -123,6 +125,70 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'POST /conversations/:id/leave': full('messaging'),
   'POST /messages/:id/ack': read('announcements'),
   'GET /messages/:id/acks': full('announcements'),
+
+  // Dossier de santé (profil complet : infirmière et responsable ; alertes : toute l'équipe)
+  'GET /residents/:id/health': read('health'),
+  'PUT /residents/:id/health': full('health'),
+  'GET /residents/:id/health/history': read('health'),
+  'GET /health-alerts': read('health'),
+
+  // Médicaments
+  'GET /residents/:id/medications': read('medications'),
+  'GET /medications/:id': read('medications'),
+  'POST /residents/:id/medications': full('medications'),
+  'PATCH /medications/:id': full('medications'),
+  'POST /medications/:id/stop': full('medications'),
+
+  // Administration des médicaments (FADM)
+  'GET /mar': read('mar'),
+  'GET /residents/:id/medication-administrations': read('mar'),
+  'POST /medication-administrations': full('mar'),
+  'POST /medication-administrations/:id/cancel': full('mar'),
+
+  // Documents joints
+  'GET /residents/:id/documents': read('documents'),
+  'GET /documents/:id/file': read('documents'),
+  'POST /residents/:id/documents': full('documents'),
+  'POST /documents/:id/archive': full('documents'),
+
+  // Registre des incidents et accidents
+  'GET /incidents': read('incidents'),
+  'GET /incidents/summary': read('incidents'),
+  'GET /incidents/export': read('incidents'),
+  'GET /incidents/:id': read('incidents'),
+  'POST /incidents': full('incidents'),
+  'PATCH /incidents/:id': full('incidents'),
+  'POST /incidents/:id/close': full('incidents'),
+  'POST /incidents/:id/reopen': full('incidents'),
+  'POST /incidents/:id/cancel': full('incidents'),
+
+  // Absences et remplacements (approuver, offrir, confirmer : la responsable, dans la route)
+  'GET /absences': read('absences'),
+  'GET /absences/preview': read('absences'),
+  'GET /absences/:id': read('absences'),
+  'POST /absences': full('absences'),
+  'POST /absences/:id/approve': full('absences'),
+  'POST /absences/:id/refuse': full('absences'),
+  'POST /absences/:id/cancel': full('absences'),
+  'POST /absences/:id/keep': full('absences'),
+  'GET /absence-settings': read('absences'),
+  'PUT /absence-settings': full('absences'),
+  'POST /absence-blackouts': full('absences'),
+  'POST /absence-blackouts/:id/remove': full('absences'),
+  'GET /vacation/balance': read('absences'),
+  'GET /vacation/balances': read('absences'),
+  'GET /vacation/adjustments': read('absences'),
+  'PUT /vacation/entitlements': full('absences'),
+  'POST /vacation/adjustments': full('absences'),
+  'GET /shifts/uncovered': read('absences'),
+  'GET /shifts/:id/candidates': read('absences'),
+  'GET /shifts/check': read('schedule'),
+  'POST /shifts/:id/offers': full('absences'),
+  'POST /shifts/:id/assign': full('absences'),
+  'GET /shift-offers': read('absences'),
+  'POST /shift-offers/:id/respond': full('absences'),
+  'POST /shift-offers/:id/confirm': full('absences'),
+  'POST /shift-offers/:id/withdraw': full('absences'),
 };
 
 export const routeKey = (method: string, url: string) => `${method} ${url}`;

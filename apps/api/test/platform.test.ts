@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../src/app.js';
-import { bearer, buildTestApp, caller, loginAll, outbox, passwordLogin, RESIDENCE_A, testMailer, tokenFromMail } from './helpers.js';
+import { bearer, buildTestApp, caller, grantAssistance, loginAll, outbox, passwordLogin, RESIDENCE_A, testMailer, tokenFromMail } from './helpers.js';
 
 let app: App;
 let call: ReturnType<typeof caller>;
@@ -210,7 +210,7 @@ describe('administrateurs et journal de la plateforme', () => {
 
 describe('accès d’assistance', () => {
   async function grant(token = tokens.responsable!, hours = 1) {
-    const res = await as(token, 'POST', '/assistance', { hours, reason: 'Problème d’affichage de la relève' });
+    const res = await grantAssistance(app, token, { hours, reason: 'Problème d’affichage de la relève' });
     expect(res.statusCode, res.body).toBe(201);
     return res.json();
   }
@@ -287,7 +287,7 @@ describe('courriels', () => {
     expect((await call('admin', 'GET', '/platform/email')).json()).toMatchObject({ provider: 'smtp' });
     const res = await call('admin', 'POST', '/platform/email/test', {});
     expect(res.json()).toMatchObject({ to: 'admin@exemple.test' });
-    expect(lastMail()).toMatchObject({ to: 'admin@exemple.test', subject: 'Essai d’envoi — Journal de bord' });
+    expect(lastMail()).toMatchObject({ to: 'admin@exemple.test', subject: 'Essai d’envoi — Havria' });
     const other = await call('admin', 'POST', '/platform/email/test', { to: 'Compte.Resend@Exemple.test' });
     expect(other.json()).toMatchObject({ to: 'compte.resend@exemple.test' });
     expect(lastMail().to).toBe('compte.resend@exemple.test');

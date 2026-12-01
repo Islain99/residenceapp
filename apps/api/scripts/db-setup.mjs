@@ -10,13 +10,17 @@
 //                       RDS : compte maître, non superutilisateur, suffit)
 //   DATABASE_URL        compte de l'API (app_user) : son mot de passe est repris d'ici
 //   READONLY_PASSWORD   facultatif : active le compte app_readonly (rapports)
-//   SEED_DEMO=true      données FICTIVES, seulement si la base n'a aucune résidence
+//   SEED_DEMO=true      données FICTIVES : seed.sql seulement si la base n'a aucune
+//                       résidence ; puis les compléments seed/additions/*.sql, à
+//                       chaque déploiement (chacun ne s'applique qu'à la résidence
+//                       fictive, et une seule fois)
 //   SEED_PASSWORD       mot de passe des comptes fictifs (12 caractères min.)
 //   MIGRATIONS_DIR, SEED_FILE  par défaut : ../../database/migrations et ../../database/seed/seed.sql
 //
 // Écrit en JavaScript (pas TypeScript) : tourne avec « node » seul, sans les
 // outils de développement, sur un serveur de production.
 import { readdir, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hash } from '@node-rs/argon2';
@@ -25,6 +29,7 @@ import pg from 'pg';
 const here = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_DIR = process.env.MIGRATIONS_DIR ?? resolve(here, '../../../database/migrations');
 const SEED_FILE = process.env.SEED_FILE ?? resolve(here, '../../../database/seed/seed.sql');
+const ADDITIONS_DIR = join(dirname(SEED_FILE), 'additions');
 const LOCK_ID = 4_206_2026;   // verrou consultatif : deux déploiements simultanés ne migrent pas en même temps
 
 try { process.loadEnvFile(); } catch { /* pas de .env : environnement seulement */ }
@@ -140,6 +145,26 @@ try {
       const { rowCount } = await client.query(
         "UPDATE users SET password_hash = $1 WHERE password_hash = '!seed'", [passwordHash]);
       log(`données fictives chargées, ${rowCount} compte(s) avec SEED_PASSWORD`);
+    }
+    // Compléments des migrations suivantes (ex. dossier de santé, 0015) : aussi
+    // sur une base de démonstration déjà en place. Chaque fichier vérifie lui-même
+    // que la résidence fictive existe et qu'il n'a pas déjà été chargé.
+    const additions = existsSync(ADDITIONS_DIR)
+      ? (await readdir(ADDITIONS_DIR)).filter((f) => f.endsWith('.sql')).sort() : [];
+    for (const file of additions) {
+      await client.query('SET ROLE app_migrator');
+      const notices = [];
+      const onNotice = (n) => notices.push(n.message);
+      client.on('notice', onNotice);
+      try {
+        await client.query(await readFile(join(ADDITIONS_DIR, file), 'utf8'));
+      } catch (err) {
+        throw new Error(`données fictives (${file}) : ${err.message}`);
+      } finally {
+        client.off('notice', onNotice);
+        await client.query('RESET ROLE');
+      }
+      log(`${file} : ${notices.at(-1)?.replace(/^\[seed\] /, '') ?? 'appliqué'}`);
     }
   }
   log('terminé');

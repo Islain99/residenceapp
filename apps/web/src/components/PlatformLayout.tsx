@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
 import { useAuth, useUser } from '../auth/session';
+import { IdleLogout } from './IdleLogout';
 import type shellFr from '../i18n/fr/shell';
 import { cx } from '../lib/cx';
 import { fullName } from '../lib/format';
@@ -13,6 +14,8 @@ import { TourHost, TourOffer } from './Tour';
 
 const LINKS = [
   { to: '/plateforme', label: 'residences', end: true },
+  { to: '/plateforme/utilisation', label: 'usage', end: false },
+  { to: '/plateforme/documentation', label: 'documentation', end: false },
   { to: '/plateforme/securite', label: 'security', end: false },
   { to: '/plateforme/journal', label: 'platformAudit', end: false },
   { to: '/plateforme/administrateurs', label: 'admins', end: false },
@@ -52,7 +55,7 @@ export function PlatformLayout() {
             <Logo className="size-10" />
             <span className="whitespace-nowrap">{t('shell.nav.platform')}</span>
           </span>
-          {nav('hidden gap-1 md:flex')}
+          {nav('hidden gap-1 xl:flex')}
           <div className="ml-auto flex items-center gap-3 text-sm">
             <NavLink to="/plateforme/aide" data-tour="header-help" title={t('help.nav')} aria-label={t('help.nav')}
               className={({ isActive }) => cx('rounded-full p-2', isActive ? 'bg-info-soft text-primary' : 'text-muted hover:bg-sunken hover:text-ink')}>
@@ -60,11 +63,12 @@ export function PlatformLayout() {
             </NavLink>
             {/* Rond avec les initiales, puis le nom (à partir de la largeur d'une tablette) */}
             <NavLink to="/plateforme/compte" data-tour="header-profile" title={t('shell.nav.profile')} aria-label={t('shell.nav.profileOf', { name: fullName(user) })}
-              className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 hover:bg-sunken sm:rounded-lg sm:pr-2">
+              className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 hover:bg-sunken sm:rounded-lg sm:pr-2 xl:rounded-full xl:pr-1 2xl:rounded-lg 2xl:pr-2">
               <Avatar person={user} />
-              <span className="hidden text-left leading-tight sm:block">
+              {/* Le nom laisse la place aux onglets entre tablette et grand écran */}
+              <span className="hidden text-left leading-tight sm:block xl:hidden 2xl:block">
                 <span className="block whitespace-nowrap font-medium">{fullName(user)}</span>
-                <span className="block text-xs text-muted">{t('shell.nav.platformRole')}</span>
+                <span className="block whitespace-nowrap text-xs text-muted">{t('shell.nav.platformRole')}</span>
               </span>
             </NavLink>
             <button type="button" onClick={() => void logout()} className="whitespace-nowrap rounded-lg px-3 py-2 text-muted hover:bg-sunken hover:text-ink">
@@ -72,10 +76,11 @@ export function PlatformLayout() {
             </button>
           </div>
         </div>
-        {/* Téléphone : les onglets sous l'en-tête, défilants */}
-        {nav('flex gap-1 overflow-x-auto border-t border-line px-2 py-1 md:hidden')}
+        {/* Jusqu'à 1280 px : les onglets sous l'en-tête, défilants */}
+        {nav('flex gap-1 overflow-x-auto border-t border-line px-2 py-1 xl:hidden')}
       </header>
 
+      <IdleLogout />
       <main className="mx-auto max-w-5xl px-4 py-6">
         {platformNotice && (
           <p role="status" className="mb-4 flex items-start justify-between gap-3 rounded-lg bg-info-soft px-4 py-3 text-sm text-primary">

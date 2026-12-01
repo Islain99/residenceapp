@@ -14,7 +14,9 @@ import { sql } from 'kysely';
 import { requireRole, residenceOf, SUPERVISOR_ROLES } from '../auth.js';
 import { audit } from '../lib/audit.js';
 import { notFound } from '../lib/errors.js';
-import { DateOnly, IdParams } from '../lib/schemas.js';
+import { atLeast } from '../lib/features.js';
+import { featureLevels } from '../lib/feature-routes.js';
+import { DateOnly, IdParams, Nullable } from '../lib/schemas.js';
 
 const SLOTS = ['nuit', 'matin', 'apres_midi', 'soir'] as const;   // 0-6 h, 6-12 h, 12-18 h, 18-24 h
 
@@ -38,6 +40,14 @@ const StatsBody = Type.Object({
   timeOfDay: Type.Array(Type.Object({ slot: Type.String(), count: Count })),
   followUps: Type.Object({ opened: Count, closed: Count, openNow: Count }),
   appointments: Count,
+  // Santé (null : module masqué pour la personne)
+  doses: Nullable(Type.Object({
+    given: Count, refused: Count, held: Count, missed: Count, previousGiven: Count, previousNotGiven: Count,
+  })),
+  incidents: Nullable(Type.Object({
+    total: Count, falls: Count, previousTotal: Count, previousFalls: Count,
+    items: Type.Array(Type.Object({ id: Type.String(), year: Type.Integer(), number: Type.Integer(), type: Type.String(), severity: Type.String(), occurredAt: Type.String() })),
+  })),
 });
 
 const statsRoutes: FastifyPluginAsyncTypebox = async (app) => {
@@ -176,6 +186,33 @@ const statsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       };
     });
 
+    // Santé : doses inscrites et incidents du résident, si la personne voit ces modules
+    const levels = await featureLevels(request);
+    const [doses, incidents] = await Promise.all([
+      atLeast(levels.mar, 'read')
+        ? db.selectFrom('medication_administrations')
+          .where('residence_id', '=', residenceId).where('resident_id', '=', resident.id).where('status', '=', 'active')
+          .where('given_at', '>=', p.prev_from).where('given_at', '<', p.cur_to)
+          .select([
+            sql<number>`count(*) FILTER (WHERE given_at >= ${p.cur_from} AND outcome = 'given')::int`.as('given'),
+            sql<number>`count(*) FILTER (WHERE given_at >= ${p.cur_from} AND outcome = 'refused')::int`.as('refused'),
+            sql<number>`count(*) FILTER (WHERE given_at >= ${p.cur_from} AND outcome = 'held')::int`.as('held'),
+            sql<number>`count(*) FILTER (WHERE given_at >= ${p.cur_from} AND outcome = 'missed')::int`.as('missed'),
+            sql<number>`count(*) FILTER (WHERE given_at < ${p.cur_from} AND outcome = 'given')::int`.as('previous_given'),
+            sql<number>`count(*) FILTER (WHERE given_at < ${p.cur_from} AND outcome <> 'given')::int`.as('previous_not_given'),
+          ]).executeTakeFirstOrThrow()
+        : null,
+      atLeast(levels.incidents, 'read')
+        ? db.selectFrom('incidents')
+          .where('residence_id', '=', residenceId).where('resident_id', '=', resident.id).where('status', '<>', 'cancelled')
+          .where('occurred_at', '>=', p.prev_from).where('occurred_at', '<', p.cur_to)
+          .select(['id', 'year', 'number', 'type', 'severity', 'occurred_at'])
+          .orderBy('occurred_at', 'desc').execute()
+        : null,
+    ]);
+    const current = incidents?.filter((i) => i.occurred_at >= p.cur_from) ?? [];
+    const before = incidents?.filter((i) => i.occurred_at < p.cur_from) ?? [];
+
     await audit(db, {
       action: 'view_stats', entity: 'resident', entityId: resident.id, userId: request.user.sub, residenceId,
       details: { period: unit, start: p.start_date }, ip: request.ip,
@@ -193,6 +230,17 @@ const statsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       timeOfDay: SLOTS.map((slot) => ({ slot, count: slots.find((s) => s.slot === slot)?.count ?? 0 })),
       followUps: { opened: followUps.opened, closed: followUps.closed, openNow: followUps.open_now },
       appointments: appointments.n,
+      doses: doses && {
+        given: doses.given, refused: doses.refused, held: doses.held, missed: doses.missed,
+        previousGiven: doses.previous_given, previousNotGiven: doses.previous_not_given,
+      },
+      incidents: incidents && {
+        total: current.length, falls: current.filter((i) => i.type === 'fall').length,
+        previousTotal: before.length, previousFalls: before.filter((i) => i.type === 'fall').length,
+        items: current.map((i) => ({
+          id: i.id, year: i.year, number: i.number, type: i.type, severity: i.severity, occurredAt: i.occurred_at.toISOString(),
+        })),
+      },
     };
   });
 };

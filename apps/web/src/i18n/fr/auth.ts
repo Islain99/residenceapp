@@ -30,8 +30,8 @@ export default {
     backupIntro: 'Si vous perdez votre téléphone, ces codes vous permettront de vous connecter.',
     backupKeep: 'Notez-les ou imprimez-les',
     backupKeepEnd: 'et gardez-les en lieu sûr : ils ne seront plus affichés.',
-    backupFileTitle: 'Journal de bord — codes de secours (chacun ne sert qu’une fois)',
-    backupFileName: 'codes-de-secours-journal-de-bord.txt',
+    backupFileTitle: 'Havria — codes de secours (chacun ne sert qu’une fois)',
+    backupFileName: 'havria-codes-de-secours.txt',
     copy: 'Copier',
     copied: 'Copiés ✓',
     download: 'Télécharger',
@@ -59,5 +59,8 @@ export default {
   },
   session: {
     expired: 'Session expirée : reconnectez-vous.',
+    idle: 'Session fermée après une période d’inactivité : reconnectez-vous.',
+    max: 'Session terminée : durée maximale atteinte. Reconnectez-vous.',
+    unreachable: 'Serveur injoignable : votre session n’a pas pu être vérifiée. Réessayez dans un instant (rechargez la page).',
   },
 };
