@@ -169,6 +169,10 @@ export default {
         title: 'Usage',
         body: 'Usage menu: all residences over 30 or 90 days, compared with the period before. Active employees, notes and logins day by day; adoption by role (seen this week, in the last 30 days, never logged in); use of each module by residence (“hidden”: module not offered).\nA residence’s page › Usage tab: the same figures for it alone.\nFigures only: no content or resident names.',
       },
+      documentation: {
+        title: 'Documentation',
+        body: 'Documentation menu: each step of the platform’s development, with its need, what was built, database migrations, pull requests and commits. Search (word, migration number, #PR), filter by area, direct link to a step to share. Written in French.',
+      },
     },
   },
   tour: {

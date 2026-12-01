@@ -16,7 +16,7 @@ const SECTIONS: { [R in keyof Guides]: Exclude<keyof Guides[R], 'intro'>[] } = {
   prepose: ['handover', 'notes', 'followUps', 'messages', 'agenda', 'residents', 'medications', 'incidents', 'absences'],
   infirmiere: ['priority', 'corrections', 'residents', 'health', 'incidents', 'statistics', 'announcements'],
   responsable: ['security', 'absences', 'team', 'settings', 'features', 'compliance', 'assistance'],
-  admin: ['residences', 'usage', 'features', 'security', 'audit', 'assistance', 'admins'],
+  admin: ['residences', 'usage', 'features', 'security', 'audit', 'assistance', 'admins', 'documentation'],
 };
 
 // Ce que chaque rôle doit lire : l'infirmière fait tout ce que fait le

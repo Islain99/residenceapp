@@ -13,6 +13,7 @@ export default {
     incidents: 'Incidents',
     statistics: 'Statistiques',
     usage: 'Utilisation',
+    documentation: 'Documentation',
     admin: 'Admin',
     profile: 'Mon profil',
     profileOf: 'Mon profil ({{name}})',

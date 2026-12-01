@@ -33,6 +33,31 @@ async function absent(who: string, shiftId: string) {
   return res.json().id as string;
 }
 
+// Un préposé propre au test : aucun autre fichier ne lui donne de quart ni
+// d'absence, quelle que soit l'heure où les tests tournent (un quart « dans
+// 2 heures » peut tomber le lendemain, où d'autres fichiers placent des absences).
+async function spareEmployee(label: string) {
+  const email = `${label}.${Date.now()}.${Math.random().toString(36).slice(2, 7)}@exemple.test`;
+  const user = await app.db.insertInto('users').values({
+    residence_id: RESIDENCE_A, email, password_hash: await hashPassword(PASSWORD),
+    first_name: 'Essai', last_name: label, role: 'prepose',
+  }).returning('id').executeTakeFirstOrThrow();
+  const token = (await passwordLogin(app, email, PASSWORD)).json().accessToken as string;
+  return { id: user.id, token };
+}
+
+// Quart et absence d'un employé désigné par son identifiant
+async function shiftFor(userId: string, workDate: string, startTime: string, endTime: string, shiftTypeId = typeId) {
+  const res = await call('responsable', 'POST', '/shifts', { userId, workDate, shiftTypeId, startTime, endTime, confirmAbsent: true });
+  expect(res.statusCode, res.body).toBe(201);
+  return res.json().id as string;
+}
+async function absentId(userId: string, shiftId: string) {
+  const res = await call('responsable', 'POST', '/absences', { type: 'personal', shiftId, userId });
+  expect(res.statusCode, res.body).toBe(201);
+  return res.json().id as string;
+}
+
 // Date et heure locales (résidence) dans N minutes
 async function localIn(minutes: number) {
   const { rows } = await sql<{ d: string; t: string }>`
@@ -175,22 +200,17 @@ describe('tâches périodiques', () => {
     // n'importe quelle heure de la journée. Les préposés fictifs peuvent tous
     // être pris à ce moment-là (quart de soir du préposé 3 ; préposé 4 absent
     // ou désactivé, préposé 2 changé de rôle par d'autres fichiers en parallèle).
-    const email = `remplacant.${Date.now()}@exemple.test`;
-    const spare = await app.db.insertInto('users').values({
-      residence_id: RESIDENCE_A, email, password_hash: await hashPassword(PASSWORD),
-      first_name: 'Remplaçant', last_name: 'Essai', role: 'prepose',
-    }).returning('id').executeTakeFirstOrThrow();
-    const spareToken = (await passwordLogin(app, email, PASSWORD)).json().accessToken as string;
-
+    const spare = await spareEmployee('Remplacant');
+    const absentee = await spareEmployee('Absent');
     const start = await localIn(30);
     const end = await localIn(90);
-    const s = await shift('prepose1', start.d, start.t, end.t < start.t ? '23:59' : end.t);
-    await absent('prepose1', s);
+    const s = await shiftFor(absentee.id, start.d, start.t, end.t < start.t ? '23:59' : end.t);
+    await absentId(absentee.id, s);
     const offer = (await call('responsable', 'POST', `/shifts/${s}/offers`, {})).json();
     const { candidates } = (await call('responsable', 'GET', `/shifts/${s}/candidates`)).json();
     expect(candidates.find((c: { id: string }) => c.id === spare.id)).toMatchObject({ eligible: true });
     const answer = await app.inject({
-      method: 'POST', url: `/shift-offers/${offer.id}/respond`, headers: bearer(spareToken), payload: { available: true },
+      method: 'POST', url: `/shift-offers/${offer.id}/respond`, headers: bearer(spare.token), payload: { available: true },
     });
     expect(answer.statusCode, answer.body).toBe(200);
 
@@ -208,8 +228,9 @@ describe('tâches périodiques', () => {
   it('rappel à la responsable 12 h avant, une seule fois ; offre d’un quart commencé : fermée', async () => {
     const soon = await localIn(120);
     const soonEnd = await localIn(150);
-    const s = await shift('prepose2', soon.d, soon.t, soonEnd.t < soon.t ? '23:59' : soonEnd.t, typeB);
-    await absent('prepose2', s);
+    const absentee = await spareEmployee('Rappel');
+    const s = await shiftFor(absentee.id, soon.d, soon.t, soonEnd.t < soon.t ? '23:59' : soonEnd.t, typeB);
+    await absentId(absentee.id, s);
     expect((await runAbsenceJobs(app)).reminded).toBeGreaterThanOrEqual(1);
     const reminded = await app.db.selectFrom('absence_shifts').select('reminded_at').where('shift_id', '=', s).executeTakeFirstOrThrow();
     expect(reminded.reminded_at).not.toBeNull();
@@ -219,8 +240,9 @@ describe('tâches périodiques', () => {
 
     const past = await localIn(-30);
     const pastEnd = await localIn(-5);
-    const started = await shift('prepose3', past.d, past.t, pastEnd.t < past.t ? '23:59' : pastEnd.t, typeB);
-    await absent('prepose3', started);
+    const late = await spareEmployee('Commence');
+    const started = await shiftFor(late.id, past.d, past.t, pastEnd.t < past.t ? '23:59' : pastEnd.t, typeB);
+    await absentId(late.id, started);
     const offer = await app.db.insertInto('shift_offers').values({
       residence_id: RESIDENCE_A, shift_id: started, role: 'prepose', offered_by: ids.userId('responsable'),
     }).returning('id').executeTakeFirstOrThrow();
