@@ -157,7 +157,7 @@ function MobileTab({ icon, label, active, badge }: { icon: NavIconName; label: s
 export function Layout() {
   const { t } = useTranslation();
   const user = useUser();
-  const { logout, sharedDevice, assistance } = useAuth();
+  const { logout, assistance } = useAuth();
   const { canAny } = useAccess();
   // Modules masqués pour cette personne (fonctionnalités activables) ; en
   // assistance, la messagerie reste privée (l'API la refuse aussi)
@@ -187,7 +187,7 @@ export function Layout() {
 
   return (
     <div className="min-h-dvh pb-[var(--nav-h)] md:pb-0">
-      {sharedDevice && <IdleLogout />}
+      <IdleLogout />
       <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur">
         <OfflineBanner />
         <AssistanceBanner />

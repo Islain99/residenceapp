@@ -483,4 +483,20 @@ export const STEPS: DevStep[] = [
     ],
     commits: [],
   },
+  {
+    id: 'sessions', number: 27, title: 'Durée des sessions', dates: '2026-12-01',
+    prs: [], branches: ['fix/sessions'], status: 'review', area: 'plateforme',
+    goal: 'Une session restait ouverte indéfiniment : chaque renouvellement automatique redonnait 12 h, même sans personne devant l’écran. À l’inverse, une simple coupure réseau renvoyait à la page de connexion. Fermer les sessions inactives, laisser l’administration régler les durées, et ne déconnecter que sur refus réel.',
+    sections: [
+      { title: 'Ce qui a été fait', items: [
+        'Inactivité mesurée d’après les actions de la personne (clic, clavier, toucher), envoyée par l’interface à chaque renouvellement : un onglet resté ouvert ne prolonge plus la session.',
+        'Par défaut : 3 h sans action (15 min sur un appareil partagé), et au plus 12 h après la connexion. Appliqué par l’API, qui refuse le renouvellement (session_idle, session_max) et l’inscrit au journal.',
+        'Plateforme › Sécurité › Sessions : les trois durées, avec leurs limites, les valeurs par défaut et la dernière modification (auditée). Les sessions ouvertes suivent un nouveau réglage dans les 15 minutes.',
+        'Interface : avertissement avant la fin pour inactivité (« Je suis là ») et 5 minutes avant la durée maximale ; message sur la page de connexion qui dit pourquoi la session s’est fermée.',
+        'Une coupure réseau ou une erreur du serveur pendant le renouvellement ne déconnecte plus : la requête échoue comme une erreur réseau et la session est gardée. Au chargement de la page, quelques nouveaux essais, puis un avis « Serveur injoignable » si le serveur ne répond toujours pas.',
+      ] },
+    ],
+    migrations: ['0017_session_policy'],
+    commits: [],
+  },
 ];

@@ -67,7 +67,7 @@ const ROUTES: Record<string, keyof Audit['routes']> = {
 };
 
 // Actions que la personne fait sur son propre compte (pas de « compte de X »)
-const SELF_ACTIONS = ['login', 'logout', 'login_failed', 'refresh_reuse', 'account_activated', 'password_reset',
+const SELF_ACTIONS = ['login', 'logout', 'login_failed', 'refresh_reuse', 'session_idle', 'session_max', 'account_activated', 'password_reset',
   'password_reset_requested', 'handover', 'mfa_enabled', 'mfa_backup_codes', 'password_change',
   'password_change_failed', 'profile_update'];
 

@@ -410,6 +410,15 @@ export interface NotificationPreferences {
   user_id: string;
 }
 
+export interface PlatformSettings {
+  id: Generated<boolean>;
+  session_idle_minutes: Generated<number>;
+  session_max_hours: Generated<number>;
+  shared_idle_minutes: Generated<number>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+}
+
 export interface PushSubscriptions {
   auth: string;
   created_at: Generated<Timestamp>;
@@ -427,8 +436,10 @@ export interface RefreshTokens {
   created_at: Generated<Timestamp>;
   expires_at: Timestamp;
   id: Generated<string>;
+  last_activity_at: Generated<Timestamp>;
   revoked_at: Timestamp | null;
   rotated_at: Timestamp | null;
+  session_started_at: Generated<Timestamp>;
   shared_device: Generated<boolean>;
   token_hash: string;
   user_agent: string | null;
@@ -631,6 +642,7 @@ export interface DB {
   note_versions: NoteVersions;
   notes: Notes;
   notification_preferences: NotificationPreferences;
+  platform_settings: PlatformSettings;
   push_subscriptions: PushSubscriptions;
   refresh_tokens: RefreshTokens;
   residence_features: ResidenceFeatures;

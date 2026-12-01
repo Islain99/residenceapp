@@ -3,6 +3,7 @@
 // durée de session, désactivation et changement de rôle immédiats.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../src/app.js';
+import { hashToken } from '../src/lib/tokens.js';
 import { bearer, buildTestApp, loginAs, PASSWORD, seedIds } from './helpers.js';
 
 let app: App;
@@ -130,13 +131,15 @@ describe('session', () => {
     expect(cookieOf(refreshed)).not.toContain('Max-Age');
   });
 
-  it('le jeton de rafraîchissement expire après 12 h', async () => {
-    const { refreshToken } = (await login('prepose2@exemple.test')).json();
-    const row = await app.db.selectFrom('refresh_tokens').select(['created_at', 'expires_at'])
-      .orderBy('created_at', 'desc').executeTakeFirstOrThrow();
+  it('le jeton de rafraîchissement expire à la fin de la session (inactivité, 3 h par défaut)', async () => {
+    const res = (await login('prepose2@exemple.test')).json();
+    const row = await app.db.selectFrom('refresh_tokens').select(['created_at', 'expires_at', 'session_started_at'])
+      .where('token_hash', '=', hashToken(res.refreshToken)).executeTakeFirstOrThrow();
     const hours = (row.expires_at.getTime() - row.created_at.getTime()) / 3_600_000;
-    expect(hours).toBeCloseTo(12, 1);
-    expect(refreshToken).toBeTypeOf('string');
+    expect(hours).toBeLessThanOrEqual(3.01);
+    expect(res.session.idleMinutes).toBeGreaterThanOrEqual(15);
+    const maxHours = (Date.parse(res.session.maxEndsAt) - row.session_started_at.getTime()) / 3_600_000;
+    expect(maxHours).toBeGreaterThanOrEqual(1);
   });
 });
 

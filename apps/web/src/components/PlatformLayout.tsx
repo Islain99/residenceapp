@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
 import { useAuth, useUser } from '../auth/session';
+import { IdleLogout } from './IdleLogout';
 import type shellFr from '../i18n/fr/shell';
 import { cx } from '../lib/cx';
 import { fullName } from '../lib/format';
@@ -79,6 +80,7 @@ export function PlatformLayout() {
         {nav('flex gap-1 overflow-x-auto border-t border-line px-2 py-1 xl:hidden')}
       </header>
 
+      <IdleLogout />
       <main className="mx-auto max-w-5xl px-4 py-6">
         {platformNotice && (
           <p role="status" className="mb-4 flex items-start justify-between gap-3 rounded-lg bg-info-soft px-4 py-3 text-sm text-primary">

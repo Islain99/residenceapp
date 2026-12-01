@@ -22,6 +22,7 @@ import {
   BACKUP_CODE_COUNT, decryptSecret, encryptSecret, generateBackupCodes, generateSecret, hashBackupCode,
   looksLikeBackupCode, otpauthUrl, verifyTotp,
 } from '../lib/mfa.js';
+import { idleMinutesFor, sessionEnds, sessionPolicy } from '../lib/session-policy.js';
 import { generateRefreshToken, hashToken } from '../lib/tokens.js';
 import { toUserBody, USER_COLUMNS, UserBody } from '../lib/user-view.js';
 import { authenticate, MFA_ROLES, type AccessTokenPayload, type MfaTokenPayload, type Role } from '../auth.js';
@@ -36,8 +37,14 @@ const TokensBody = Type.Object({
   accessToken: Type.String(),
   refreshToken: Type.Optional(Type.String()),   // absent en mode cookie
   expiresIn: Type.Integer(),   // durée de vie du jeton d'accès, en secondes
-  // Session ouverte sur un appareil partagé : l'interface déconnecte après 15 min d'inactivité
+  // Session ouverte sur un appareil partagé (inactivité permise plus courte)
   sharedDevice: Type.Boolean(),
+  // Durée de la session (lib/session-policy.ts) : l'interface ferme la
+  // session après idleMinutes sans action, et au plus tard à maxEndsAt
+  session: Type.Object({
+    idleMinutes: Type.Integer(),
+    maxEndsAt: Type.String({ format: 'date-time' }),
+  }),
 });
 
 const LoginBody = Type.Intersect([TokensBody, Type.Object({ user: UserBody })]);
@@ -52,6 +59,8 @@ const MfaChallengeBody = Type.Object({
 // Jeton dans le corps (application mobile) ou, s'il est absent, dans le cookie (navigateur)
 const RefreshTokenInput = Type.Object({
   refreshToken: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
+  // Dernière action de la personne (clic, clavier…) ; absente : maintenant
+  lastActivityAt: Type.Optional(Type.String({ format: 'date-time' })),
 });
 
 // Mode cookie (navigateur) : le jeton de rafraîchissement est déposé dans un
@@ -64,6 +73,8 @@ export const ROTATION_GRACE_SECONDS = 30;
 
 const INVALID_CREDENTIALS = { error: 'invalid_credentials', message: 'Courriel ou mot de passe invalide.' };
 const INVALID_REFRESH = { error: 'invalid_refresh_token', message: 'Session expirée : se reconnecter.' };
+const SESSION_IDLE = { error: 'session_idle', message: 'Session fermée après une période d’inactivité : se reconnecter.' };
+const SESSION_MAX = { error: 'session_max', message: 'Session terminée : durée maximale atteinte. Se reconnecter.' };
 const accountLocked = (minutes: number) => ({
   error: 'account_locked',
   message: `Trop de mots de passe erronés : compte bloqué ${minutes} minutes. `
@@ -72,43 +83,52 @@ const accountLocked = (minutes: number) => ({
 
 const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
   const { db, config } = app;
-  const refreshTtlMs = config.REFRESH_TOKEN_TTL_HOURS * 60 * 60 * 1000;
-
-  // Émet un jeton d'accès + un jeton de rafraîchissement (stocké haché)
+  // Émet un jeton d'accès + un jeton de rafraîchissement (stocké haché).
+  // Le jeton expire à la fin de la session (inactivité ou durée maximale) ;
+  // la connexion et la dernière action passent d'un jeton au suivant.
   async function issueTokens(
     trx: typeof db,
     payload: AccessTokenPayload,
     userAgent: string | undefined,
     sharedDevice: boolean,
+    times: { startedAt: Date; lastActivityAt: Date } = { startedAt: new Date(), lastActivityAt: new Date() },
   ) {
+    const policy = await sessionPolicy(trx);
+    const ends = sessionEnds(policy, sharedDevice, times.startedAt, times.lastActivityAt);
     const refreshToken = generateRefreshToken();
     await trx.insertInto('refresh_tokens').values({
       user_id: payload.sub,
       token_hash: hashToken(refreshToken),
-      expires_at: new Date(Date.now() + refreshTtlMs),
+      expires_at: ends.end,
       user_agent: userAgent?.slice(0, 256) ?? null,
       shared_device: sharedDevice,
+      session_started_at: times.startedAt,
+      last_activity_at: times.lastActivityAt,
     }).execute();
     return {
       accessToken: app.jwt.sign(payload),
       refreshToken,
       expiresIn: config.ACCESS_TOKEN_TTL_MINUTES * 60,
       sharedDevice,
+      session: { idleMinutes: idleMinutesFor(policy, sharedDevice), maxEndsAt: ends.maxEnd.toISOString() },
     };
   }
 
   // Mode cookie : jeton dans le cookie, retiré du corps de la réponse.
   // Appareil partagé : cookie de session (sans durée), effacé à la fermeture du navigateur.
-  function deliver<T extends { refreshToken: string }>(
+  function deliver<T extends { refreshToken: string; session: { idleMinutes: number; maxEndsAt: string } }>(
     reply: FastifyReply, tokens: T, useCookie: boolean, sharedDevice: boolean,
-  ) {
+  ): T | Omit<T, 'refreshToken'> {
     if (!useCookie) return tokens;
+    // Cookie gardé jusqu'à la fin maximale de la session (le serveur vérifie
+    // aussi l'inactivité) ; appareil partagé : effacé à la fermeture du navigateur
+    const maxAge = Math.max(1, Math.ceil((Date.parse(tokens.session.maxEndsAt) - Date.now()) / 1000));
     reply.setCookie(REFRESH_COOKIE, tokens.refreshToken, {
       httpOnly: true,
       secure: config.NODE_ENV === 'production',
       sameSite: 'strict',
       path: '/',
-      ...(sharedDevice ? {} : { maxAge: config.REFRESH_TOKEN_TTL_HOURS * 60 * 60 }),
+      ...(sharedDevice ? {} : { maxAge }),
     });
     const { refreshToken: _omitted, ...rest } = tokens;
     return rest;
@@ -445,11 +465,14 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
     // Le résultat est renvoyé (pas d'exception) pour que la révocation
     // en cas de réutilisation soit bien validée (COMMIT).
-    const result = await db.transaction().execute(async (trx) => {
+    type Issued = Awaited<ReturnType<typeof issueTokens>>;
+    type Outcome = { tokens: Issued; sharedDevice: boolean } | { ended: 'idle' | 'max' } | null;
+    const result = await db.transaction().execute(async (trx): Promise<Outcome> => {
       const row = await trx.selectFrom('refresh_tokens as t')
         .innerJoin('users as u', 'u.id', 't.user_id')
         .leftJoin('residences as r', 'r.id', 'u.residence_id')
-        .select(['t.id', 't.revoked_at', 't.rotated_at', 't.expires_at', 't.shared_device', 'u.id as user_id', 'u.role',
+        .select(['t.id', 't.revoked_at', 't.rotated_at', 't.expires_at', 't.shared_device', 't.session_started_at', 't.last_activity_at',
+                 'u.id as user_id', 'u.role',
                  'u.residence_id', 'u.is_active', 'r.is_active as residence_active'])
         .where('t.token_hash', '=', tokenHash)
         .forUpdate('t')   // deux rafraîchissements simultanés : le second attend
@@ -457,14 +480,29 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
       if (!row) return null;
       const active = row.is_active && (row.residence_id === null || row.residence_active !== false);
+
+      // Dernière action : celle que l'interface envoie, jamais dans le futur ni
+      // avant celle déjà connue ; sans valeur (client à jeton), maintenant
+      const now = new Date();
+      // Sans heure d'action fournie, aucune activité n'est comptée : un
+      // renouvellement automatique (onglet ouvert) ne prolonge pas la session
+      const claimed = request.body?.lastActivityAt ? new Date(request.body.lastActivityAt) : row.last_activity_at;
+      const lastActivityAt = new Date(Math.min(now.getTime(), Math.max(row.last_activity_at.getTime(), claimed.getTime())));
+      // Réglages en vigueur maintenant (un changement s'applique aux sessions ouvertes)
+      const ends = sessionEnds(await sessionPolicy(trx), row.shared_device, row.session_started_at, lastActivityAt);
+      const ended = ends.maxEnd <= now ? 'max' as const : ends.idleEnd <= now ? 'idle' as const : null;
       const issue = () => issueTokens(trx, { sub: row.user_id, rid: row.residence_id, role: row.role as Role },
-        request.headers['user-agent'], row.shared_device);
+        request.headers['user-agent'], row.shared_device, { startedAt: row.session_started_at, lastActivityAt });
 
       // Remplacé à l'instant : même navigateur dont la réponse s'est perdue
       // (rechargement pendant le renouvellement). Nouvelle session, pas d'alerte.
       const graceUntil = row.rotated_at ? row.rotated_at.getTime() + ROTATION_GRACE_SECONDS * 1000 : 0;
+      // expires_at dépassé : session fermée par le serveur (changement de rôle
+      // ou de mot de passe, suspension…) ou fin de session déjà calculée
+      const expired = row.expires_at <= now;
       if (row.revoked_at !== null && row.rotated_at !== null && Date.now() < graceUntil) {
-        if (row.expires_at <= new Date() || !active) return null;
+        if (ended) return { ended };
+        if (expired || !active) return null;
         return { tokens: await issue(), sharedDevice: row.shared_device };
       }
 
@@ -478,18 +516,24 @@ const authRoutes: FastifyPluginAsyncTypebox = async (app) => {
         return null;
       }
 
-      if (row.expires_at <= new Date() || !active) {
-        await trx.updateTable('refresh_tokens').set({ revoked_at: new Date() }).where('id', '=', row.id).execute();
+      if (ended || expired || !active) {
+        await trx.updateTable('refresh_tokens').set({ revoked_at: now }).where('id', '=', row.id).execute();
+        if (ended) {
+          await audit(trx, {
+            action: ended === 'idle' ? 'session_idle' : 'session_max', entity: 'user', entityId: row.user_id, userId: row.user_id,
+            residenceId: row.residence_id, ip: request.ip,
+          });
+          return { ended };
+        }
         return null;
       }
-      const now = new Date();
       await trx.updateTable('refresh_tokens').set({ revoked_at: now, rotated_at: now }).where('id', '=', row.id).execute();
       return { tokens: await issue(), sharedDevice: row.shared_device };
     });
 
-    if (!result) {
+    if (result === null || 'ended' in result) {
       if (presented.fromCookie) clearCookie(reply);
-      return reply.code(401).send(INVALID_REFRESH);
+      return reply.code(401).send(result === null ? INVALID_REFRESH : result.ended === 'idle' ? SESSION_IDLE : SESSION_MAX);
     }
     return deliver(reply, result.tokens, presented.fromCookie, result.sharedDevice);
   });

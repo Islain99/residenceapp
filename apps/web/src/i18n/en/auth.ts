@@ -61,5 +61,8 @@ export default {
   },
   session: {
     expired: 'Session expired: please sign in again.',
+    idle: 'Session closed after a period of inactivity: sign in again.',
+    max: 'Session ended: maximum length reached. Sign in again.',
+    unreachable: 'Server unreachable: your session couldn’t be checked. Try again in a moment (reload the page).',
   },
 } satisfies Translation<typeof fr>;
