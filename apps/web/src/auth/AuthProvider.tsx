@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import i18n, { applyLanguage, savedLanguage } from '../i18n';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  api, isSharedDevice, onAssistanceEnded, onSessionExpired, refreshSession, sessionEndReason, setAccessToken, setAssistanceToken,
+  api, isSharedDevice, SessionUnavailable, onAssistanceEnded, onSessionExpired, refreshSession, sessionEndReason, setAccessToken, setAssistanceToken,
   setSessionInfo, setSharedDevice,
 } from '../api/client';
 import type { AssistanceSession, LoginSession, MfaChallenge, MfaSetup, User } from '../api/types';
@@ -21,6 +21,20 @@ async function syncLanguage(user: User): Promise<User> {
   }
   if (chosen === user.locale) return user;
   return api<User>('/auth/me', { method: 'PATCH', body: { locale: chosen } }).catch(() => user);
+}
+
+// Au chargement : quelques essais si le serveur ne répond pas (redémarrage,
+// réseau qui revient), avant d'abandonner
+async function restore(): Promise<boolean> {
+  for (const wait of [1_000, 3_000]) {
+    try {
+      return await refreshSession();
+    } catch (error) {
+      if (!(error instanceof SessionUnavailable)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return refreshSession();
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -80,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        if (await refreshSession()) {
+        if (await restore()) {
           const me = await api<User>('/auth/me');
           if (!cancelled) {
             setShared(isSharedDevice());
@@ -92,8 +106,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (reason === 'session_idle') setNotice(i18n.t('auth.session.idle'));
           if (reason === 'session_max') setNotice(i18n.t('auth.session.max'));
         }
-      } catch {
-        // pas de session : écran de connexion
+      } catch (error) {
+        // Serveur injoignable : écran de connexion avec un avis ; le cookie
+        // reste valable, un rechargement plus tard rouvre la session
+        if (!cancelled && error instanceof SessionUnavailable) setNotice(i18n.t('auth.session.unreachable'));
       } finally {
         if (!cancelled) setReady(true);
       }

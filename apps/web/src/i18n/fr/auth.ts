@@ -61,5 +61,6 @@ export default {
     expired: 'Session expirée : reconnectez-vous.',
     idle: 'Session fermée après une période d’inactivité : reconnectez-vous.',
     max: 'Session terminée : durée maximale atteinte. Reconnectez-vous.',
+    unreachable: 'Serveur injoignable : votre session n’a pas pu être vérifiée. Réessayez dans un instant (rechargez la page).',
   },
 };

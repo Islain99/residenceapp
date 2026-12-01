@@ -6,6 +6,8 @@
 //     « cookie »), illisible ici. Un rechargement de page restaure la session
 //     par POST /auth/refresh.
 //   * Un 401 déclenche un seul rafraîchissement puis rejoue la requête.
+//     Seul un refus de l'API ferme la session : une coupure réseau ou une
+//     erreur du serveur pendant le rafraîchissement la garde (SessionUnavailable).
 //     Plusieurs onglets ne rafraîchissent jamais en même temps (Web Locks) :
 //     présenter deux fois le même jeton ferait révoquer toutes les sessions.
 //   * Durée : le renouvellement envoie l'heure de la dernière action de la
@@ -83,14 +85,26 @@ export function onSessionExpired(handler: () => void) {
   onSessionLost = handler;
 }
 
+// Le serveur n'a pas pu répondre (réseau coupé, erreur 5xx, trop de
+// requêtes) : la session n'est PAS perdue, on réessaiera plus tard.
+export class SessionUnavailable extends Error {}
+
+// Vrai : session renouvelée. Faux : refusée par l'API (session terminée,
+// jeton inconnu ou révoqué). SessionUnavailable : impossible de savoir.
 async function doRefresh(): Promise<boolean> {
   const at = lastActivity();
-  const res = await fetch('/api/auth/refresh', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(at > 0 ? { lastActivityAt: new Date(at).toISOString() } : {}),
-    credentials: 'same-origin',
-  });
+  let res: Response;
+  try {
+    res = await fetch('/api/auth/refresh', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(at > 0 ? { lastActivityAt: new Date(at).toISOString() } : {}),
+      credentials: 'same-origin',
+    });
+  } catch {
+    throw new SessionUnavailable('network');
+  }
+  if (res.status === 429 || res.status >= 500) throw new SessionUnavailable(String(res.status));
   if (!res.ok) {
     const body = await res.json().catch(() => null) as { error?: string } | null;
     endedBecause = body?.error ?? null;
@@ -106,12 +120,14 @@ async function doRefresh(): Promise<boolean> {
   return true;
 }
 
+// Un seul renouvellement à la fois, dans cet onglet et entre les onglets.
+// Rejette avec SessionUnavailable si le serveur n'a pas pu répondre.
 export function refreshSession(): Promise<boolean> {
   refreshing ??= (
     'locks' in navigator
       ? navigator.locks.request('session-refresh', doRefresh)
       : doRefresh()
-  ).catch(() => false).finally(() => { refreshing = null; });
+  ).finally(() => { refreshing = null; });
   return refreshing;
 }
 
@@ -170,7 +186,15 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
 
   if (res.status === 401 && !path.startsWith('/auth/')) {
-    if (await refreshSession()) {
+    let renewed: boolean;
+    try {
+      renewed = await refreshSession();
+    } catch {
+      // Réseau coupé ou serveur en difficulté : on garde la session, la
+      // requête échoue comme une erreur réseau (nouvel essai plus tard)
+      throw new ApiError(0, 'network', i18n.t('common.network'));
+    }
+    if (renewed) {
       res = await send();
     } else {
       onSessionLost();
