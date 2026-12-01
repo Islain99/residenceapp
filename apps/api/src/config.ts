@@ -20,7 +20,6 @@ const ConfigSchema = Type.Object({
   ACCESS_TOKEN_TTL_MINUTES: Type.Integer({ minimum: 1, maximum: 60, default: 15 }),
   // Durée d'une session (jeton de rafraîchissement) : un quart de travail + marge.
   // Avec « appareil partagé », le cookie disparaît en plus à la fermeture du navigateur.
-  REFRESH_TOKEN_TTL_HOURS: Type.Integer({ minimum: 1, maximum: 24 * 90, default: 12 }),
   // Requêtes de connexion par minute et par adresse IP. Large : tout le
   // personnel d'une résidence partage souvent la même adresse (Wi-Fi).
   LOGIN_RATE_LIMIT_MAX: Type.Integer({ minimum: 1, default: 30 }),

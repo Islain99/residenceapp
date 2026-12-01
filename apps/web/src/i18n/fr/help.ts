@@ -25,7 +25,7 @@ export default {
     },
     shared: {
       title: 'Ordinateur ou tablette partagé au poste',
-      body: 'Cocher « Appareil partagé » à la connexion.\nLa session se ferme après 15 minutes sans activité, et à la fermeture du navigateur.\nToujours se déconnecter en partant.',
+      body: 'Cocher « Appareil partagé » à la connexion.\nLa session se ferme après 15 minutes sans activité (durée réglée par l’administration), et à la fermeture du navigateur.\nToujours se déconnecter en partant.',
     },
     privacy: {
       title: 'Confidentialité (Loi 25)',

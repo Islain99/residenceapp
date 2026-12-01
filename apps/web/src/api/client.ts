@@ -8,9 +8,14 @@
 //   * Un 401 déclenche un seul rafraîchissement puis rejoue la requête.
 //     Plusieurs onglets ne rafraîchissent jamais en même temps (Web Locks) :
 //     présenter deux fois le même jeton ferait révoquer toutes les sessions.
+//   * Durée : le renouvellement envoie l'heure de la dernière action de la
+//     personne (lib/activity.ts). L'API ferme la session après la période
+//     d'inactivité ou la durée maximale réglées par l'administration de la
+//     plateforme ; l'interface affiche les avertissements (IdleLogout).
 
 import i18n, { currentLanguage } from '../i18n';
 import { API_ERRORS_EN } from '../i18n/api-errors';
+import { lastActivity } from '../lib/activity';
 
 // Messages de l'API : rédigés en français par le serveur. Interface en
 // anglais : message traduit d'après le code d'erreur (i18n/api-errors.ts),
@@ -32,6 +37,14 @@ export class ApiError extends Error {
 let accessToken: string | null = null;
 let sharedDevice = false;           // session ouverte avec « appareil partagé » (selon l'API)
 let refreshing: Promise<boolean> | null = null;
+// Durée de la session en cours, d'après l'API (connexion et renouvellements)
+export interface SessionInfo {
+  idleMinutes: number;
+  maxEndsAt: string;
+}
+let session: SessionInfo | null = null;
+// Raison du dernier refus de renouvellement (session_idle, session_max…)
+let endedBecause: string | null = null;
 let onSessionLost: () => void = () => {};
 // Accès d'assistance (admin plateforme) : jeton de consultation d'une
 // résidence, en mémoire seulement. Utilisé pour toutes les requêtes sauf
@@ -56,8 +69,14 @@ export function setSharedDevice(value: boolean) {
   sharedDevice = value;
 }
 
-// Appareil partagé : déconnexion après une période d'inactivité (IdleLogout)
+// Appareil partagé : période d'inactivité plus courte (IdleLogout)
 export const isSharedDevice = () => sharedDevice;
+
+export function setSessionInfo(value: SessionInfo | null) {
+  session = value;
+}
+export const sessionInfo = () => session;
+export const sessionEndReason = () => endedBecause;
 
 // Appelé quand la session ne peut pas être renouvelée (retour à la connexion)
 export function onSessionExpired(handler: () => void) {
@@ -65,19 +84,25 @@ export function onSessionExpired(handler: () => void) {
 }
 
 async function doRefresh(): Promise<boolean> {
+  const at = lastActivity();
   const res = await fetch('/api/auth/refresh', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: '{}',
+    body: JSON.stringify(at > 0 ? { lastActivityAt: new Date(at).toISOString() } : {}),
     credentials: 'same-origin',
   });
   if (!res.ok) {
+    const body = await res.json().catch(() => null) as { error?: string } | null;
+    endedBecause = body?.error ?? null;
     accessToken = null;
+    session = null;
     return false;
   }
-  const body = await res.json() as { accessToken: string; sharedDevice?: boolean };
+  const body = await res.json() as { accessToken: string; sharedDevice?: boolean; session?: SessionInfo };
   accessToken = body.accessToken;
   sharedDevice = body.sharedDevice ?? false;
+  session = body.session ?? null;
+  endedBecause = null;
   return true;
 }
 

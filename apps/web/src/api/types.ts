@@ -557,6 +557,8 @@ export interface LoginSession {
   accessToken: string;
   expiresIn: number;
   sharedDevice: boolean;
+  // Durée de la session : inactivité permise et fin au plus tard
+  session: { idleMinutes: number; maxEndsAt: string };
   user: User;
 }
 
@@ -941,3 +943,18 @@ export interface ShiftOffer {
 }
 
 export interface ShiftCheck { absent: boolean; weeklyHours: number; weeklyHoursWith: number; threshold: number; overThreshold: boolean }
+
+// Durée des sessions, commune à toute la plateforme (GET /platform/session-policy)
+export interface SessionPolicy {
+  idleMinutes: number;
+  maxHours: number;
+  sharedIdleMinutes: number;
+}
+type Limit = { min: number; max: number };
+export interface SessionPolicySettings {
+  policy: SessionPolicy;
+  defaults: SessionPolicy;
+  limits: Record<keyof SessionPolicy, Limit>;
+  updatedAt: string | null;
+  updatedBy: { id: string; firstName: string; lastName: string } | null;
+}

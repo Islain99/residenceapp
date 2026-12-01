@@ -5,6 +5,7 @@ import { useAuth } from '../auth/session';
 import i18n from '../i18n';
 import { api } from './client';
 import type {
+  SessionPolicy, SessionPolicySettings,
   AdminConversation, AnnouncementAcks, ConsultedMessage, Conversation, Message, MessagePage, MessagingSummary,
   Account, AccountInput, Appointment, AppointmentInput, AppointmentKind, AuditPage, Category, ResidentStats, Shift, ShiftType, StatsPeriod, FollowUp, Handover, ManagedCategory, Note, NoteDetail, NoteInput,
   NotePage, Resident, ResidentInput, ResidentSummary, StaffMember,
@@ -651,6 +652,17 @@ export const useSendTestPush = () =>
 // Envoi des courriels (admin plateforme)
 export const usePlatformEmail = () =>
   useQuery({ queryKey: ['platform', 'email'], queryFn: () => api<{ provider: string; from: string }>('/platform/email') });
+
+export const usePlatformSessionPolicy = () =>
+  useQuery({ queryKey: ['platform', 'session-policy'], queryFn: () => api<SessionPolicySettings>('/platform/session-policy') });
+
+export function useSaveSessionPolicy() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (policy: SessionPolicy) => api<SessionPolicySettings>('/platform/session-policy', { method: 'PUT', body: policy }),
+    onSuccess: (data) => queryClient.setQueryData(['platform', 'session-policy'], data),
+  });
+}
 
 export const useSendTestEmail = () =>
   useMutation({

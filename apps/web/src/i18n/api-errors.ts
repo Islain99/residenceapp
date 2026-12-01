@@ -139,4 +139,8 @@ export const API_ERRORS_EN: Record<string, string> = {
   candidate_unavailable: 'This employee is already working during this shift, or absent that day.',
   already_offered: 'This shift is already offered.',
   employee_absent: 'This employee is absent that day.',
+  // Durée des sessions (lib/session-policy.ts)
+  session_idle: 'Session closed after a period of inactivity: sign in again.',
+  session_max: 'Session ended: maximum length reached. Sign in again.',
+  invalid_session_policy: 'Invalid session settings: check the limits.',
 };

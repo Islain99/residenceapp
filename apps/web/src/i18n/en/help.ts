@@ -26,7 +26,7 @@ export default {
     },
     shared: {
       title: 'Shared computer or tablet at the station',
-      body: 'Check “Shared device” when signing in.\nThe session closes after 15 minutes without activity, and when the browser is closed.\nAlways sign out when you leave.',
+      body: 'Check “Shared device” when signing in.\nThe session closes after 15 minutes without activity (set by the administration), and when the browser is closed.\nAlways sign out when you leave.',
     },
     privacy: {
       title: 'Privacy (Quebec Law 25)',

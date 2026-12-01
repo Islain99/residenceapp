@@ -3,9 +3,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import i18n, { applyLanguage, savedLanguage } from '../i18n';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  api, isSharedDevice, onAssistanceEnded, onSessionExpired, refreshSession, setAccessToken, setAssistanceToken, setSharedDevice,
+  api, isSharedDevice, onAssistanceEnded, onSessionExpired, refreshSession, sessionEndReason, setAccessToken, setAssistanceToken,
+  setSessionInfo, setSharedDevice,
 } from '../api/client';
 import type { AssistanceSession, LoginSession, MfaChallenge, MfaSetup, User } from '../api/types';
+import { markActivity } from '../lib/activity';
 import { disablePush } from '../lib/push';
 import { AuthContext, type AssistanceState } from './session';
 
@@ -62,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAssistanceToken(null);
     setAssistance(null);
     setSharedDevice(false);
+    setSessionInfo(null);
     setUser(null);
     setShared(false);
     queryClient.clear();
@@ -70,8 +73,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Au chargement : le cookie de session (s'il existe) redonne un jeton d'accès
   useEffect(() => {
     onSessionExpired(() => {
+      const reason = sessionEndReason();
       clear();
-      setNotice(i18n.t('auth.session.expired'));
+      setNotice(i18n.t(reason === 'session_idle' ? 'auth.session.idle' : reason === 'session_max' ? 'auth.session.max' : 'auth.session.expired'));
     });
     let cancelled = false;
     (async () => {
@@ -82,6 +86,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setShared(isSharedDevice());
             setUser(await syncLanguage(me));
           }
+        } else if (!cancelled) {
+          // Retour sur la page après la fin de la session : on dit pourquoi
+          const reason = sessionEndReason();
+          if (reason === 'session_idle') setNotice(i18n.t('auth.session.idle'));
+          if (reason === 'session_max') setNotice(i18n.t('auth.session.max'));
         }
       } catch {
         // pas de session : écran de connexion
@@ -96,6 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const open = useCallback((res: LoginSession) => {
     setAccessToken(res.accessToken);
     setSharedDevice(res.sharedDevice);
+    setSessionInfo(res.session);
+    markActivity(true);   // la connexion compte comme une action
     setShared(res.sharedDevice);
     setNotice(null);
     setUser(res.user);
@@ -125,6 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Jeton gardé dès maintenant (le cookie de session est déjà posé) ; l'écran
     // des codes de secours reste affiché jusqu'à finish()
     setAccessToken(res.accessToken);
+    setSessionInfo(res.session);
     return { backupCodes: res.backupCodes, finish: () => open(res) };
   }, [open]);
 
