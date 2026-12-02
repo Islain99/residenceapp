@@ -71,7 +71,9 @@ describe('enregistrement', () => {
 
     // Le tableau de bord affiche la formule
     const list = await app.inject({ method: 'GET', url: '/platform/residences', headers: bearer(admin) });
-    expect(list.json().find((r: { id: string }) => r.id === RESIDENCE_A).formula).toBe('nurseJournal');
+    const summary = list.json().find((r: { id: string }) => r.id === RESIDENCE_A);
+    expect(summary.formula).toBe('nurseJournal');
+    expect(summary.hiddenModules).toEqual([]);   // masqués pour un rôle seulement
   });
 
   it('dépendance : refus avec la liste des conséquences, puis accord', async () => {

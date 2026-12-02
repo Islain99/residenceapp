@@ -26,7 +26,7 @@ export default {
     },
     shared: {
       title: 'Shared computer or tablet at the station',
-      body: 'Check “Shared device” when signing in.\nThe session closes after 15 minutes without activity, and when the browser is closed.\nAlways sign out when you leave.',
+      body: 'Check “Shared device” when signing in.\nThe session closes after 15 minutes without activity (set by the administration), and when the browser is closed.\nAlways sign out when you leave.',
     },
     privacy: {
       title: 'Privacy (Quebec Law 25)',
@@ -64,6 +64,18 @@ export default {
         title: 'Residents',
         body: 'Each resident’s file: room, emergency contact, special instructions, and their notes.',
       },
+      medications: {
+        title: 'Medications',
+        body: 'Medications: today’s administration record, by time; late doses come first.\nTap “Given” after the dose is taken. “Not given”: refused, held or missed, with the reason.\nAs-needed dose: “Give”, with the reason (e.g. pain).\nA data-entry mistake is cancelled with a reason (yours: within 24 hours); it stays visible, struck through.\nThe resident’s alerts (allergies, risks, diet) show with each dose.',
+      },
+      incidents: {
+        title: 'Report an incident or accident',
+        body: 'Incidents › “Report” (or from the resident’s page): when, where, what happened, what you did.\nSeverity A or B: incident (the resident wasn’t affected); C to I: accident.\nYou can complete your report until the nurse starts the analysis.\nThe nurse and the manager are told right away.',
+      },
+      absences: {
+        title: 'Absences and offered shifts',
+        body: 'Schedule › My absences › “Request leave”: vacation (14 days’ notice by default), personal or family leave, training. The preview shows the shifts affected and your vacation balance; the manager approves or refuses.\n“I can’t come in”: illness or emergency, for today or tomorrow. It applies right away and the manager is told. Don’t write medical information.\nA pending request can be cancelled; for an approved absence: “Ask to cancel”.\nSchedule › Offered shifts: “I’m available” for a shift to fill in your role. The manager chooses; if no one is chosen an hour before the shift, the first person available is confirmed automatically.',
+      },
     },
     infirmiere: {
       intro: 'On top of the team’s work: priority instructions, corrections, managing residents.',
@@ -83,12 +95,28 @@ export default {
         title: 'Announcements',
         body: 'Messages › Announcements: post an instruction for the whole team.\nEveryone confirms reading it; “Read by N — see who’s missing”.',
       },
+      health: {
+        title: 'Health record and medications',
+        body: 'Resident page › Health record: allergies, level of care, resuscitation, mobility, risks, diet, diagnoses, physician and pharmacy. Each change keeps the previous version.\nCare attendants see only the alerts (not the diagnoses or contact details).\nMedications: add, correct a data-entry mistake, stop with a reason. A dose or time change: stop it, then add the new one.\nDocuments: prescriptions, results, letters (PDF or photo); a removed document is archived, never deleted.',
+      },
+      incidents: {
+        title: 'Analyze an incident or accident',
+        body: 'Incidents: the whole register, with the year’s figures and the CSV export.\n“Analyze”: causes, then measures to prevent it from happening again.\nClosing requires the analysis, the measures and, for an accident, the date the family or representative was told.\nA report made by mistake is cancelled with a reason; a closed report is reopened with a reason.',
+      },
+      statistics: {
+        title: 'Statistics',
+        body: 'Statistics menu (nurse, manager), Residents tab: the month’s or year’s notes compared with the previous period, residents to keep an eye on (repeated falls, more priority instructions, many more notes than usual, doses not given), occupancy and ages, a table by resident you sort with a click.\nIncidents tab: reports compared with the previous year, residents at risk (at least two falls in 90 days), breakdowns by severity, type, location, time and day, time to analysis and to closing.\nIn a resident’s statistics: doses given and not given, their incidents.',
+      },
     },
     responsable: {
       intro: 'On top of everything the nurse does: the team, the residence’s settings and compliance.',
       security: {
         title: 'Two-factor authentication',
         body: 'Required for your account: a code from your authenticator app at each sign-in.\nKeep your backup codes somewhere safe; new ones can be generated in My profile.\nLost phone and codes: the platform administration resets your two-factor authentication.',
+      },
+      absences: {
+        title: 'Absences and replacements',
+        body: 'Schedule › Absences: requests to handle (short notice, blackout period, too many absent, over balance), shifts to fill, upcoming absences, history, vacation balances.\nA shift to fill: “Offer to the team” (same role only) or “Choose a replacement”; the week’s hours show, with a warning above the threshold (40 h by default).\nReminder if a shift isn’t filled 12 hours before; the first person available is confirmed automatically an hour before (purple in the schedule).\nBalances: enter each employee’s yearly entitlement (year starting May 1) and adjustments.\nAdministration › Absences: illness applied right away or not, notice, maximum absent, thresholds, blackout periods.',
       },
       team: {
         title: 'The team',
@@ -119,7 +147,7 @@ export default {
       },
       features: {
         title: 'A residence’s features',
-        body: 'A residence’s page › Features tab: what each role sees and can do. Hidden: the page disappears; View only: read without writing; Full: everything.\nStart with a plan (Complete, Essential, Nurse-kept journal), then adjust cell by cell: it becomes “Custom”.\nA setting never gives more than the role (“— (role)”); a module another one depends on is flagged before saving (no Journal, no Handover).\nExceptions for a person: a different level for one employee, with a reason; removed automatically if their role changes.\nNothing is deleted: turning a module back on brings its data back. Every change is logged and the manager gets an email; it applies within a minute.',
+        body: 'A residence’s page › Features tab: what each role sees and can do. Hidden: the page disappears; View only: read without writing; Full: everything.\nStart with a plan (Complete, Essential, Nurse-kept journal), then adjust cell by cell: it becomes “Custom”. Modules are grouped (Handover and journal, Communication, Residents and care, Staff); “Hide everywhere” and “Default” set a whole row at once.\nThe residences dashboard shows each one’s plan and hidden modules.\nA setting never gives more than the role (“— (role)”); a module another one depends on is flagged before saving (no Journal, no Handover).\nExceptions for a person: a different level for one employee, with a reason; removed automatically if their role changes.\nNothing is deleted: turning a module back on brings its data back. Every change is logged and the manager gets an email; it applies within a minute.',
       },
       security: {
         title: 'Security',
@@ -137,6 +165,14 @@ export default {
         title: 'Administrators',
         body: 'Invite another administrator; never deactivate yourself.\nLast resort (last admin without their phone): npm run mfa:reset on the server.',
       },
+      usage: {
+        title: 'Usage',
+        body: 'Usage menu: all residences over 30 or 90 days, compared with the period before. Active employees, notes and logins day by day; adoption by role (seen this week, in the last 30 days, never logged in); use of each module by residence (“hidden”: module not offered).\nA residence’s page › Usage tab: the same figures for it alone.\nFigures only: no content or resident names.',
+      },
+      documentation: {
+        title: 'Documentation',
+        body: 'Documentation menu: each step of the platform’s development, with its need, what was built, database migrations, pull requests and commits. Search (word, migration number, #PR), filter by area, direct link to a step to share. Written in French.',
+      },
     },
   },
   tour: {
@@ -153,7 +189,7 @@ export default {
       later: 'Later',
     },
     steps: {
-      welcome: { title: 'Welcome to the Logbook', body: 'Here is a short tour of the app. You can leave it at any time and start it again from the Help page.' },
+      welcome: { title: 'Welcome to Havria', body: 'Here is a short tour of the app. You can leave it at any time and start it again from the Help page.' },
       handoverTab: { title: 'The handover', body: 'Your starting point every shift: what happened since your last handover. The badge shows unread notes.' },
       handoverAck: { title: 'I’ve reviewed the handover', body: 'Once you have read it, confirm here. Priority instructions are confirmed one by one first.' },
       journalNew: { title: 'Write a note', body: 'Resident, category, what happened and what you did. The microphone lets you dictate the note.' },

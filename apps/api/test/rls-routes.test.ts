@@ -130,7 +130,7 @@ describe('changement de mot de passe : les essais erronés restent comptés', ()
 describe('aucune route de résidence ne contourne request.db', () => {
   // Fichiers sans transaction de résidence : routes publiques et plateforme
   // (admin, aucune résidence). Tous les autres passent par request.db.
-  const WITHOUT_RESIDENCE = ['health.ts', 'password.ts', 'platform.ts', 'platform-features.ts'];
+  const WITHOUT_RESIDENCE = ['health.ts', 'password.ts', 'platform.ts', 'platform-features.ts', 'platform-sessions.ts', 'platform-usage.ts'];
   const routesDir = resolve(dirname(fileURLToPath(import.meta.url)), '../src/routes');
 
   it.each(readdirSync(routesDir).filter((f) => f.endsWith('.ts') && !WITHOUT_RESIDENCE.includes(f)))(

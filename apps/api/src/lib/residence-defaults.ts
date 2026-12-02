@@ -12,7 +12,7 @@ export const DEFAULT_SHIFT_TYPES = [
   { label: 'Nuit', start_time: '23:00', end_time: '07:00' },
 ];
 
-// Pauses (pointage) : mêmes valeurs que la migration 0016
+// Pauses (pointage) : mêmes valeurs que la migration 0019
 export const DEFAULT_BREAK_TYPES = [
   { label: 'Pause', paid: true, expected_minutes: 15, max_minutes: 20 },
   { label: 'Repas', paid: false, expected_minutes: 30, max_minutes: 60 },

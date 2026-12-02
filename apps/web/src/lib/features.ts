@@ -7,6 +7,25 @@ import type {
 } from '../api/types';
 
 export const FEATURE_ROLES: FeatureRole[] = ['prepose', 'infirmiere', 'responsable'];
+
+// Regroupement des modules à l'écran (grille de la plateforme, tableau de
+// bord). Un module que l'API ajoute sans être listé ici va dans « Autres ».
+export type FeatureGroup = 'daily' | 'communication' | 'care' | 'staff' | 'other';
+export const FEATURE_GROUPS: { key: Exclude<FeatureGroup, 'other'>; features: FeatureKey[] }[] = [
+  { key: 'daily', features: ['handover', 'journal', 'priority', 'followUps', 'dictation'] },
+  { key: 'communication', features: ['messaging', 'announcements', 'agenda'] },
+  { key: 'care', features: ['residents', 'stats', 'health', 'medications', 'mar', 'documents', 'incidents'] },
+  { key: 'staff', features: ['schedule', 'absences'] },
+];
+
+export function groupCatalogue(catalogue: FeatureDef[]): { key: FeatureGroup; defs: FeatureDef[] }[] {
+  const groups: { key: FeatureGroup; defs: FeatureDef[] }[] = FEATURE_GROUPS.map((g) => ({
+    key: g.key, defs: g.features.flatMap((f) => catalogue.filter((d) => d.key === f)),
+  }));
+  const listed = new Set(FEATURE_GROUPS.flatMap((g) => g.features));
+  groups.push({ key: 'other', defs: catalogue.filter((d) => !listed.has(d.key)) });
+  return groups.filter((g) => g.defs.length > 0);
+}
 const RANK: Record<FeatureLevel, number> = { off: 0, read: 1, full: 2 };
 export const atLeast = (level: FeatureLevel, min: FeatureLevel) => RANK[level] >= RANK[min];
 

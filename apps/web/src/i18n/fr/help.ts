@@ -25,7 +25,7 @@ export default {
     },
     shared: {
       title: 'Ordinateur ou tablette partagé au poste',
-      body: 'Cocher « Appareil partagé » à la connexion.\nLa session se ferme après 15 minutes sans activité, et à la fermeture du navigateur.\nToujours se déconnecter en partant.',
+      body: 'Cocher « Appareil partagé » à la connexion.\nLa session se ferme après 15 minutes sans activité (durée réglée par l’administration), et à la fermeture du navigateur.\nToujours se déconnecter en partant.',
     },
     privacy: {
       title: 'Confidentialité (Loi 25)',
@@ -63,6 +63,18 @@ export default {
         title: 'Les résidents',
         body: 'Fiche de chaque résident : chambre, contact d’urgence, consignes particulières, et ses notes.',
       },
+      medications: {
+        title: 'Les médicaments',
+        body: 'Médicaments : la feuille d’administration du jour, par heure ; les doses en retard en premier.\nToucher « Donné » après la prise. « Non donné » : refusé, retenu ou omis, avec le motif.\nDose au besoin : « Donner », avec la raison (ex. douleur).\nUne erreur de saisie s’annule avec un motif (vous : pendant 24 heures) ; elle reste visible, barrée.\nLes alertes du résident (allergies, risques, régime) s’affichent avec chaque dose.',
+      },
+      incidents: {
+        title: 'Déclarer un incident ou un accident',
+        body: 'Incidents › « Déclarer » (ou depuis la fiche du résident) : quand, où, ce qui s’est passé, ce que vous avez fait.\nGravité A ou B : incident (le résident n’a pas été touché) ; de C à I : accident.\nVous pouvez compléter votre déclaration tant que l’infirmière n’a pas commencé l’analyse.\nL’infirmière et la responsable sont avisées tout de suite.',
+      },
+      absences: {
+        title: 'Absences et quarts offerts',
+        body: 'Horaires › Mes absences › « Demander un congé » : vacances (préavis de 14 jours par défaut), congé personnel ou familial, formation. L’aperçu montre les quarts touchés et votre solde de vacances ; la responsable approuve ou refuse.\n« Je ne peux pas venir » : maladie ou imprévu, pour aujourd’hui ou demain. L’absence s’applique tout de suite et la responsable est avisée. N’écrivez pas de renseignement médical.\nUne demande en attente s’annule ; une absence approuvée : « Demander l’annulation ».\nHoraires › Quarts offerts : « Je suis disponible » pour un quart à combler de votre rôle. La responsable choisit ; sans choix une heure avant le quart, le premier disponible est confirmé automatiquement.',
+      },
     },
     infirmiere: {
       intro: 'En plus du travail d’équipe : les consignes prioritaires, les corrections, la gestion des résidents.',
@@ -82,12 +94,28 @@ export default {
         title: 'Annonces',
         body: 'Messages › Annonces : publier une consigne pour toute l’équipe.\nChacun confirme sa lecture ; « Lue par N — voir qui manque ».',
       },
+      health: {
+        title: 'Dossier de santé et médicaments',
+        body: 'Fiche du résident › Dossier de santé : allergies, niveau de soins, réanimation, mobilité, risques, régime, diagnostics, médecin et pharmacie. Chaque modification garde la version précédente.\nLes préposés voient seulement les alertes (pas les diagnostics ni les coordonnées).\nMédicaments : ajouter, corriger une erreur de saisie, cesser avec un motif. Un changement de dose ou d’heure : cesser puis ajouter le nouveau.\nDocuments : ordonnances, résultats, lettres (PDF ou photo) ; un document retiré est archivé, jamais effacé.',
+      },
+      incidents: {
+        title: 'Analyser un incident ou un accident',
+        body: 'Incidents : tout le registre, avec les chiffres de l’année et l’export CSV.\n« Analyser » : causes, puis mesures pour éviter que ça se reproduise.\nFermer exige l’analyse, les mesures et, pour un accident, la date d’avis à la famille ou au représentant.\nUne déclaration faite par erreur s’annule avec un motif ; une déclaration fermée se rouvre avec un motif.',
+      },
+      statistics: {
+        title: 'Statistiques',
+        body: 'Menu Statistiques (infirmière, responsable), onglet Résidents : notes du mois ou de l’année comparées à la période précédente, résidents à surveiller (chutes répétées, plus de consignes prioritaires, beaucoup plus de notes que d’habitude, doses non données), occupation et âges, tableau par résident qu’on trie d’un clic.\nOnglet Incidents : déclarations comparées à l’année précédente, résidents à risque (au moins deux chutes en 90 jours), répartitions par gravité, type, lieu, moment et jour, délais jusqu’à l’analyse et à la fermeture.\nDans les statistiques d’un résident : doses données et non données, ses incidents.',
+      },
     },
     responsable: {
       intro: 'En plus de tout ce que fait l’infirmière : l’équipe, les réglages de la résidence et la conformité.',
       security: {
         title: 'Double authentification',
         body: 'Obligatoire pour votre compte : un code de votre application d’authentification à chaque connexion.\nGardez vos codes de secours en lieu sûr ; de nouveaux se génèrent dans Mon profil.\nTéléphone et codes perdus : l’administration de la plateforme réinitialise votre double authentification.',
+      },
+      absences: {
+        title: 'Absences et remplacements',
+        body: 'Horaires › Absences : demandes à traiter (préavis court, période bloquée, trop d’absents, solde dépassé), quarts à combler, absences à venir, historique, soldes de vacances.\nUn quart à combler : « Offrir à l’équipe » (seulement le même rôle) ou « Choisir un remplaçant » ; les heures de la semaine s’affichent, avec un avertissement au-delà du seuil (40 h par défaut).\nRappel si un quart n’est pas comblé 12 heures avant ; confirmation automatique du premier disponible une heure avant (couleur violette dans l’horaire).\nSoldes : inscrire le droit annuel de chaque employé (année du 1er mai) et les ajustements.\nAdministration › Absences : maladie appliquée d’office ou non, préavis, maximum d’absents, seuils, périodes bloquées.',
       },
       team: {
         title: 'L’équipe',
@@ -118,7 +146,7 @@ export default {
       },
       features: {
         title: 'Fonctionnalités d’une résidence',
-        body: 'Fiche d’une résidence › onglet Fonctionnalités : ce que chaque rôle voit et peut faire. Masqué : la page disparaît ; Consultation : lire sans écrire ; Complet : tout.\nCommencer par une formule (Complète, Essentielle, Journal infirmier), puis ajuster case par case : elle devient « Personnalisée ».\nUn réglage ne donne jamais plus que le rôle (« — (rôle) ») ; un module dont un autre dépend est signalé avant d’enregistrer (sans Journal, pas de Relève).\nExceptions par personne : un autre niveau pour un employé précis, avec un motif ; retirées d’office si son rôle change.\nRien n’est effacé : réactiver un module rend ses données. Chaque changement est inscrit au journal et la responsable reçoit un courriel ; il s’applique en moins d’une minute.',
+        body: 'Fiche d’une résidence › onglet Fonctionnalités : ce que chaque rôle voit et peut faire. Masqué : la page disparaît ; Consultation : lire sans écrire ; Complet : tout.\nCommencer par une formule (Complète, Essentielle, Journal infirmier), puis ajuster case par case : elle devient « Personnalisée ». Les modules sont regroupés (Relève et journal, Communication, Résidents et soins, Personnel) ; « Masquer partout » et « Par défaut » règlent une ligne d’un coup.\nLe tableau de bord des résidences indique la formule et les modules masqués de chacune.\nUn réglage ne donne jamais plus que le rôle (« — (rôle) ») ; un module dont un autre dépend est signalé avant d’enregistrer (sans Journal, pas de Relève).\nExceptions par personne : un autre niveau pour un employé précis, avec un motif ; retirées d’office si son rôle change.\nRien n’est effacé : réactiver un module rend ses données. Chaque changement est inscrit au journal et la responsable reçoit un courriel ; il s’applique en moins d’une minute.',
       },
       security: {
         title: 'Sécurité',
@@ -136,6 +164,14 @@ export default {
         title: 'Administrateurs',
         body: 'Inviter un autre administrateur ; jamais se désactiver soi-même.\nDernier recours (dernier admin sans téléphone) : npm run mfa:reset sur le serveur.',
       },
+      usage: {
+        title: 'Utilisation',
+        body: 'Menu Utilisation : toutes les résidences sur 30 ou 90 jours, comparées à la période d’avant. Employés actifs, notes et connexions jour par jour ; adoption par rôle (vus cette semaine, dans les 30 jours, jamais connectés) ; usage de chaque module par résidence (« masqué » : module non offert).\nFiche d’une résidence › onglet Utilisation : les mêmes chiffres pour elle seule.\nDes chiffres seulement : aucun contenu ni nom de résident.',
+      },
+      documentation: {
+        title: 'Documentation',
+        body: 'Menu Documentation : chaque étape du développement de la plateforme, avec son besoin, ce qui a été fait, les migrations de la base, les pull requests et les commits. Recherche (mot, numéro de migration, #PR), filtre par domaine, lien direct vers une étape à partager.',
+      },
     },
   },
   tour: {
@@ -152,7 +188,7 @@ export default {
       later: 'Plus tard',
     },
     steps: {
-      welcome: { title: 'Bienvenue dans le Journal de bord', body: 'Voici une courte visite de l’application. Vous pouvez la quitter à tout moment et la relancer depuis la page Aide.' },
+      welcome: { title: 'Bienvenue dans Havria', body: 'Voici une courte visite de l’application. Vous pouvez la quitter à tout moment et la relancer depuis la page Aide.' },
       handoverTab: { title: 'La relève', body: 'Votre point de départ à chaque quart : ce qui s’est passé depuis votre dernière relève. La pastille indique les notes non lues.' },
       handoverAck: { title: 'J’ai pris connaissance', body: 'Après avoir lu, confirmez ici. Les consignes prioritaires se confirment d’abord une à une.' },
       journalNew: { title: 'Écrire une note', body: 'Résident, catégorie, ce qui s’est passé et ce que vous avez fait. Le micro permet de dicter la note.' },

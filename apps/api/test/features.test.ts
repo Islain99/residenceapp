@@ -3,11 +3,18 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../src/app.js';
 import {
-  effectiveFeatures, FEATURE_KEYS, FEATURE_ROLES, FEATURES, FeatureStore, FORMULAS, formulaOf, type Level,
+  effectiveFeatures, FEATURE_KEYS, FEATURE_ROLES, FEATURES, FeatureStore, FORMULAS, formulaOf, hiddenFeatures, type Level,
 } from '../src/lib/features.js';
-import { bearer, buildTestApp, caller, ensureResidenceB, loginAll, loginAs, RESIDENCE_A, RESIDENCE_B, seedIds } from './helpers.js';
+import { bearer, buildTestApp, caller, ensureResidenceB, grantAssistance, loginAll, loginAs, RESIDENCE_A, RESIDENCE_B, seedIds } from './helpers.js';
 
 describe('calcul des niveaux', () => {
+  it('modules masqués pour tous les rôles (tableau de bord), dépendances comprises', () => {
+    expect(hiddenFeatures({})).toEqual([]);
+    expect(hiddenFeatures(FORMULAS.essential).sort()).toEqual(
+      ['absences', 'agenda', 'announcements', 'documents', 'mar', 'medications', 'messaging', 'schedule'].sort());
+    expect(hiddenFeatures(FORMULAS.nurseJournal)).toEqual([]);
+  });
+
   it('sans réglage : le comportement d’avant (plafond de chaque rôle)', () => {
     expect(effectiveFeatures('prepose')).toMatchObject({
       handover: 'full', journal: 'full', priority: 'off', followUps: 'full', messaging: 'full',
@@ -159,7 +166,7 @@ describe('GET /features', () => {
   it('accès d’assistance : les niveaux de la responsable', async () => {
     await setRole(RESIDENCE_A, 'agenda', 'responsable', 'read');
     const resp = await loginAs(app, 'responsable@exemple.test');
-    const grant = await app.inject({ method: 'POST', url: '/assistance', headers: bearer(resp), payload: { hours: 1 } });
+    const grant = await grantAssistance(app, resp);
     expect(grant.statusCode, grant.body).toBe(201);
     const admin = await loginAs(app, 'admin@exemple.test');
     const start = await app.inject({ method: 'POST', url: `/platform/assistance/${grant.json().id}/start`, headers: bearer(admin) });

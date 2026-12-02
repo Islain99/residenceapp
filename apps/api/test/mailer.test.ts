@@ -16,7 +16,7 @@ function stubFetch(status = 200, body = '{}') {
 
 describe('envoi des courriels par API', () => {
   it('adresse d’expédition : nom et courriel', () => {
-    expect(parseFrom('Journal de bord <no-reply@exemple.ca>')).toEqual({ name: 'Journal de bord', email: 'no-reply@exemple.ca' });
+    expect(parseFrom('Havria <no-reply@exemple.ca>')).toEqual({ name: 'Havria', email: 'no-reply@exemple.ca' });
     expect(parseFrom('no-reply@exemple.ca')).toEqual({ email: 'no-reply@exemple.ca' });
   });
 

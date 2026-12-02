@@ -32,8 +32,8 @@ export default {
     backupIntro: 'If you lose your phone, these codes will let you sign in.',
     backupKeep: 'Write them down or print them',
     backupKeepEnd: 'and keep them somewhere safe: they won’t be shown again.',
-    backupFileTitle: 'Logbook — backup codes (each works only once)',
-    backupFileName: 'logbook-backup-codes.txt',
+    backupFileTitle: 'Havria — backup codes (each works only once)',
+    backupFileName: 'havria-backup-codes.txt',
     copy: 'Copy',
     copied: 'Copied ✓',
     download: 'Download',
@@ -61,5 +61,8 @@ export default {
   },
   session: {
     expired: 'Session expired: please sign in again.',
+    idle: 'Session closed after a period of inactivity: sign in again.',
+    max: 'Session ended: maximum length reached. Sign in again.',
+    unreachable: 'Server unreachable: your session couldn’t be checked. Try again in a moment (reload the page).',
   },
 } satisfies Translation<typeof fr>;

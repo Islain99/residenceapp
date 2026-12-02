@@ -42,15 +42,17 @@ export interface Column {
   value: number;
   title: string;            // titre de l'info-bulle (ex. « lundi 12 octobre »)
   details?: ReactNode;      // contenu de l'info-bulle sous la valeur
+  previous?: number;        // même rang dans la période précédente : trait gris
 }
 
 // format : texte d'une valeur (« 3 notes ») ; par défaut, des notes
-export function ColumnChart({ columns, label, format, height = 160 }: {
+export function ColumnChart({ columns, label, format, height = 160, previousText }: {
   columns: Column[]; label: string; format?: (n: number) => string; height?: number;
+  previousText?: (n: number) => string;   // info-bulle : la valeur de la période précédente
 }) {
   const { t } = useTranslation();
   const [active, setActive] = useState<string | null>(null);
-  const max = Math.max(1, ...columns.map((c) => c.value));
+  const max = Math.max(1, ...columns.flatMap((c) => [c.value, c.previous ?? 0]));
   const current = columns.find((c) => c.key === active);
   const plural = format ?? ((n: number) => t('residents.chart.notes', { count: n }));
 
@@ -66,8 +68,12 @@ export function ColumnChart({ columns, label, format, height = 160 }: {
             onMouseEnter={() => setActive(c.key)}
             onFocus={() => setActive(c.key)}
             onBlur={() => setActive(null)}
-            className="group flex h-full min-w-0 flex-1 items-end focus:outline-none"
+            className="group relative flex h-full min-w-0 flex-1 items-end focus:outline-none"
           >
+            {c.previous !== undefined && c.previous > 0 && (
+              <span aria-hidden className="absolute inset-x-0 h-0.5 rounded-full bg-chart-previous"
+                style={{ bottom: `calc(${(c.previous / max) * 100}% - 1px)` }} />
+            )}
             <span
               className={cx('block w-full rounded-t bg-chart transition-opacity',
                 active && active !== c.key && 'opacity-40', 'group-focus-visible:ring-2 group-focus-visible:ring-primary')}
@@ -87,6 +93,7 @@ export function ColumnChart({ columns, label, format, height = 160 }: {
         <div role="status" className="pointer-events-none absolute right-0 top-0 z-[1] min-w-40 rounded-lg border border-line bg-surface p-2 text-xs shadow-md">
           <p className="font-semibold first-letter:uppercase">{current.title}</p>
           <p className="tabular-nums">{plural(current.value)}</p>
+          {current.previous !== undefined && <p className="tabular-nums text-muted">{previousText?.(current.previous)}</p>}
           {current.details}
         </div>
       )}
@@ -125,5 +132,75 @@ export function CompareBars({ rows, currentLabel, previousLabel }: {
         ))}
       </ul>
     </figure>
+  );
+}
+
+// ---------------------------------------------------------------------
+// Barres horizontales, une série : libellé, barre, valeur. shade : teinte
+// séquentielle (0 à 1, plus foncé = plus grave) au lieu de la couleur unie.
+// ---------------------------------------------------------------------
+export interface BarRow { key: string; label: ReactNode; value: number; shade?: number; hint?: string }
+
+export function HBars({ rows, label, labelWidth = '9rem', format }: {
+  rows: BarRow[]; label: string; labelWidth?: string; format?: (n: number) => string;
+}) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <ul className="flex flex-col gap-2.5" aria-label={label}>
+      {rows.map((r) => (
+        <li key={r.key} className="grid items-center gap-x-3 text-sm" style={{ gridTemplateColumns: `minmax(0, ${labelWidth}) 1fr 3.5rem` }}
+          title={r.hint}>
+          <span className="truncate">{r.label}</span>
+          <span className="h-3" aria-hidden>
+            <span className={cx('block h-3 rounded-r', r.shade === undefined && 'bg-chart')}
+              style={{
+                width: `${(r.value / max) * 100}%`, minWidth: r.value ? 2 : 0,
+                ...(r.shade !== undefined ? { background: `color-mix(in oklab, var(--color-chart-strong) ${Math.round(r.shade * 100)}%, var(--color-chart-faint))` } : {}),
+              }} />
+          </span>
+          <span className="text-right font-semibold tabular-nums">{format ? format(r.value) : r.value}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// ---------------------------------------------------------------------
+// Barre segmentée : un tout en parties (ex. employés vus cette semaine, ce
+// mois-ci, avant, jamais). Teintes d'une même rampe, 2 px d'espace, légende.
+// ---------------------------------------------------------------------
+export interface Segment { key: string; label: string; value: number; className: string }
+
+export function SegmentBar({ segments, label, total }: { segments: Segment[]; label: string; total?: number }) {
+  const sum = total ?? segments.reduce((n, s) => n + s.value, 0);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-sunken" role="img"
+        aria-label={`${label} : ${segments.map((s) => `${s.label} ${s.value}`).join(', ')}`}>
+        {sum > 0 && segments.filter((s) => s.value > 0).map((s) => (
+          <span key={s.key} className={cx('h-full', s.className)} style={{ width: `${(s.value / sum) * 100}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function SegmentLegend({ segments }: { segments: Omit<Segment, 'value'>[] }) {
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+      {segments.map((s) => (
+        <li key={s.key} className="flex items-center gap-1.5"><span className={cx('inline-block size-3 rounded-sm', s.className)} />{s.label}</li>
+      ))}
+    </ul>
+  );
+}
+
+// Légende d'un graphique avec la période précédente (trait gris)
+export function PreviousLegend({ currentLabel, previousLabel }: { currentLabel: string; previousLabel: string }) {
+  return (
+    <p className="mb-3 flex flex-wrap gap-4 text-xs text-muted">
+      <span className="flex items-center gap-1.5"><span className="inline-block size-3 rounded-sm bg-chart" />{currentLabel}</span>
+      <span className="flex items-center gap-1.5"><span className="inline-block h-0.5 w-3 rounded-full bg-chart-previous" />{previousLabel}</span>
+    </p>
   );
 }

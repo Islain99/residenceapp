@@ -3,31 +3,16 @@
 // (?periode=mois|annee&date=AAAA-MM-JJ), donc partageable.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useResidentStats } from '../api/hooks';
-import type { ResidentStats, StatsPeriod } from '../api/types';
+import type { ResidentStats } from '../api/types';
 import { isSupervisor, useUser } from '../auth/session';
 import { ColumnChart, CompareBars, StatTile, type Column } from '../components/charts';
-import { Button, Card, Chip, EmptyState, ErrorMessage, Loading } from '../components/ui';
-import { formatWith, fromDateParam, fullName } from '../lib/format';
-
-// Dates AAAA-MM-JJ de l'API : affichées sans conversion de fuseau
-const utc = (date: string) => new Date(`${date}T00:00:00Z`);
-const monthTitle = (d: Date) => formatWith(d, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const monthShort = (d: Date) => formatWith(d, { month: 'short', timeZone: 'UTC' });
-const dayTitle = (d: Date) => formatWith(d, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-
-function periodLabel(unit: StatsPeriod, start: string) {
-  return unit === 'month' ? monthTitle(utc(start)) : start.slice(0, 4);
-}
-
-// Jour au milieu de la période voisine (évite les bords de mois)
-function shift(unit: StatsPeriod, start: string, direction: -1 | 1) {
-  const d = utc(start);
-  if (unit === 'month') d.setUTCMonth(d.getUTCMonth() + direction, 15);
-  else d.setUTCFullYear(d.getUTCFullYear() + direction, 6, 1);
-  return d.toISOString().slice(0, 10);
-}
+import { PeriodNav, PeriodUnitChips } from '../components/stats/PeriodBar';
+import { usePeriodParams } from '../lib/usePeriodParams';
+import { Card, Chip, EmptyState, ErrorMessage, Loading } from '../components/ui';
+import { formatDate, fullName } from '../lib/format';
+import { dayTitle, monthShort, monthTitle, sparseDay, utc } from '../lib/stats';
 
 // Réservé à l'infirmière et à la responsable (l'API refuse les autres rôles) :
 // message clair plutôt qu'une erreur si un préposé arrive ici par un lien.
@@ -49,17 +34,9 @@ export function ResidentStatsPage() {
 function ResidentStats() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
-  const [params, setParams] = useSearchParams();
-  const unit: StatsPeriod = params.get('periode') === 'annee' ? 'year' : 'month';
-  const date = fromDateParam(params.get('date')) ? params.get('date')! : undefined;
+  const period = usePeriodParams();
+  const { unit, date, go } = period;
   const stats = useResidentStats(id, unit, date);
-
-  // null : retire le paramètre (période par défaut : mois en cours)
-  const go = (next: { periode?: string | null; date?: string | null }) => {
-    const p = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(next)) { if (v) p.set(k, v); else p.delete(k); }
-    setParams(p, { replace: true });
-  };
 
   if (stats.isPending) return <Loading />;
   if (stats.isError) return <ErrorMessage error={stats.error} />;
@@ -73,21 +50,9 @@ function ResidentStats() {
           <h1 className="text-2xl font-bold tracking-tight">{t('residents.stats.title', { name: fullName(s.resident) })}</h1>
           <p className="mt-1 text-sm text-muted">{t('residents.stats.subtitle')}</p>
         </div>
-        <div className="flex gap-2" role="group" aria-label={t('residents.stats.period')}>
-          <Chip active={unit === 'month'} onClick={() => go({ periode: null, date })}>{t('residents.stats.month')}</Chip>
-          <Chip active={unit === 'year'} onClick={() => go({ periode: 'annee', date })}>{t('residents.stats.year')}</Chip>
-        </div>
+        <PeriodUnitChips {...period} />
       </div>
-
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        <Button aria-label={t('residents.stats.previousPeriod')} onClick={() => go({ date: shift(unit, s.period.start, -1) })}>←</Button>
-        <Button aria-label={t('residents.stats.nextPeriod')} onClick={() => go({ date: shift(unit, s.period.start, 1) })}>→</Button>
-        <Button variant="ghost" onClick={() => go({ date: null })}>{unit === 'month' ? t('residents.stats.thisMonth') : t('residents.stats.thisYear')}</Button>
-        <h2 className="ml-1 text-lg font-semibold first-letter:uppercase">
-          {periodLabel(unit, s.period.start)}
-          {stats.isFetching && <span className="ml-2 text-sm font-normal text-muted">{t('residents.stats.updating')}</span>}
-        </h2>
-      </div>
+      <PeriodNav unit={unit} start={s.period.start} go={go} fetching={stats.isFetching} />
 
       <StatsView stats={s} />
     </>
@@ -114,7 +79,7 @@ function StatsView({ stats: s }: { stats: ResidentStats }) {
       key: p.bucket,
       value,
       title: unit === 'month' ? dayTitle(d) : monthTitle(d),
-      axisLabel: unit === 'month' ? (d.getUTCDate() === 1 || d.getUTCDate() % 5 === 0 ? String(d.getUTCDate()) : '') : monthShort(d),
+      axisLabel: unit === 'month' ? sparseDay(d) : monthShort(d),
       details: !categoryId && breakdown.length > 0 && (
         <ul className="mt-1 text-muted">
           {breakdown.map(([id, n]) => <li key={id}>{t('residents.stats.breakdown', { category: categoryLabel(id), count: n })}</li>)}
@@ -144,6 +109,8 @@ function StatsView({ stats: s }: { stats: ResidentStats }) {
       </section>
 
       <Highlights stats={s} previousLabel={previousLabel} />
+
+      <Health stats={s} previousLabel={previousLabel} />
 
       <Card className="p-5">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
@@ -182,6 +149,53 @@ function StatsView({ stats: s }: { stats: ResidentStats }) {
         </Card>
       </div>
     </div>
+  );
+}
+
+// Santé : doses inscrites (administration des médicaments) et incidents du
+// résident sur la période, si la personne voit ces modules
+function Health({ stats: s, previousLabel }: { stats: ResidentStats; previousLabel: string }) {
+  const { t } = useTranslation();
+  const d = s.doses;
+  const i = s.incidents;
+  if (!d && !i) return null;
+  const notGiven = d ? d.refused + d.held + d.missed : 0;
+  return (
+    <section aria-label={t('stats.health.title')}>
+      <h2 className="mb-3 text-lg font-semibold">{t('stats.health.title')}</h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {d && <>
+          <StatTile label={t('stats.health.given')} value={d.given} previous={d.previousGiven} previousLabel={previousLabel}
+            hint={t('stats.health.dosesHint')} />
+          <StatTile label={t('stats.health.notGiven')} value={notGiven} previous={d.previousNotGiven} previousLabel={previousLabel}
+            hint={t('stats.health.notGivenDetail', { refused: d.refused, held: d.held, missed: d.missed })} />
+        </>}
+        {i && (
+          <div className="col-span-2 rounded-xl border border-line bg-surface p-4">
+            <p className="text-sm text-muted">{t('stats.health.incidents')}</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums">
+              {i.total}{i.falls > 0 && <span className="ml-2 text-base font-normal text-muted">{t('stats.health.falls', { count: i.falls })}</span>}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              {t(i.total === i.previousTotal ? 'residents.chart.same' : i.total > i.previousTotal ? 'residents.chart.more' : 'residents.chart.less',
+                { delta: Math.abs(i.total - i.previousTotal), period: previousLabel, previous: i.previousTotal })}
+            </p>
+            {i.items.length === 0 ? <p className="mt-2 text-sm text-muted">{t('stats.health.noIncident')}</p> : (
+              <ul className="mt-2 flex flex-col gap-1 text-sm">
+                {i.items.slice(0, 5).map((x) => (
+                  <li key={x.id}>
+                    <Link to={`/incidents/${x.id}`} className="text-primary hover:underline">
+                      <span className="font-mono">{x.year}-{String(x.number).padStart(3, '0')}</span> {t(`health.incidents.types.${x.type}`)}
+                    </Link>
+                    <span className="text-muted"> · {x.severity} · {formatDate(x.occurredAt.slice(0, 10))}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 

@@ -86,6 +86,14 @@ function ResidenceCard({ residence: r }: { residence: PlatformResidence }) {
             <dd className="font-medium">{r.lastLoginAt ? formatWhen(r.lastLoginAt) : t('platform.home.never')}</dd>
           </div>
         </dl>
+        {r.hiddenModules.length > 0 && (
+          <p className="mt-2 text-xs text-muted">
+            {t('platform.features.hiddenModules', {
+              list: r.hiddenModules.slice(0, 5).map((k) => t(`platform.features.modules.${k}`)).join(', '),
+            })}
+            {r.hiddenModules.length > 5 && t('platform.features.moreModules', { count: r.hiddenModules.length - 5 })}
+          </p>
+        )}
       </Link>
     </li>
   );

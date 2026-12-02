@@ -1,4 +1,4 @@
-// Pointage (routes/timeclock.ts, migration 0016) : quart et pauses, pointages
+// Pointage (routes/timeclock.ts, migration 0019) : quart et pauses, pointages
 // incohérents, clics simultanés, zone géographique, rôles, isolation,
 // fonctionnalité activable, heures supplémentaires, période verrouillée.
 import { sql } from 'kysely';

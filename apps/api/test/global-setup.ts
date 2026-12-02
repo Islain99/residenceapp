@@ -47,11 +47,15 @@ export default function setup(): void {
   compose('exec', '-T', SERVICE, 'mkdir', '-p', '/tmp/test-db');
   compose('cp', resolve(DATABASE_DIR, 'migrations'), `${SERVICE}:/tmp/test-db/migrations`);
   compose('cp', resolve(DATABASE_DIR, 'init/20-migrate.sh'), `${SERVICE}:/tmp/test-db/20-migrate.sh`);
-  compose('cp', resolve(DATABASE_DIR, 'seed/seed.sql'), `${SERVICE}:/tmp/test-db/seed.sql`);
+  compose('cp', resolve(DATABASE_DIR, 'seed'), `${SERVICE}:/tmp/test-db/seed`);
   compose('exec', '-T', '-u', 'postgres', '-e', `POSTGRES_DB=${TEST_DB}`, '-e', 'MIGRATIONS_DIR=/tmp/test-db/migrations',
     SERVICE, 'bash', '/tmp/test-db/20-migrate.sh');
+  // Données fictives : seed.sql, puis les compléments (seed/additions/, dans l'ordre)
   compose('exec', '-T', '-u', 'postgres', SERVICE, 'bash', '-c',
-    `{ echo 'SET ROLE app_migrator;'; cat /tmp/test-db/seed.sql; } | psql -X -q -v ON_ERROR_STOP=1 -d ${TEST_DB}`);
+    `for f in /tmp/test-db/seed/seed.sql /tmp/test-db/seed/additions/*.sql; do
+       [ -e "$f" ] || continue
+       { echo 'SET ROLE app_migrator;'; cat "$f"; } | psql -X -q -v ON_ERROR_STOP=1 -d ${TEST_DB} || exit 1
+     done`);
 
   console.log(`[tests] base ${TEST_DB} recréée en ${((Date.now() - started) / 1000).toFixed(1)} s`);
 }

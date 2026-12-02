@@ -1,4 +1,4 @@
-// Calcul des heures de travail (pointage, migration 0016). Seul endroit où
+// Calcul des heures de travail (pointage, migration 0019). Seul endroit où
 // les heures sont calculées : page de l'employé, présences, feuilles de
 // temps, rapports et exports utilisent ces fonctions, et donnent donc
 // toujours les mêmes chiffres.

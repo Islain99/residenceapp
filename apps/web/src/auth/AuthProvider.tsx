@@ -3,9 +3,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import i18n, { applyLanguage, savedLanguage } from '../i18n';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  api, isSharedDevice, onAssistanceEnded, onSessionExpired, refreshSession, setAccessToken, setAssistanceToken, setSharedDevice,
+  api, isSharedDevice, SessionUnavailable, onAssistanceEnded, onSessionExpired, refreshSession, sessionEndReason, setAccessToken, setAssistanceToken,
+  setSessionInfo, setSharedDevice,
 } from '../api/client';
 import type { AssistanceSession, LoginSession, MfaChallenge, MfaSetup, User } from '../api/types';
+import { markActivity } from '../lib/activity';
 import { disablePush } from '../lib/push';
 import { AuthContext, type AssistanceState } from './session';
 
@@ -19,6 +21,20 @@ async function syncLanguage(user: User): Promise<User> {
   }
   if (chosen === user.locale) return user;
   return api<User>('/auth/me', { method: 'PATCH', body: { locale: chosen } }).catch(() => user);
+}
+
+// Au chargement : quelques essais si le serveur ne répond pas (redémarrage,
+// réseau qui revient), avant d'abandonner
+async function restore(): Promise<boolean> {
+  for (const wait of [1_000, 3_000]) {
+    try {
+      return await refreshSession();
+    } catch (error) {
+      if (!(error instanceof SessionUnavailable)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return refreshSession();
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -62,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAssistanceToken(null);
     setAssistance(null);
     setSharedDevice(false);
+    setSessionInfo(null);
     setUser(null);
     setShared(false);
     queryClient.clear();
@@ -70,21 +87,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Au chargement : le cookie de session (s'il existe) redonne un jeton d'accès
   useEffect(() => {
     onSessionExpired(() => {
+      const reason = sessionEndReason();
       clear();
-      setNotice(i18n.t('auth.session.expired'));
+      setNotice(i18n.t(reason === 'session_idle' ? 'auth.session.idle' : reason === 'session_max' ? 'auth.session.max' : 'auth.session.expired'));
     });
     let cancelled = false;
     (async () => {
       try {
-        if (await refreshSession()) {
+        if (await restore()) {
           const me = await api<User>('/auth/me');
           if (!cancelled) {
             setShared(isSharedDevice());
             setUser(await syncLanguage(me));
           }
+        } else if (!cancelled) {
+          // Retour sur la page après la fin de la session : on dit pourquoi
+          const reason = sessionEndReason();
+          if (reason === 'session_idle') setNotice(i18n.t('auth.session.idle'));
+          if (reason === 'session_max') setNotice(i18n.t('auth.session.max'));
         }
-      } catch {
-        // pas de session : écran de connexion
+      } catch (error) {
+        // Serveur injoignable : écran de connexion avec un avis ; le cookie
+        // reste valable, un rechargement plus tard rouvre la session
+        if (!cancelled && error instanceof SessionUnavailable) setNotice(i18n.t('auth.session.unreachable'));
       } finally {
         if (!cancelled) setReady(true);
       }
@@ -96,6 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const open = useCallback((res: LoginSession) => {
     setAccessToken(res.accessToken);
     setSharedDevice(res.sharedDevice);
+    setSessionInfo(res.session);
+    markActivity(true);   // la connexion compte comme une action
     setShared(res.sharedDevice);
     setNotice(null);
     setUser(res.user);
@@ -125,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Jeton gardé dès maintenant (le cookie de session est déjà posé) ; l'écran
     // des codes de secours reste affiché jusqu'à finish()
     setAccessToken(res.accessToken);
+    setSessionInfo(res.session);
     return { backupCodes: res.backupCodes, finish: () => open(res) };
   }, [open]);
 

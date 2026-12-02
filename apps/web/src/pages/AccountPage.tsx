@@ -8,7 +8,7 @@ import {
   useUpdateProfile, useUpdatePushPreferences,
 } from '../api/hooks';
 import type { PushPreferences, User } from '../api/types';
-import { useAuth, useUser } from '../auth/session';
+import { isSupervisor, useAuth, useUser } from '../auth/session';
 import { Avatar } from '../components/Avatar';
 import { LanguageSwitch } from '../components/LanguageSwitch';
 import { BackupCodes, CodeForm } from '../components/mfa';
@@ -225,17 +225,22 @@ function PasswordSection({ email }: { email: string }) {
   );
 }
 
-const KINDS: (keyof Omit<PushPreferences, 'devices'>)[] = ['priorityNotes', 'messages', 'announcements', 'followUps'];
+const KINDS: (keyof Omit<PushPreferences, 'devices'>)[] = ['priorityNotes', 'messages', 'announcements', 'followUps', 'incidents', 'absences'];
 // Module de chaque avis : pas de réglage pour un module masqué (aucun avis n'en part)
 const KIND_NEEDS: Record<(typeof KINDS)[number], Need> = {
   priorityNotes: ['journal'], messages: ['messaging', 'full'], announcements: ['announcements'], followUps: ['followUps'],
+  incidents: ['incidents'],
+  absences: ['absences'],
 };
+// Avis envoyés seulement à l'infirmière et à la responsable
+const SUPERVISOR_KINDS: (typeof KINDS)[number][] = ['incidents'];
 
 // Administration de la plateforme : aucun avis à recevoir, mais l'essai
 // permet de vérifier les notifications (clés VAPID) sur un appareil
 function NotificationsSection({ forResidence }: { forResidence: boolean }) {
   const { t } = useTranslation();
   const { can } = useAccess();
+  const user = useUser();
   const { sharedDevice } = useAuth();
   const config = usePushConfig();
   const prefs = usePushPreferences();
@@ -310,7 +315,7 @@ function NotificationsSection({ forResidence }: { forResidence: boolean }) {
             {t('account.notifications.receive')}
             {prefs.data.devices > 0 && <span className="font-normal text-muted">{t('account.notifications.devices', { count: prefs.data.devices })}</span>}
           </legend>
-          {KINDS.filter((k) => can(...KIND_NEEDS[k])).map((k) => (
+          {KINDS.filter((k) => can(...KIND_NEEDS[k]) && (!SUPERVISOR_KINDS.includes(k) || isSupervisor(user.role))).map((k) => (
             <Checkbox key={k} checked={prefs.data[k]} disabled={update.isPending}
               onChange={(e) => update.mutate({ [k]: e.target.checked })}
               label={<span>{t(`account.notifications.kinds.${k}`)} <span className="text-muted">— {t(`account.notifications.kinds.${k}Hint`)}</span></span>} />

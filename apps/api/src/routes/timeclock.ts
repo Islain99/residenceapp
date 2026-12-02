@@ -1,4 +1,4 @@
-// Pointage (migration 0016).
+// Pointage (migration 0019).
 //
 //   Employé (préposé, infirmière) — la responsable ne pointe pas
 //     GET   /timeclock/me                   statut, heures du jour et de la semaine, quart prévu, pauses
@@ -17,7 +17,7 @@
 //   * Un pointage incohérent est refusé (début de quart déjà commencé, pause
 //     hors d'un quart…). Le compte est verrouillé le temps de la vérification
 //     (SELECT … FOR UPDATE) : deux clics simultanés ne passent pas tous les deux.
-//   * Un pointage enregistré ne se modifie pas (trigger de la migration 0016).
+//   * Un pointage enregistré ne se modifie pas (trigger de la migration 0019).
 //   * Position : sert au calcul de la distance, puis oubliée (lib/timeclock.ts).
 //   * Réglages et pauses : audités. Les pointages sont eux-mêmes une trace.
 import { Type, type FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';

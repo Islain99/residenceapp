@@ -4,9 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../src/app.js';
 import { ROUTE_FEATURES } from '../src/lib/feature-routes.js';
 import type { Level } from '../src/lib/features.js';
-import {
-  bearer, buildTestApp, caller, ensureResidenceB, loginAll, loginAs, pushSender, RESIDENCE_A, seedIds,
-} from './helpers.js';
+import { bearer, buildTestApp, caller, ensureResidenceB, grantAssistance, loginAll, loginAs, pushSender, RESIDENCE_A, seedIds } from './helpers.js';
 
 let app: App;
 let call: ReturnType<typeof caller>;
@@ -227,7 +225,7 @@ describe('toujours actifs', () => {
   it('accès d’assistance : les réglages de la responsable s’appliquent', async () => {
     await setRole('journal', 'responsable', 'off');
     const resp = await loginAs(app, 'responsable@exemple.test');
-    const grant = (await app.inject({ method: 'POST', url: '/assistance', headers: bearer(resp), payload: { hours: 1 } })).json();
+    const grant = (await grantAssistance(app, resp)).json();
     const admin = await loginAs(app, 'admin@exemple.test');
     const token = (await app.inject({ method: 'POST', url: `/platform/assistance/${grant.id}/start`, headers: bearer(admin) })).json().accessToken;
     expect((await app.inject({ method: 'GET', url: '/notes', headers: bearer(token) })).statusCode).toBe(403);

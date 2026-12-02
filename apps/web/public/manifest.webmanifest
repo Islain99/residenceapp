@@ -1,7 +1,7 @@
 {
-  "name": "Journal de bord — résidence",
-  "short_name": "Journal",
-  "description": "Journal de bord, relève et suivis de l'équipe de la résidence.",
+  "name": "Havria",
+  "short_name": "Havria",
+  "description": "Havria : journal de bord, relève et suivis de l'équipe de la résidence.",
   "lang": "fr-CA",
   "start_url": "/",
   "scope": "/",

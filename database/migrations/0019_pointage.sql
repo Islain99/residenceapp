@@ -1,5 +1,5 @@
 -- =====================================================================
--- 0016_pointage.sql — Pointage, présences et feuilles de temps
+-- 0019_pointage.sql — Pointage, présences et feuilles de temps
 --
 -- Les employés (préposés, infirmières) pointent le début et la fin de leur
 -- quart et de leurs pauses ; la responsable supervise, corrige, valide les

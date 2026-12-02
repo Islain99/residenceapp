@@ -1,6 +1,6 @@
 // Textes partagés par toute l'interface
 export default {
-  appName: 'Journal de bord',
+  appName: 'Havria',
   loading: 'Chargement',
   errorGeneric: 'Une erreur est survenue.',
   close: 'Fermer',

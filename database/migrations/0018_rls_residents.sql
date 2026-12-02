@@ -1,5 +1,5 @@
 -- =====================================================================
--- 0015_rls_residents.sql — Isolation des résidences par la base (RLS),
+-- 0018_rls_residents.sql — Isolation des résidences par la base (RLS),
 -- première table : residents
 --
 --   * ENABLE + FORCE ROW LEVEL SECURITY : la règle s'applique à tous les

@@ -1,88 +1,105 @@
-// Appareil partagé : déconnexion automatique après 15 minutes sans activité
-// (clic, toucher, clavier, défilement), avec un avertissement une minute avant.
-//
-// La dernière activité est partagée entre les onglets (localStorage) : un
-// employé actif dans un onglet n'est pas déconnecté par un autre onglet resté
-// ouvert en arrière-plan.
-import { useEffect, useRef, useState } from 'react';
+// Fin de session côté interface, selon les réglages de la plateforme
+// (Plateforme › Sécurité › Sessions) reçus de l'API à la connexion et à chaque
+// renouvellement :
+//   * inactivité (3 h par défaut, 15 min sur un appareil partagé) : avertissement
+//     peu avant, puis déconnexion ;
+//   * durée maximale depuis la connexion (12 h par défaut) : avertissement
+//     5 minutes avant, puis déconnexion.
+// L'API applique les mêmes limites : cette partie sert à prévenir la personne
+// et à fermer l'écran à temps (renseignements des résidents à l'écran).
+import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { isSharedDevice, sessionInfo } from '../api/client';
 import { useAuth } from '../auth/session';
+import { lastActivity, markActivity, trackActivity } from '../lib/activity';
 import { Button, Dialog } from './ui';
 
-const IDLE_LIMIT_MS = 15 * 60_000;
-const WARNING_MS = 60_000;
 const CHECK_EVERY_MS = 5_000;
-const STORAGE_KEY = 'journal:last-activity';
-const EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
+const MAX_WARNING_MS = 5 * 60_000;
 
-function readShared(): number {
-  try {
-    return Number(localStorage.getItem(STORAGE_KEY)) || 0;
-  } catch {
-    return 0;
-  }
-}
-
-function writeShared(at: number) {
-  try {
-    localStorage.setItem(STORAGE_KEY, String(at));
-  } catch {
-    // stockage indisponible (navigation privée) : suivi dans cet onglet seulement
-  }
-}
+// Avertissement d'inactivité : 1 min sur un appareil partagé, 2 min sinon
+const idleWarningMs = () => (isSharedDevice() ? 60_000 : 2 * 60_000);
 
 export function IdleLogout() {
   const { t } = useTranslation();
   const { logout } = useAuth();
-  const last = useRef(0);   // fixé au montage (touch)
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [idleSecondsLeft, setIdleSecondsLeft] = useState<number | null>(null);
+  const [maxEndsAt, setMaxEndsAt] = useState<string | null>(null);   // avertissement de fin
+  const [maxSeen, setMaxSeen] = useState(false);
 
   useEffect(() => {
-    let lastWrite = 0;
-    const touch = () => {
-      const now = Date.now();
-      last.current = now;
-      if (now - lastWrite > 10_000) {   // pas plus d'une écriture toutes les 10 s
-        lastWrite = now;
-        writeShared(now);
-      }
-    };
-    touch();
-    for (const event of EVENTS) window.addEventListener(event, touch, { passive: true });
-
+    trackActivity();
     const timer = window.setInterval(() => {
-      const idle = Date.now() - Math.max(last.current, readShared());
-      if (idle >= IDLE_LIMIT_MS) {
-        window.clearInterval(timer);
-        void logout(t('shell.idle.closed'));
-      } else if (idle >= IDLE_LIMIT_MS - WARNING_MS) {
-        setSecondsLeft(Math.ceil((IDLE_LIMIT_MS - idle) / 1000));
-      } else {
-        setSecondsLeft(null);
-      }
-    }, CHECK_EVERY_MS);
+      const info = sessionInfo();
+      if (!info) return;
+      const now = Date.now();
+      const idleLimit = info.idleMinutes * 60_000;
+      const idle = now - lastActivity();
+      const maxLeft = Date.parse(info.maxEndsAt) - now;
 
-    return () => {
-      window.clearInterval(timer);
-      for (const event of EVENTS) window.removeEventListener(event, touch);
-    };
+      if (maxLeft <= 0) {
+        window.clearInterval(timer);
+        void logout(t('shell.idle.maxReached'));
+        return;
+      }
+      if (idle >= idleLimit) {
+        window.clearInterval(timer);
+        void logout(isSharedDevice()
+          ? t('shell.idle.closedShared', { minutes: info.idleMinutes })
+          : t('shell.idle.closed', { duration: duration(info.idleMinutes, t) }));
+        return;
+      }
+      setIdleSecondsLeft(idle >= idleLimit - idleWarningMs() ? Math.ceil((idleLimit - idle) / 1000) : null);
+      setMaxEndsAt(maxLeft <= MAX_WARNING_MS ? info.maxEndsAt : null);
+    }, CHECK_EVERY_MS);
+    return () => window.clearInterval(timer);
   }, [logout, t]);
 
   const stay = () => {
-    last.current = Date.now();
-    writeShared(last.current);
-    setSecondsLeft(null);
+    markActivity(true);
+    setIdleSecondsLeft(null);
   };
 
+  if (idleSecondsLeft !== null) {
+    return (
+      <Dialog open onClose={stay} title={t('shell.idle.title')}>
+        <p className="mb-5">
+          <Trans
+            i18nKey={isSharedDevice() ? 'shell.idle.bodyShared' : 'shell.idle.body'}
+            values={{ seconds: idleSecondsLeft }}
+            components={{ strong: <strong /> }}
+          />
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button onClick={() => void logout()}>{t('shell.idle.logout')}</Button>
+          <Button variant="primary" onClick={stay}>{t('shell.idle.stay')}</Button>
+        </div>
+      </Dialog>
+    );
+  }
+
+  // Fin au plus tard : rien à prolonger, on prévient une fois
   return (
-    <Dialog open={secondsLeft !== null} onClose={stay} title={t('shell.idle.title')}>
+    <Dialog open={maxEndsAt !== null && !maxSeen} onClose={() => setMaxSeen(true)} title={t('shell.idle.maxTitle')}>
       <p className="mb-5">
-        <Trans i18nKey="shell.idle.body" values={{ seconds: secondsLeft }} components={{ strong: <strong /> }} />
+        <Trans
+          i18nKey="shell.idle.maxBody"
+          values={{ time: maxEndsAt ? new Date(maxEndsAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '' }}
+          components={{ strong: <strong /> }}
+        />
       </p>
-      <div className="flex justify-end gap-2">
-        <Button onClick={() => void logout()}>{t('shell.idle.logout')}</Button>
-        <Button variant="primary" onClick={stay}>{t('shell.idle.stay')}</Button>
+      <div className="flex justify-end">
+        <Button variant="primary" onClick={() => setMaxSeen(true)}>{t('shell.idle.maxOk')}</Button>
       </div>
     </Dialog>
   );
+}
+
+// 180 → « 3 h », 90 → « 1 h 30 », 45 → « 45 min »
+function duration(minutes: number, t: TFunction) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return t('shell.idle.minutes', { count: m });
+  return m === 0 ? t('shell.idle.hours', { count: h }) : t('shell.idle.hoursMinutes', { h, m: String(m).padStart(2, '0') });
 }

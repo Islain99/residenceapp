@@ -37,4 +37,7 @@ export const PAGE_NEEDS: Record<string, Need[]> = {
   '/pointage': [['timeclock']],
   '/presences': [['timeclock']],
   '/residents': [['residents']],
+  '/medicaments': [['mar']],
+  '/incidents': [['incidents']],
+  '/statistiques': [['stats'], ['incidents']],   // infirmière et responsable seulement (Layout)
 };

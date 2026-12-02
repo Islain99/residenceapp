@@ -8,13 +8,14 @@ import { useTranslation } from 'react-i18next';
 import { useAccess } from '../lib/access';
 import { Link } from 'react-router';
 import { PushPrompt } from '../components/PushPrompt';
-import { useAckAnnouncement, useAcknowledgeHandover, useHandover, useMessagingSummary } from '../api/hooks';
-import { useUser } from '../auth/session';
+import { useAckAnnouncement, useAcknowledgeHandover, useHandover, useMessagingSummary, useUncoveredShifts } from '../api/hooks';
+import { isSupervisor, useUser } from '../auth/session';
 import { AppointmentItem } from '../components/Appointments';
 import { FollowUpItem } from '../components/FollowUps';
 import { NoteCard } from '../components/NoteCard';
 import { Badge, Button, EmptyState, ErrorMessage, Loading, PageHeader } from '../components/ui';
-import { formatWhen, fullName } from '../lib/format';
+import { formatDate, formatWhen, fullName } from '../lib/format';
+import { formatShiftTimes } from '../lib/schedule';
 
 export function HandoverPage() {
   const { t } = useTranslation();
@@ -66,6 +67,7 @@ export function HandoverPage() {
 
       <PushPrompt />
       <AnnouncementsToConfirm />
+      {can('absences') && isSupervisor(user.role) && <ShiftsToFill />}
 
       {priority.length > 0 && (
         <section className="mb-8">
@@ -157,6 +159,39 @@ function AnnouncementsToConfirm() {
         ))}
       </ul>
       <ErrorMessage error={ack.error} />
+    </section>
+  );
+}
+
+// Responsable, infirmière : quarts d'employés absents encore à combler dans
+// les prochaines 24 heures (sans le motif de l'absence)
+function ShiftsToFill() {
+  const { t } = useTranslation();
+  const user = useUser();
+  const uncovered = useUncoveredShifts();
+  const [now] = useState(() => Date.now());
+  const soon = uncovered.data?.filter((s) => new Date(s.startsAt).getTime() - now < 24 * 3_600_000) ?? [];
+  if (soon.length === 0) return null;
+  return (
+    <section className="mb-8">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-danger">{t('absences.handover.title')}</h2>
+        {user.role === 'responsable' && (
+          <Link to="/horaires/absences?section=uncovered" className="text-sm text-primary hover:underline">{t('absences.handover.manage')}</Link>
+        )}
+      </div>
+      <ul className="flex flex-col gap-2">
+        {soon.map((s) => (
+          <li key={s.shiftId} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+            <span className="first-letter:uppercase">
+              {t('absences.handover.item', { date: formatDate(s.workDate), times: formatShiftTimes(s.startTime, s.endTime), type: s.shiftType, name: fullName(s.absentUser) })}
+            </span>
+            {s.offer
+              ? <Badge tone="priority">{t('absences.manage.offered', { count: s.offer.available })}</Badge>
+              : <Badge tone="danger">{t('absences.schedule.toFill')}</Badge>}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

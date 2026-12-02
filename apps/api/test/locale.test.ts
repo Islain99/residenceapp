@@ -28,7 +28,7 @@ describe('langue du compte', () => {
   it('mot de passe oublié : courriel dans la langue du compte', async () => {
     await app.inject({ method: 'POST', url: '/auth/password/forgot', payload: { email: 'prepose4@exemple.test' } });
     const mail = lastMailTo('prepose4@exemple.test');
-    expect(mail?.subject).toBe('Reset your password — Logbook');
+    expect(mail?.subject).toBe('Reset your password — Havria');
     expect(mail?.html).toContain('<html lang="en">');
     expect(mail?.text).toContain('Hello ');
   });
@@ -38,9 +38,9 @@ describe('langue du compte', () => {
     const french = `fr.${Date.now()}@exemple.test`;
     const res = await call('responsable', 'POST', '/users', { email: english, firstName: 'Ann', lastName: 'Lee', role: 'prepose', locale: 'en' });
     expect(res.statusCode, res.body).toBe(201);
-    expect(lastMailTo(english)?.subject).toMatch(/^Your logbook access — /);
+    expect(lastMailTo(english)?.subject).toMatch(/^Your Havria access — /);
     await call('responsable', 'POST', '/users', { email: french, firstName: 'Léa', lastName: 'Roy', role: 'prepose' });
-    expect(lastMailTo(french)?.subject).toMatch(/^Votre accès au journal de bord — /);
+    expect(lastMailTo(french)?.subject).toMatch(/^Votre accès à Havria — /);
   });
 
   it('notification : dans la langue de chaque appareil', async () => {

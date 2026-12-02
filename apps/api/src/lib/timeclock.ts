@@ -7,7 +7,7 @@ import type { BreakRule, CalcPunch, PunchKind } from './time-calc.js';
 
 // ---------------------------------------------------------------------
 // Réglages (sans ligne dans timeclock_settings : valeurs par défaut, les
-// mêmes que la migration 0016)
+// mêmes que la migration 0019)
 // ---------------------------------------------------------------------
 export interface TimeclockSettings {
   geofence: { enabled: boolean; lat: number | null; lng: number | null; radiusM: number };
