@@ -10,7 +10,7 @@ const BREAKS = new Map([[REPAS.id, REPAS]]);
 const at = (local: string) => new Date(`${local.replace(' ', 'T')}:00-05:00`);
 let n = 0;
 const p = (kind: PunchKind, when: string, breakTypeId: string | null = null): CalcPunch => ({ id: `p${++n}`, kind, at: at(when), breakTypeId });
-const JOUR: PlannedShift = { id: 's1', label: 'Jour', workDate: '2026-03-02', start: at('2026-03-02 07:00'), end: at('2026-03-02 15:00') };
+const JOUR: PlannedShift = { id: 's1', label: 'Jour', workDate: '2026-03-02', start: at('2026-03-02 07:00'), end: at('2026-03-02 15:00'), absence: null };
 
 const presence = (punches: CalcPunch[], shifts: PlannedShift[], now: string) =>
   presenceOf(buildSessions(punches, 16 * 3600_000).sessions, shifts, BREAKS, RULES, at(now));
@@ -45,8 +45,15 @@ describe('présence maintenant', () => {
     expect(presence(forgottenThenDone, [JOUR], '2026-03-02 16:00').status).toBe('incomplete');
   });
 
+  it('en congé : quart couvert par une absence approuvée, ni retard ni absence', () => {
+    const conge: PlannedShift = { ...JOUR, absence: 'vacation' };
+    expect(presence([], [conge], '2026-03-02 06:00')).toMatchObject({ status: 'away', plannedShift: { id: 's1', absence: 'vacation' } });
+    expect(presence([], [conge], '2026-03-02 10:00').status).toBe('away');
+    expect(presence([], [conge], '2026-03-02 16:00').status).toBe('away');
+  });
+
   it('quart de nuit commencé hier : en service ce matin', () => {
-    const nuit: PlannedShift = { id: 's2', label: 'Nuit', workDate: '2026-03-01', start: at('2026-03-01 23:00'), end: at('2026-03-02 07:00') };
+    const nuit: PlannedShift = { id: 's2', label: 'Nuit', workDate: '2026-03-01', start: at('2026-03-01 23:00'), end: at('2026-03-02 07:00'), absence: null };
     expect(presence([p('shift_start', '2026-03-01 22:55')], [nuit], '2026-03-02 05:00')).toMatchObject({ status: 'working', plannedShift: { id: 's2' } });
     expect(presence([], [nuit], '2026-03-02 05:00').status).toBe('late');
   });

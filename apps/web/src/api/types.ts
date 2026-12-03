@@ -987,7 +987,7 @@ export interface TimeclockMe {
   currentBreak: { breakTypeId: string; label: string; paid: boolean; start: string; expectedMinutes: number; maxMinutes: number | null } | null;
   today: WorkTotals & { date: string };
   week: { start: string; workedMinutes: number; overtimeMinutes: number };
-  plannedShift: { id: string; label: string; workDate: string; start: string; end: string } | null;
+  plannedShift: PlannedShiftRef | null;
   breakTypes: BreakType[];
   geofence: { enabled: boolean; radiusM: number };
   canPunch: boolean;
@@ -1032,13 +1032,16 @@ export interface TimeclockSettings {
   earlyStartMinutes: number;
   maxShiftHours: number;
 }
-export type PresenceStatus = 'incomplete' | 'late' | 'absent' | 'on_break' | 'working' | 'done' | 'upcoming' | 'off';
+// Quart prévu ; absence : type de l'absence approuvée qui le couvre (module Absences)
+export interface PlannedShiftRef { id: string; label: string; workDate: string; start: string; end: string; absence: AbsenceType | null }
+
+export type PresenceStatus = 'incomplete' | 'late' | 'absent' | 'on_break' | 'working' | 'done' | 'upcoming' | 'away' | 'off';
 
 export interface PresenceRow {
   user: { id: string; firstName: string; lastName: string; role: Role; avatar: string | null; avatarColor: string | null };
   status: PresenceStatus;
   since: string | null;
-  plannedShift: { id: string; label: string; workDate: string; start: string; end: string } | null;
+  plannedShift: PlannedShiftRef | null;
   workedTodayMinutes: number;
   lateMinutes: number | null;
   currentBreak: { label: string; start: string; overMax: boolean } | null;
@@ -1076,6 +1079,7 @@ export interface TimesheetRow {
   openSessions: number;
   manualPunches: number;
   outsideZonePunches: number;
+  openAnomalies: number;
 }
 
 export interface TimesheetList { period: PayPeriod; rows: TimesheetRow[]; totals: TimesheetTotals }
@@ -1087,8 +1091,49 @@ export interface TimesheetDetail extends TimesheetRow {
   reviewReason: string | null;
   days: (TimesheetTotals & {
     date: string;
-    shifts: { id: string; label: string; workDate: string; start: string; end: string; missed: boolean }[];
+    shifts: (PlannedShiftRef & { missed: boolean })[];
     sessions: WorkSession[];
   })[];
   events: { action: string; reason: string | null; actor: string; at: string }[];
 }
+
+// Anomalies du pointage (API : routes/anomalies.ts, lib/anomalies.ts)
+export type AnomalyKind = 'double_punch' | 'missing_end' | 'open_break' | 'over_scheduled' | 'overtime' | 'overlap'
+  | 'break_outside_shift' | 'manual_edit' | 'unexplained_absence' | 'rule_violation';
+export type AnomalyRule = 'late' | 'left_early' | 'outside_zone' | 'break_too_long' | 'shift_too_long';
+export type AnomalySeverity = 'low' | 'medium' | 'high';
+export type AnomalyStatus = 'open' | 'resolved' | 'dismissed';
+
+export interface Anomaly {
+  id: string;
+  user: { id: string; firstName: string; lastName: string };
+  kind: AnomalyKind;
+  severity: AnomalySeverity;
+  workDate: string;
+  // Paramètres de la description (instants ISO, minutes, type de pointage…)
+  details: {
+    at?: string; punch?: PunchKind; rule?: AnomalyRule; minutes?: number; maxMinutes?: number;
+    label?: string; start?: string; end?: string; absence?: AbsenceType;
+    plannedMinutes?: number; workedMinutes?: number; overtimeMinutes?: number;
+  };
+  status: AnomalyStatus;
+  resolution: 'justified' | 'accepted' | 'corrected' | null;
+  resolutionNote: string | null;
+  resolvedBy: string | null;
+  resolvedAt: string | null;
+  detectedAt: string;
+}
+
+export interface AnomalyDetail extends Anomaly {
+  events: { action: 'detected' | 'resolved' | 'dismissed' | 'reopened' | 'note'; note: string | null; actor: string | null; at: string }[];
+}
+
+export interface AnomalyList {
+  period: PayPeriod;
+  counts: { open: number; high: number; closed: number };
+  anomalies: Anomaly[];
+}
+
+export type AnomalyDecision =
+  | { action: 'resolve'; resolution: 'justified' | 'accepted'; note?: string }
+  | { action: 'dismiss' | 'reopen'; note?: string };

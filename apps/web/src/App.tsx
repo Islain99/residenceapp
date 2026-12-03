@@ -35,6 +35,7 @@ import { ShiftOffersPage } from './pages/ShiftOffersPage';
 import { ShiftTypesPage } from './pages/ShiftTypesPage';
 import { TeamPage } from './pages/TeamPage';
 import { PresencePage } from './pages/PresencePage';
+import { AnomaliesPage } from './pages/AnomaliesPage';
 import { TimesheetDetailPage } from './pages/TimesheetDetailPage';
 import { PresenceLayout, TimesheetsPage } from './pages/TimesheetsPage';
 import { TimeClockPage } from './pages/TimeClockPage';
@@ -169,6 +170,7 @@ const router = createBrowserRouter([
                   { index: true, element: <PresencePage /> },
                   { path: 'feuilles', element: <TimesheetsPage /> },
                   { path: 'feuilles/:userId', element: <TimesheetDetailPage /> },
+                  { path: 'anomalies', element: <AnomaliesPage /> },
                 ],
               },
               { path: 'equipe', element: <Navigate to="/administration/equipe" replace /> },

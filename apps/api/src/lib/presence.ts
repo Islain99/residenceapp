@@ -11,11 +11,13 @@
 //   working     en service
 //   done        a travaillé aujourd'hui, quart terminé
 //   upcoming    quart prévu plus tard aujourd'hui
+//   away        en congé : quart du jour couvert par une absence approuvée
+//               (module Absences), donc pas attendu
 //   off         ni prévu ni pointé aujourd'hui
 import { addDays, clockStatus, localDate, sessionTotals, toMinutes, type BreakRule, type WorkSession } from './time-calc.js';
 import type { PlannedShift } from './timeclock.js';
 
-export const PRESENCE_STATUSES = ['incomplete', 'late', 'absent', 'on_break', 'working', 'done', 'upcoming', 'off'] as const;
+export const PRESENCE_STATUSES = ['incomplete', 'late', 'absent', 'on_break', 'working', 'done', 'upcoming', 'away', 'off'] as const;
 export type PresenceStatus = (typeof PRESENCE_STATUSES)[number];
 
 export interface PresenceRules {
@@ -41,9 +43,11 @@ const MIN = 60_000;
 export const covers = (s: WorkSession, shift: PlannedShift, early: number, now: Date) =>
   s.start.getTime() <= shift.end.getTime() && (s.end ?? now).getTime() >= shift.start.getTime() - early * MIN;
 
-export function presenceOf(sessions: WorkSession[], shifts: PlannedShift[], rules: Map<string, BreakRule>,
+export function presenceOf(sessions: WorkSession[], allShifts: PlannedShift[], rules: Map<string, BreakRule>,
   r: PresenceRules, now: Date): Presence {
   const today = localDate(now, r.timeZone);
+  // Quarts couverts par une absence approuvée : pas attendus
+  const shifts = allShifts.filter((s) => !s.absence);
   const yesterday = addDays(today, -1);
   const t = now.getTime();
   // Quart ouvert depuis plus que la durée maximale : rendu à part (stale), incomplet
@@ -90,5 +94,7 @@ export function presenceOf(sessions: WorkSession[], shifts: PlannedShift[], rule
   // Attendu : quart plus tard, ou commencé depuis moins que la tolérance
   const expected = next ?? current;
   if (expected) return { ...base, status: 'upcoming', since: null, plannedShift: expected };
+  const away = allShifts.find((s) => s.absence && s.workDate === today);
+  if (away) return { ...base, status: 'away', since: null, plannedShift: away };
   return { ...base, status: 'off', since: null, plannedShift: null };
 }

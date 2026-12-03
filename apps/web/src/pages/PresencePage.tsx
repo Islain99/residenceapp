@@ -10,12 +10,12 @@ import { Badge, Chip, EmptyState, ErrorMessage, Loading, PageHeader, SelectField
 import { formatDate, formatTime, formatWhen, fullName } from '../lib/format';
 import { formatDuration } from '../lib/schedule';
 
-const STATUSES: PresenceStatus[] = ['incomplete', 'late', 'absent', 'on_break', 'working', 'done', 'upcoming', 'off'];
+const STATUSES: PresenceStatus[] = ['incomplete', 'late', 'absent', 'on_break', 'working', 'done', 'upcoming', 'away', 'off'];
 
 // Couleur de chaque statut : à traiter (rouge, orange), en cours (vert, bleu), calme (gris)
 const TONE: Record<PresenceStatus, 'danger' | 'priority' | 'positive' | 'info' | 'neutral'> = {
   incomplete: 'danger', absent: 'danger', late: 'priority', on_break: 'info', working: 'positive',
-  done: 'neutral', upcoming: 'neutral', off: 'neutral',
+  done: 'neutral', upcoming: 'neutral', away: 'info', off: 'neutral',
 };
 
 const normalize = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -82,6 +82,9 @@ function PresenceCard({ row }: { row: PresenceRow }) {
     case 'late': detail = t('timeclock.presence.detail.late', { shift: shift?.label ?? '', time: shift ? formatTime(shift.start) : '' }); break;
     case 'absent': detail = t('timeclock.presence.detail.absent', { shift: shift?.label ?? '', times }); break;
     case 'incomplete': detail = t('timeclock.presence.detail.incomplete', { when: row.since ? formatWhen(row.since) : '?' }); break;
+    case 'away': detail = t('timeclock.presence.detail.away', {
+      absence: shift?.absence ? t(`absences.types.${shift.absence}`) : '', shift: shift?.label ?? '', times,
+    }); break;
     case 'upcoming': detail = t('timeclock.presence.detail.upcoming', { shift: shift?.label ?? '', time: shift ? formatTime(shift.start) : '' }); break;
     default: detail = t('timeclock.presence.detail.off');
   }

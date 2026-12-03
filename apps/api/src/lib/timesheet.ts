@@ -9,6 +9,8 @@
 //     une feuille de temps ne contient que des heures pointées des deux bouts.
 //   * Absence : quart prévu à l'horaire, terminé, sans aucun pointage qui le
 //     couvre ; comptée pour sa durée prévue.
+//   * Quart couvert par une absence approuvée (module Absences : vacances,
+//     maladie…) : montré avec son motif, mais ni prévu ni absence ici.
 //   * Les périodes de paie sont faites de semaines complètes : les heures
 //     supplémentaires (40 h par semaine) se calculent donc sans débordement.
 import { covers } from './presence.js';
@@ -73,14 +75,15 @@ export function computeTimesheet(input: {
   const days: TimesheetDay[] = [...dates].sort().map((date) => {
     const w = worked.find((d) => d.date === date);
     const shifts = input.shifts.filter((s) => s.workDate === date);
-    const missed = shifts.filter((s) => s.end.getTime() < now.getTime()
+    const expected = shifts.filter((s) => !s.absence);
+    const missed = expected.filter((s) => s.end.getTime() < now.getTime()
       && !input.sessions.some((x) => covers(x, s, settings.earlyStartMinutes, now)));
     return {
       date,
       sessions: sessions.filter((s) => localDate(s.start, timeZone) === date),
       shifts,
       missedShiftIds: missed.map((s) => s.id),
-      plannedMinutes: shifts.reduce((sum, s) => sum + minutesBetween(s.start, s.end), 0),
+      plannedMinutes: expected.reduce((sum, s) => sum + minutesBetween(s.start, s.end), 0),
       workedMinutes: toMinutes(w?.workedSeconds ?? 0),
       regularMinutes: toMinutes(w?.regularSeconds ?? 0),
       overtimeMinutes: toMinutes(w?.overtimeSeconds ?? 0),

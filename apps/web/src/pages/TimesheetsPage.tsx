@@ -23,6 +23,7 @@ export function PresenceLayout() {
   const tabs = [
     { to: '/presences', label: t('timeclock.tabs.live'), end: true },
     { to: '/presences/feuilles', label: t('timeclock.tabs.sheets'), end: false },
+    { to: '/presences/anomalies', label: t('timeclock.tabs.anomalies'), end: false },
   ];
   return (
     <>
@@ -182,13 +183,14 @@ function Num({ value, strong, highlight }: { value: number; strong?: boolean; hi
 // Pastilles : ce qui demande l'attention de la responsable
 export function Flags({ row }: { row: TimesheetRow }) {
   const { t } = useTranslation();
-  if (!row.user.isActive && !row.openSessions && !row.manualPunches && !row.outsideZonePunches && !row.frozen) return null;
+  if (row.user.isActive && !row.openSessions && !row.manualPunches && !row.outsideZonePunches && !row.frozen && !row.openAnomalies) return null;
   return (
     <div className="mt-1 flex flex-wrap gap-1">
       {!row.user.isActive && <Badge>{t('timeclock.sheets.inactive')}</Badge>}
       {row.openSessions > 0 && <Badge tone="danger">{t('timeclock.sheets.open', { count: row.openSessions })}</Badge>}
       {row.manualPunches > 0 && <Badge tone="info">{t('timeclock.sheets.manual', { count: row.manualPunches })}</Badge>}
       {row.outsideZonePunches > 0 && <Badge tone="priority">{t('timeclock.sheets.outside', { count: row.outsideZonePunches })}</Badge>}
+      {row.openAnomalies > 0 && <Badge tone="danger">{t('timeclock.sheets.anomalies', { count: row.openAnomalies })}</Badge>}
       {row.frozen && <Badge tone="positive">{t('timeclock.sheets.frozen')}</Badge>}
     </div>
   );

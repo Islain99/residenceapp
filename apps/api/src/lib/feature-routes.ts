@@ -123,6 +123,11 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'PATCH /timeclock/break-types/:id': full('timeclock'),
   'GET /timesheets': read('timeclock'),
   'GET /timesheets/:userId': read('timeclock'),
+  'GET /timeclock/anomalies': read('timeclock'),
+  'GET /timeclock/anomalies/:id': read('timeclock'),
+  'POST /timeclock/anomalies/:id/resolve': full('timeclock'),
+  'POST /timeclock/anomalies/:id/dismiss': full('timeclock'),
+  'POST /timeclock/anomalies/:id/reopen': full('timeclock'),
 
   // Messagerie et annonces (routes/messages.ts filtre ensuite par conversation)
   'GET /conversations': conversations,

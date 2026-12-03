@@ -102,6 +102,8 @@ export const API_ERRORS_EN: Record<string, string> = {
   invalid_pay_period: 'A pay period starts on the first day of the week.',
   geofence_center_required: 'Enter the residence’s location to turn on the zone.',
   invalid_break_max: 'The maximum length must be at least the expected length.',
+  anomaly_not_open: 'This anomaly has already been handled.',
+  anomaly_not_closed: 'This anomaly is still open.',
   // Notifications
   push_disabled: 'Notifications aren’t set up on this server.',
   invalid_endpoint: 'Unrecognized notification service.',

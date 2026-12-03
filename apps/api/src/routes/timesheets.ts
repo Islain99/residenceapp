@@ -12,18 +12,20 @@
 // Employés listés : préposés et infirmières actifs, et ceux désactivés depuis
 // qui ont pointé pendant la période (leur paie reste à faire).
 import { Type, type FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
+import type { FastifyRequest } from 'fastify';
 import { sql } from 'kysely';
 import { requireRole, residenceOf } from '../auth.js';
 import type { Db } from '../db/index.js';
 import { notFound } from '../lib/errors.js';
 import { DateOnly, Nullable, Uuid } from '../lib/schemas.js';
-import { addDays, buildSessions, localDate, payPeriod } from '../lib/time-calc.js';
+import { addDays, buildSessions, localDate, payPeriod, type PunchIssue, type WorkSession } from '../lib/time-calc.js';
 import {
   breakRules, loadBreakTypes, loadSettings, plannedShiftsOfUsers, punchesOfUsers, residenceTimezone,
-  type TimeclockSettings,
+  type PlannedShift, type PunchRow, type TimeclockSettings,
 } from '../lib/timeclock.js';
 import { computeTimesheet, type Timesheet, type TimesheetTotals } from '../lib/timesheet.js';
-import { EMPLOYEE_ROLES, iso, PlannedShiftBody, SessionBody, toSession } from './timeclock.js';
+import { syncAnomalies } from './anomalies.js';
+import { EMPLOYEE_ROLES, iso, PlannedShiftBody, SessionBody, shiftBody, toSession } from './timeclock.js';
 
 const TotalsBody = Type.Object({
   plannedMinutes: Type.Integer(), workedMinutes: Type.Integer(), regularMinutes: Type.Integer(),
@@ -52,6 +54,7 @@ const RowBody = Type.Object({
   openSessions: Type.Integer(),
   manualPunches: Type.Integer(),
   outsideZonePunches: Type.Integer(),
+  openAnomalies: Type.Integer(),     // anomalies encore ouvertes (routes/anomalies.ts)
 });
 
 const ListBody = Type.Object({ period: PeriodBody, rows: Type.Array(RowBody), totals: TotalsBody });
@@ -103,8 +106,14 @@ function periodOf(ref: string, settings: TimeclockSettings, today: string) {
   };
 }
 
-// Données de la période pour des employés (une requête par sorte)
-async function load(db: Db, residenceId: string, ref: string | undefined, userId?: string) {
+// Données de la période pour des employés (une requête par sorte). Aussi
+// utilisé par les anomalies (routes/anomalies.ts).
+export type PeriodData = Awaited<ReturnType<typeof load>>;
+export type Computed = {
+  sheet: Timesheet; sessions: WorkSession[]; issues: PunchIssue[]; punches: PunchRow[]; shifts: PlannedShift[];
+};
+
+export async function load(db: Db, residenceId: string, ref: string | undefined, userId?: string) {
   const [settings, timeZone, types] = await Promise.all([
     loadSettings(db, residenceId), residenceTimezone(db, residenceId), loadBreakTypes(db, residenceId),
   ]);
@@ -133,23 +142,37 @@ async function load(db: Db, residenceId: string, ref: string | undefined, userId
       .where('user_id', 'in', ids).where('period_start', '=', period.start).execute(),
   ]);
   const rules = breakRules(types);
-  const computed = new Map<string, { sheet: Timesheet; sessions: ReturnType<typeof buildSessions>['sessions'] }>();
+  const computed = new Map<string, Computed>();
   for (const id of ids) {
     const own = punches.get(id) ?? [];
-    const { sessions } = buildSessions(own, settings.maxShiftHours * 3600_000);
+    const planned = shifts.get(id) ?? [];
+    const { sessions, issues } = buildSessions(own, settings.maxShiftHours * 3600_000);
     computed.set(id, {
-      sessions,
-      sheet: computeTimesheet({ sessions, punches: own, shifts: shifts.get(id) ?? [], rules, settings, timeZone, period, now }),
+      sessions, issues, punches: own, shifts: planned,
+      sheet: computeTimesheet({ sessions, punches: own, shifts: planned, rules, settings, timeZone, period, now }),
     });
   }
-  return { period, staff, computed, sheets: new Map(sheets.map((s) => [s.user_id, s])), types, rules, now };
+  return {
+    period, staff, computed, sheets: new Map(sheets.map((s) => [s.user_id, s])), types, rules, now, settings, timeZone,
+  };
 }
 
 const userBody = (u: { id: string; first_name: string; last_name: string; role: string; is_active: boolean; avatar: string | null; avatar_color: string | null }) => ({
   id: u.id, firstName: u.first_name, lastName: u.last_name, role: u.role, isActive: u.is_active, avatar: u.avatar, avatarColor: u.avatar_color,
 });
 
-function rowBody(u: Parameters<typeof userBody>[0], computed: Timesheet, sheet: Sheet | undefined) {
+// Anomalies ouvertes (et encore détectées) de la période, par employé
+async function openAnomalyCounts(request: FastifyRequest, data: PeriodData): Promise<Map<string, number>> {
+  const keys = await syncAnomalies(request, data);
+  const rows = await request.db.selectFrom('time_anomalies').select(['user_id', 'dedupe_key'])
+    .where('residence_id', '=', residenceOf(request)).where('status', '=', 'open')
+    .where('work_date', '>=', data.period.start).where('work_date', '<=', data.period.end).execute();
+  const counts = new Map<string, number>();
+  for (const r of rows) if (keys.has(r.dedupe_key)) counts.set(r.user_id, (counts.get(r.user_id) ?? 0) + 1);
+  return counts;
+}
+
+function rowBody(u: Parameters<typeof userBody>[0], computed: Timesheet, sheet: Sheet | undefined, openAnomalies: number) {
   const { totals, frozen } = totalsOf(computed.totals, sheet);
   return {
     user: userBody(u),
@@ -161,6 +184,7 @@ function rowBody(u: Parameters<typeof userBody>[0], computed: Timesheet, sheet: 
     openSessions: computed.openSessions,
     manualPunches: computed.manualPunches,
     outsideZonePunches: computed.outsideZonePunches,
+    openAnomalies,
   };
 }
 
@@ -172,8 +196,10 @@ const timesheetRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: ListBody },
     },
   }, async (request) => {
-    const { period, staff, computed, sheets } = await load(request.db, residenceOf(request), request.query.period);
-    const rows = staff.map((u) => rowBody(u, computed.get(u.id)!.sheet, sheets.get(u.id)));
+    const data = await load(request.db, residenceOf(request), request.query.period);
+    const { period, staff, computed, sheets } = data;
+    const anomalies = await openAnomalyCounts(request, data);
+    const rows = staff.map((u) => rowBody(u, computed.get(u.id)!.sheet, sheets.get(u.id), anomalies.get(u.id) ?? 0));
     const sum = (key: keyof TimesheetTotals) => rows.reduce((s, r) => s + r.totals[key], 0);
     const totals: TimesheetTotals = {
       plannedMinutes: sum('plannedMinutes'), workedMinutes: sum('workedMinutes'), regularMinutes: sum('regularMinutes'),
@@ -193,9 +219,11 @@ const timesheetRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }, async (request) => {
     const { db } = request;
     const residenceId = residenceOf(request);
-    const { period, staff, computed, sheets, types, rules } = await load(db, residenceId, request.query.period, request.params.userId);
+    const data = await load(db, residenceId, request.query.period, request.params.userId);
+    const { period, staff, computed, sheets, types, rules } = data;
     const user = staff[0];
     if (!user) throw notFound('Employé introuvable.');
+    const anomalies = await openAnomalyCounts(request, data);
     const { sheet } = computed.get(user.id)!;
     const stored = sheets.get(user.id);
     const punches = await punchesOfUsers(db, [user.id], addDays(period.start, -1), addDays(period.end, 1));
@@ -208,16 +236,14 @@ const timesheetRoutes: FastifyPluginAsyncTypebox = async (app) => {
       .where('id', '=', stored.reviewed_by).executeTakeFirst() : undefined;
 
     return {
-      ...rowBody(user, sheet, stored),
+      ...rowBody(user, sheet, stored, anomalies.get(user.id) ?? 0),
       period,
       reviewedAt: stored?.reviewed_at ? iso(stored.reviewed_at) : null,
       reviewedBy: reviewer ? `${reviewer.first_name} ${reviewer.last_name}` : null,
       reviewReason: stored?.review_reason ?? null,
       days: sheet.days.map((d) => ({
         date: d.date,
-        shifts: d.shifts.map((s) => ({
-          id: s.id, label: s.label, workDate: s.workDate, start: iso(s.start), end: iso(s.end), missed: d.missedShiftIds.includes(s.id),
-        })),
+        shifts: d.shifts.map((s) => ({ ...shiftBody(s), missed: d.missedShiftIds.includes(s.id) })),
         // Feuille de temps : une période encore ouverte compte pour 0
         sessions: d.sessions.map((s) => toSession(s, types, rules, flags, null)),
         plannedMinutes: d.plannedMinutes, workedMinutes: d.workedMinutes, regularMinutes: d.regularMinutes,

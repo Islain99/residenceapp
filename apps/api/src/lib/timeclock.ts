@@ -141,7 +141,9 @@ function toPunch(r: { id: string; kind: string; at: Date; break_type_id: string 
 // ---------------------------------------------------------------------
 // Horaire prévu (module Horaires) : quarts en instants réels
 // ---------------------------------------------------------------------
-export interface PlannedShift { id: string; label: string; workDate: string; start: Date; end: Date }
+// absence : type de l'absence approuvée qui couvre ce quart (module Absences),
+// sinon null. Un tel quart n'est pas attendu : ni retard, ni absence non justifiée.
+export interface PlannedShift { id: string; label: string; workDate: string; start: Date; end: Date; absence: string | null }
 
 export async function plannedShifts(db: Db, userId: string, from: string, to: string): Promise<PlannedShift[]> {
   return (await plannedShiftsOfUsers(db, [userId], from, to)).get(userId) ?? [];
@@ -159,13 +161,16 @@ export async function plannedShiftsOfUsers(db: Db, userIds: string[], from: stri
       sql<Date>`(s.work_date + s.start_time) AT TIME ZONE r.timezone`.as('start_at'),
       sql<Date>`(s.work_date + s.end_time + CASE WHEN s.end_time <= s.start_time THEN interval '1 day' ELSE interval '0' END)
         AT TIME ZONE r.timezone`.as('end_at'),
+      (eb) => eb.selectFrom('absence_shifts as x').innerJoin('absences as a', 'a.id', 'x.absence_id').select('a.type')
+        .whereRef('x.shift_id', '=', 's.id').where('x.status', '<>', 'released').where('a.status', '=', 'approved')
+        .limit(1).as('absence'),
     ])
     .where('s.user_id', 'in', userIds).where('s.cancelled_at', 'is', null)
     .where('s.work_date', '>=', from).where('s.work_date', '<=', to)
     .orderBy('start_at')
     .execute();
   for (const r of rows) {
-    result.get(r.user_id)?.push({ id: r.id, label: r.label, workDate: r.work_date, start: r.start_at, end: r.end_at });
+    result.get(r.user_id)?.push({ id: r.id, label: r.label, workDate: r.work_date, start: r.start_at, end: r.end_at, absence: r.absence ?? null });
   }
   return result;
 }

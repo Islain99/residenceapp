@@ -65,6 +65,7 @@ export function TimesheetDetailPage() {
                         <p key={s.id}>
                           {t('timeclock.sheets.detail.plannedShift', { label: s.label, times: `${formatTime(s.start)} – ${formatTime(s.end)}` })}
                           {s.missed && <span className="ml-2"><Badge tone="danger">{t('timeclock.sheets.detail.missed')}</Badge></span>}
+                          {s.absence && <span className="ml-2"><Badge tone="info">{t('timeclock.sheets.detail.excused', { absence: t(`absences.types.${s.absence}`) })}</Badge></span>}
                         </p>
                       ))}
                     </div>

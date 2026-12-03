@@ -35,7 +35,7 @@ import {
 import {
   BREAK_TYPE_COLUMNS, breakRules, checkGeofence, lastShiftStart, loadBreakTypes, loadSettings, plannedShifts,
   plannedShiftsOfUsers, punchesBetweenDates, punchesOfUsers, punchesSince, residenceTimezone, shiftAt, toBreakType,
-  type BreakTypeRow, type TimeclockSettings,
+  type BreakTypeRow, type PlannedShift, type TimeclockSettings,
 } from '../lib/timeclock.js';
 import { PRESENCE_STATUSES, presenceOf, type PresenceStatus } from '../lib/presence.js';
 
@@ -85,6 +85,11 @@ export const SessionBody = Type.Object({
 
 export const PlannedShiftBody = Type.Object({
   id: Type.String(), label: Type.String(), workDate: Type.String(), start: Type.String(), end: Type.String(),
+  absence: Nullable(Type.String()),   // type de l'absence approuvée qui couvre le quart (module Absences)
+});
+
+export const shiftBody = (s: PlannedShift) => ({
+  id: s.id, label: s.label, workDate: s.workDate, start: iso(s.start), end: iso(s.end), absence: s.absence,
 });
 
 const MeBody = Type.Object({
@@ -198,7 +203,8 @@ async function myState(db: Db, request: FastifyRequest) {
     weeklyHours: settings.weeklyOvertimeHours, dailyHours: settings.dailyOvertimeHours, weekStartsOn: settings.weekStartsOn,
   });
   const todayTotals = days.find((d) => d.date === today);
-  const shifts = await plannedShifts(db, userId, addDays(today, -1), addDays(today, 1));
+  // Quarts couverts par une absence approuvée : pas attendus
+  const shifts = (await plannedShifts(db, userId, addDays(today, -1), addDays(today, 1))).filter((s) => !s.absence);
   // Quart prévu : celui en cours (ou qui commence bientôt), sinon le prochain d'aujourd'hui
   const planned = shiftAt(shifts, now, settings.earlyStartMinutes)
     ?? shifts.find((s) => s.workDate === today && s.start.getTime() > now.getTime()) ?? null;
@@ -223,7 +229,7 @@ async function myState(db: Db, request: FastifyRequest) {
         workedMinutes: toMinutes(days.reduce((s, d) => s + d.workedSeconds, 0)),
         overtimeMinutes: toMinutes(days.reduce((s, d) => s + d.overtimeSeconds, 0)),
       },
-      plannedShift: planned ? { id: planned.id, label: planned.label, workDate: planned.workDate, start: iso(planned.start), end: iso(planned.end) } : null,
+      plannedShift: planned ? shiftBody(planned) : null,
       breakTypes: types.filter((t) => t.is_active).map(toBreakType),
       geofence: { enabled: settings.geofence.enabled, radiusM: settings.geofence.radiusM },
       canPunch: level === 'full',
@@ -434,10 +440,7 @@ const timeclockRoutes: FastifyPluginAsyncTypebox = async (app) => {
         user: { id: u.id, firstName: u.first_name, lastName: u.last_name, role: u.role, avatar: u.avatar, avatarColor: u.avatar_color },
         status: p.status,
         since: p.since ? iso(p.since) : null,
-        plannedShift: p.plannedShift ? {
-          id: p.plannedShift.id, label: p.plannedShift.label, workDate: p.plannedShift.workDate,
-          start: iso(p.plannedShift.start), end: iso(p.plannedShift.end),
-        } : null,
+        plannedShift: p.plannedShift ? shiftBody(p.plannedShift) : null,
         workedTodayMinutes: p.workedTodayMinutes,
         lateMinutes: p.lateMinutes,
         currentBreak: p.currentBreak ? {

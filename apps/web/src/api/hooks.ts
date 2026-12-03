@@ -11,7 +11,7 @@ import type {
   NotePage, Resident, ResidentInput, ResidentSummary, StaffMember,
   AssistanceGrant, NewResidenceInput, OpenAssistanceGrant, PlatformAccount, PlatformAuditPage, PlatformResidence,
   PlatformResidenceDetail, PlatformSecurity, MfaStatus, PushConfig, PushPreferences,
-  ProfileInput, User, FeatureChange, BreakType, PresenceBoard, TimesheetDetail, TimesheetList, PunchInput, PunchResult, TimeclockHistory, TimeclockMe, TimeclockSettings, FeatureKey, FeatureLevel, FeatureSettings, PlatformFeatures, ResidenceFeatures,
+  ProfileInput, User, FeatureChange, AnomalyDecision, AnomalyDetail, AnomalyList, BreakType, PresenceBoard, TimesheetDetail, TimesheetList, PunchInput, PunchResult, TimeclockHistory, TimeclockMe, TimeclockSettings, FeatureKey, FeatureLevel, FeatureSettings, PlatformFeatures, ResidenceFeatures,
   Administration, AdministrationInput, DocumentCategory, HealthAlerts, HealthFields, HealthProfile, HealthVersion,
   Incident, IncidentDetail, IncidentInput, IncidentSummary, IncidentType, Mar, Medication, MedicationDetail,
   MedicationInput, ResidentDocument,
@@ -1062,3 +1062,34 @@ export const useTimesheet = (userId: string, period?: string) =>
     queryKey: ['timeclock', 'timesheet', userId, period],
     queryFn: () => api<TimesheetDetail>(`/timesheets/${userId}`, { query: { period } }),
   });
+
+// Anomalies (responsable) : détectées par l'API à chaque lecture
+export const useAnomalies = (period: string | undefined, status: 'open' | 'closed' | 'all', userId?: string) =>
+  useQuery({
+    queryKey: ['timeclock', 'anomalies', period, status, userId],
+    queryFn: () => api<AnomalyList>('/timeclock/anomalies', { query: { period, status, userId } }),
+    placeholderData: (previous) => previous,
+  });
+
+export const useAnomaly = (id: string | null) =>
+  useQuery({
+    queryKey: ['timeclock', 'anomaly', id],
+    queryFn: () => api<AnomalyDetail>(`/timeclock/anomalies/${id}`),
+    enabled: Boolean(id),
+  });
+
+export function useDecideAnomaly() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: AnomalyDecision }) => {
+      const { action, ...body } = decision;
+      return api<AnomalyDetail>(`/timeclock/anomalies/${id}/${action}`, { method: 'POST', body });
+    },
+    onSuccess: (result) => {
+      client.setQueryData(['timeclock', 'anomaly', result.id], result);
+      void client.invalidateQueries({ queryKey: ['timeclock', 'anomalies'] });
+      void client.invalidateQueries({ queryKey: ['timeclock', 'timesheets'] });
+      void client.invalidateQueries({ queryKey: ['timeclock', 'timesheet'] });
+    },
+  });
+}
