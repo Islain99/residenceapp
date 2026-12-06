@@ -150,6 +150,11 @@ describe('inscrite par la responsable et annulations', () => {
       .where('residence_id', '=', RESIDENCE_A).where('cancelled_at', 'is', null).where('user_id', '=', ids.userId('prepose3'))
       .where('work_date', '>=', nextMonday).where('work_date', '<=', plus(nextMonday, 6))
       .where('work_date', '<>', plus(today, 1))
+      // Pas un jour déjà couvert par une absence (maladie fictive du prochain
+      // quart : la semaine prochaine quand les tests tournent la fin de semaine)
+      .where(({ not, exists, selectFrom }) => not(exists(selectFrom('absences as x').select('x.id')
+        .where('x.user_id', '=', ids.userId('prepose3')).where('x.status', 'in', ['pending', 'approved'])
+        .whereRef('x.start_date', '<=', 'shifts.work_date').whereRef('x.end_date', '>=', 'shifts.work_date'))))
       .orderBy('work_date').executeTakeFirstOrThrow();
     const a = await request('prepose3', { type: 'vacation', startDate: shift.work_date });
     await call('responsable', 'POST', `/absences/${a.id}/approve`, {});
