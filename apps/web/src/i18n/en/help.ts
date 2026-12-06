@@ -76,6 +76,10 @@ export default {
         title: 'Absences and offered shifts',
         body: 'Schedule › My absences › “Request leave”: vacation (14 days’ notice by default), personal or family leave, training. The preview shows the shifts affected and your vacation balance; the manager approves or refuses.\n“I can’t come in”: illness or emergency, for today or tomorrow. It applies right away and the manager is told. Don’t write medical information.\nA pending request can be cancelled; for an approved absence: “Ask to cancel”.\nSchedule › Offered shifts: “I’m available” for a shift to fill in your role. The manager chooses; if no one is chosen an hour before the shift, the first person available is confirmed automatically.',
       },
+      trainings: {
+        title: 'Training',
+        body: 'Training: your training to do (most urgent first), optional and completed. Open a training and view each item: confirm a document with “I’ve read this document”; a video or audio counts once playback is (nearly) finished.\nIf there’s a quiz, it opens once everything is viewed; try as many times as needed. Correct answers show after you pass.\nOnce completed: “Download certificate” (PDF). A certification (CPR, PDSB…) is to renew within 30 days before it expires; an alert reminds you.',
+      },
     },
     infirmiere: {
       intro: 'On top of the team’s work: priority instructions, corrections, managing residents.',
@@ -117,6 +121,10 @@ export default {
       absences: {
         title: 'Absences and replacements',
         body: 'Schedule › Absences: requests to handle (short notice, blackout period, too many absent, over balance), shifts to fill, upcoming absences, history, vacation balances.\nA shift to fill: “Offer to the team” (same role only) or “Choose a replacement”; the week’s hours show, with a warning above the threshold (40 h by default).\nReminder if a shift isn’t filled 12 hours before; the first person available is confirmed automatically an hour before (purple in the schedule).\nBalances: enter each employee’s yearly entitlement (year starting May 1) and adjustments.\nAdministration › Absences: illness applied right away or not, notice, maximum absent, thresholds, blackout periods.',
+      },
+      trainings: {
+        title: 'Team training',
+        body: 'Training › Catalog: your training and the platform’s. “New training”: a title, then the content (PDF, Word, PowerPoint, Excel documents; audio; video up to 300 MB), an optional quiz and its passing score, a validity in months for a certification to renew. Publish when ready; “Withdraw” hides it without erasing completions.\n“Team”: assign by role (including people added later) or by person, with a due date. Each person appears with their status, score and certificate. “Record training taken elsewhere”: CPR given by an outside organization, for example (validity starts from that date). “Cancel” a completion recorded by mistake (reason logged).\nTraining › Team tracking: all staff and each assigned training, overdue or to renew.\nEmployees get an alert when assigned, three days before the due date, when overdue, and 30 days before a certification expires.',
       },
       team: {
         title: 'The team',
@@ -168,6 +176,10 @@ export default {
       usage: {
         title: 'Usage',
         body: 'Usage menu: all residences over 30 or 90 days, compared with the period before. Active employees, notes and logins day by day; adoption by role (seen this week, in the last 30 days, never logged in); use of each module by residence (“hidden”: module not offered).\nA residence’s page › Usage tab: the same figures for it alone.\nFigures only: no content or resident names.',
+      },
+      trainings: {
+        title: 'Platform training',
+        body: 'Platform › Training: a shared catalog. Training published here appears in every residence, which assigns it to its staff and keeps the results; residences can’t edit it. Same editor as in a residence: content, quiz, validity. The list shows how many residences assigned it and how many completions.',
       },
       documentation: {
         title: 'Documentation',
