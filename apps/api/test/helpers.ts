@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 // Préparation commune des tests d'intégration. Base : « residence_test »,
 // recréée par global-setup.ts ; même serveur et même compte (app_user) que
 // DATABASE_URL, seul le nom de la base change.
@@ -16,7 +18,10 @@ export const RESIDENCE_B = '00000000-0000-4000-8000-0000000000b0';   // créée 
 
 // Courriels gardés en mémoire (app.mailer.outbox), jamais envoyés
 export async function buildTestApp(overrides: Parameters<typeof loadConfig>[0] = {}): Promise<App> {
-  const config = loadConfig({ NODE_ENV: 'test', LOGIN_RATE_LIMIT_MAX: 1000, ...overrides });
+  const config = loadConfig({
+    NODE_ENV: 'test', LOGIN_RATE_LIMIT_MAX: 1000, STORAGE_DRIVER: 'local',
+    STORAGE_LOCAL_DIR: join(tmpdir(), 'havria-test-storage'), ...overrides,
+  });
   const url = new URL(config.DATABASE_URL);
   url.pathname = `/${TEST_DB}`;
   const mailer = new MemoryMailer();

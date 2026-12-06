@@ -19,6 +19,8 @@
     "db:types": "kysely-codegen --dialect postgres --date-parser string --out-file src/db/types.ts --exclude-pattern \"*.{schema_migrations,ops_heartbeat,pg_stat_statements,pg_stat_statements_info}\""
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1185.0",
+    "@aws-sdk/s3-request-presigner": "^3.1185.0",
     "@fastify/cookie": "^11.1.2",
     "@fastify/jwt": "^10.2.2",
     "@fastify/rate-limit": "^11.2.0",
@@ -27,6 +29,7 @@
     "fastify": "^5.12.5",
     "kysely": "^0.29.6",
     "nodemailer": "^10.0.16",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "typebox": "^1.3.36",

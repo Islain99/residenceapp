@@ -92,9 +92,12 @@ BEGIN
   END IF;
 
   -- Imprévu du préposé 1 : remplacé par le préposé 3 (en congé ce jour-là),
-  -- confirmé automatiquement
+  -- confirmé automatiquement. Dans la semaine en cours seulement : la
+  -- semaine suivante reste libre pour les essais (et les tests, quel que
+  -- soit le jour où ils tournent)
   SELECT sh.id, sh.work_date, sh.shift_type_id, sh.start_time, sh.end_time INTO s FROM shifts sh
-  WHERE sh.user_id = p1 AND sh.cancelled_at IS NULL AND sh.work_date > current_date + 2
+  WHERE sh.user_id = p1 AND sh.cancelled_at IS NULL AND sh.work_date > current_date
+    AND sh.work_date < date_trunc('week', current_date)::date + 7
     AND NOT EXISTS (SELECT 1 FROM shifts x WHERE x.user_id = p3 AND x.work_date = sh.work_date AND x.cancelled_at IS NULL)
   ORDER BY sh.work_date LIMIT 1;
   IF FOUND THEN

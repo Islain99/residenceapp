@@ -70,7 +70,22 @@ MFA_ENCRYPTION_KEY=<64 caractères hexadécimaux, encore différent>
 VAPID_PUBLIC_KEY=<npx web-push generate-vapid-keys>
 VAPID_PRIVATE_KEY=<idem>
 VAPID_SUBJECT=mailto:<adresse de contact>
+STORAGE_DRIVER=s3
+S3_ENDPOINT=<adresse S3 du fournisseur ; vide pour AWS>
+S3_REGION=<région, ou auto>
+S3_BUCKET=<bucket des formations>
+S3_ACCESS_KEY_ID=<clé d'accès limitée à ce bucket>
+S3_SECRET_ACCESS_KEY=<secret>
 ```
+
+**Fichiers des formations** : documents, audios et vidéos (jusqu'à 300 Mo, `TRAINING_FILE_MAX_MB`) vont dans un bucket compatible S3 (Railway Buckets, Cloudflare R2, AWS S3…), jamais dans la base. Ils ne passent pas par Vercel, qui limite la taille des requêtes relayées : l'API délivre une adresse signée (PUT pour l'envoi, 1 h ; GET pour la lecture, 3 h) et le navigateur parle directement au bucket. Le bucket reste privé ; son **CORS** doit permettre à l'adresse du site d'envoyer et de lire :
+
+```json
+[{ "AllowedOrigins": ["https://<projet>.vercel.app"], "AllowedMethods": ["PUT", "GET", "HEAD"],
+   "AllowedHeaders": ["content-type", "range"], "ExposeHeaders": ["content-length", "content-range", "accept-ranges"], "MaxAgeSeconds": 3600 }]
+```
+
+Sans `STORAGE_DRIVER=s3`, les fichiers vont sur le disque du service (`STORAGE_LOCAL_DIR`), perdu à chaque déploiement, et l'envoi passe par Vercel (refusé au-delà de quelques Mo) : l'API l'écrit dans son journal au démarrage.
 
 `MFA_ENCRYPTION_KEY` chiffre les secrets de double authentification ; sans elle, la clé est dérivée de `JWT_SECRET` (changer `JWT_SECRET` obligerait alors chaque responsable à reconfigurer son application). Ne plus la changer une fois des comptes configurés. Sans clés VAPID, les notifications push sont simplement désactivées.
 
@@ -339,6 +354,32 @@ Une absence n'est jamais supprimée : refusée ou annulée, elle reste dans l'hi
 | `POST /shift-offers/:id/respond` · `confirm` · `withdraw` | `{ available }` (employé) ; `{ userId }` (responsable) ; retirer l'offre |
 
 Tâches périodiques (toutes les `ABSENCE_JOBS_INTERVAL_SECONDS`, 60 s ; 0 : désactivées) : offres des quarts commencés fermées ; `autoConfirmMinutes` avant le quart, le premier disponible est confirmé automatiquement (`autoConfirmed` dans l'horaire) et la responsable est avisée ; `uncoveredReminderHours` avant, un rappel (une fois) si le quart n'est pas comblé. Écritures dans `audit_log` (`entity` : `absence`, `absence_settings`, `absence_blackout`, `vacation`, `shift_offer`, `shift`).
+
+## Formations
+
+Migration 0018. Formations du personnel : contenu (documents, audios, vidéos), questionnaire facultatif, assignation, suivi, certifications à renouveler, attestation PDF. Module `trainings` (fonctionnalités activables) : consultation pour tout le personnel (suivre ses formations), complet pour la responsable (créer, assigner, suivre l'équipe).
+
+- **Deux catalogues** : les formations d'une résidence (`trainings.residence_id`) et celles de la plateforme (`residence_id` NULL), publiées dans toutes les résidences, qui les assignent mais ne les modifient pas (403 `platform_training`). États : `draft` (invisible du personnel), `published`, `archived` (plus assignable ni visible ; réussites et attestations conservées).
+- **Fichiers** (`lib/storage.ts`, `training_files`) : PDF, Word, PowerPoint, Excel, MP3, M4A, WAV, OGG, MP4, WebM, MOV. Envoi en trois temps : `POST …/files` réserve la place (type et extension vérifiés, taille ≤ `TRAINING_FILE_MAX_MB`) et renvoie une adresse signée ; le navigateur envoie le fichier ; `POST …/complete` vérifie la taille et les premiers octets (type réel) avant de le rendre visible. Lecture : `GET …/url` (adresse signée de 3 h, avec Range pour avancer dans une vidéo). En développement (`STORAGE_DRIVER=local`), `PUT|GET /storage/local?t=…` remplace le bucket (jeton HMAC).
+- **Réussite** (`lib/trainings.ts`) : tous les fichiers consultés (`POST /training-files/:id/view` : l'interface l'envoie à 90 % d'une vidéo ou d'un audio, ou quand la personne confirme avoir lu un document) et, s'il y a un questionnaire, un essai à la note de passage. L'API corrige (`POST /trainings/:id/attempts`) ; les bonnes réponses ne sont envoyées qu'après la réussite. La réussite est créée automatiquement (`training_completions`, code de vérification), avec `expires_at` = réussite + `validity_months`.
+- **États** pour une personne : `done`, `expiring` (renouvellement ouvert 30 jours avant l'expiration), `expired`, `overdue` (échéance dépassée), `in_progress`, `todo`, `available` (facultative). Pour un renouvellement, seul ce qui est consulté depuis l'ouverture du renouvellement compte.
+- **Assignation** (`training_assignments`) : à une personne ou à un rôle (les personnes ajoutées plus tard comprises), échéance en jours depuis l'assignation (ou l'arrivée de la personne). Retirer = `removed_at`.
+- **Suivie ailleurs** : `POST /trainings/:id/completions { userId, completedAt, note }` (RCR donnée par un organisme…), validité calculée depuis cette date ; `POST /training-completions/:id/revoke { reason }` annule une réussite.
+- **Attestation** : `GET /training-completions/:id/certificate` (PDF, la sienne ; la responsable : toutes), dans la langue du compte.
+- **Avis push** (`trainings`, réglable dans Mon profil) : à l'assignation, puis tâche périodique (`TRAINING_JOBS_INTERVAL_SECONDS`, 1 h) : échéance dans 3 jours, en retard, certification à renouveler ; un avis par échéance (`training_reminders`).
+
+| Route | Rôle |
+| --- | --- |
+| `GET /trainings/mine` · `GET /trainings/:id` | Mes formations ; suivre une formation (questionnaire sans les réponses) |
+| `GET /training-files/:id/url` · `POST /training-files/:id/view` | Adresse de lecture ; fichier consulté |
+| `POST /trainings/:id/attempts` · `GET /training-completions/:id/certificate` | Questionnaire ; attestation |
+| `GET /trainings` · `GET /trainings/tracking` · `GET /trainings/:id/people` · `GET /users/:id/trainings` | Responsable : catalogue avec chiffres, tableau de suivi, état par personne |
+| `GET|POST /trainings/:id/assignments` · `POST /training-assignments/:id/remove` | Responsable : assignations |
+| `POST /trainings` · `GET /trainings/:id/edit` · `PATCH /trainings/:id` · `POST /trainings/:id/publish|archive` | Responsable : édition |
+| `POST /trainings/:id/files` · `PUT /trainings/:id/files/order` · `POST /training-files/:id/complete|remove` · `PATCH /training-files/:id` · `PUT /trainings/:id/questions` | Responsable : contenu et questionnaire |
+| `GET /platform/trainings` + mêmes routes d'édition sous `/platform/trainings` et `/platform/training-files` (avec `GET /platform/training-files/:id/url`) | Administration de la plateforme : catalogue commun et son usage |
+
+Audit : `create`, `update`, `publish`, `archive` (`training`), `create`/`remove` (`training_file`), `update` (`training_quiz`), `assign`/`unassign` (`training`), `record`/`revoke` (`training_completion`), `view` (`training_certificate`).
 
 ## Résidents
 

@@ -42,6 +42,13 @@ import { PAGE_NEEDS } from './lib/access';
 import { ResidenceFeaturesPage } from './pages/ResidenceFeaturesPage';
 import { PlatformFeaturesPage } from './pages/platform/PlatformFeaturesPage';
 import { PlatformAbsencesPage } from './pages/platform/PlatformAbsencesPage';
+import { PlatformTrainingPage, PlatformTrainingsPage } from './pages/platform/PlatformTrainingsPage';
+import { TrainingCatalogPage } from './pages/trainings/TrainingCatalogPage';
+import { TrainingEditPage } from './pages/trainings/TrainingEditPage';
+import { TrainingPage } from './pages/trainings/TrainingPage';
+import { TrainingsPage } from './pages/trainings/TrainingsPage';
+import { TrainingTeamPage } from './pages/trainings/TrainingTeamPage';
+import { TrainingTrackingPage } from './pages/trainings/TrainingTrackingPage';
 import { PlatformResidenceUsagePage } from './pages/platform/PlatformResidenceUsagePage';
 import { PlatformUsagePage } from './pages/platform/PlatformUsagePage';
 
@@ -103,6 +110,8 @@ const router = createBrowserRouter([
           { path: 'residences/:id/absences', element: <PlatformAbsencesPage /> },
           { path: 'residences/:id/utilisation', element: <PlatformResidenceUsagePage /> },
           { path: 'utilisation', element: <PlatformUsagePage /> },
+          { path: 'formations', element: <PlatformTrainingsPage /> },
+          { path: 'formations/:id', element: <PlatformTrainingPage /> },
           { path: 'documentation', element: <Suspense fallback={<Loading />}><PlatformDocsPage /></Suspense> },
           { path: 'securite', element: <PlatformSecurityPage /> },
           { path: 'journal', element: <PlatformAuditPage /> },
@@ -135,6 +144,8 @@ const router = createBrowserRouter([
           { path: 'statistiques', element: <FeatureGate needs={[['stats']]}><StatisticsPage tab="residents" /></FeatureGate> },
           { path: 'statistiques/incidents', element: <FeatureGate needs={[['incidents']]}><StatisticsPage tab="incidents" /></FeatureGate> },
           { path: 'incidents/:id', element: <FeatureGate needs={PAGE_NEEDS['/incidents']!}><IncidentDetailPage /></FeatureGate> },
+          { path: 'formations', element: <FeatureGate needs={PAGE_NEEDS['/formations']!}><TrainingsPage /></FeatureGate> },
+          { path: 'formations/:id', element: <FeatureGate needs={PAGE_NEEDS['/formations']!}><TrainingPage /></FeatureGate> },
           { path: 'compte', element: <AccountPage /> },
           { path: 'aide', element: <HelpPage /> },
           {
@@ -157,6 +168,10 @@ const router = createBrowserRouter([
               },
               { path: 'equipe', element: <Navigate to="/administration/equipe" replace /> },
               { path: 'horaires/absences', element: <FeatureGate needs={[['absences']]}><AbsencesPage /></FeatureGate> },
+              { path: 'formations/catalogue', element: <FeatureGate needs={[['trainings', 'full']]}><TrainingCatalogPage /></FeatureGate> },
+              { path: 'formations/suivi', element: <FeatureGate needs={[['trainings', 'full']]}><TrainingTrackingPage /></FeatureGate> },
+              { path: 'formations/:id/modifier', element: <FeatureGate needs={[['trainings', 'full']]}><TrainingEditPage /></FeatureGate> },
+              { path: 'formations/:id/equipe', element: <FeatureGate needs={[['trainings', 'full']]}><TrainingTeamPage /></FeatureGate> },
             ],
           },
           { path: '*', element: <NotFound /> },
