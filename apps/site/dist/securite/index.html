@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/icons/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#002a57" />
+    <script>document.documentElement.classList.add('js')</script>
+    <link rel="preload" href="/assets/bricolage-grotesque-latin-wdth-normal-Dtb2a5nO.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/instrument-sans-latin-wght-normal-BbzFLZTg.woff2" as="font" type="font/woff2" crossorigin />
+    <title>Sécurité et confidentialité — Havria</title>
+    <meta name="description" content="Permissions par rôle, journal d’audit, historique des modifications, double authentification, déconnexion automatique et outils liés aux demandes d’accès de la Loi 25." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Havria" />
+    <meta property="og:title" content="Sécurité et confidentialité — Havria" />
+    <meta property="og:description" content="Permissions par rôle, journal d’audit, historique des modifications, double authentification, déconnexion automatique et outils liés aux demandes d’accès de la Loi 25." />
+    <meta property="og:locale" content="fr_CA" />
+    <meta name="twitter:card" content="summary" />
+    <script type="module" crossorigin src="/assets/index-0OQeihlc.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-AOjOt2SW.css">
+  </head>
+  <body>
+    <div id="root"><link rel="preload" as="image" href="/logo-dark.png"/><a href="#contenu" class="sr-only z-50 rounded-full bg-navy px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Aller au contenu</a><header style="view-transition-name:site-header" class="fixed inset-x-0 top-0 z-40 transition-[transform,background-color,box-shadow,color] duration-500 ease-out-soft translate-y-0 bg-transparent text-white"><div class="mx-auto flex h-(--header-h) max-w-[84rem] items-center gap-6 px-5 sm:px-8"><a aria-label="Havria, accueil" class="shrink-0 rounded-lg" href="/" data-discover="true"><span class="inline-flex items-center gap-2.5"><img src="/logo-dark.png" alt="" width="40" height="40" class="size-10 shrink-0 object-contain"/><span class="font-display text-[1.6rem] font-bold leading-none tracking-[-0.02em] [font-stretch:90%] text-white">Havria</span></span></a><nav aria-label="Navigation principale" class="hidden flex-1 justify-center lg:flex"><ul class="relative flex items-center gap-1"><li><a class="relative block whitespace-nowrap rounded-full px-3 py-2 text-[0.95rem] font-medium transition-colors xl:px-4 text-white/75 hover:text-white" href="/plateforme" data-discover="true">Plateforme</a></li><li><a class="relative block whitespace-nowrap rounded-full px-3 py-2 text-[0.95rem] font-medium transition-colors xl:px-4 text-white/75 hover:text-white" href="/residences" data-discover="true">Pour les résidences</a></li><li><a aria-current="page" class="relative block whitespace-nowrap rounded-full px-3 py-2 text-[0.95rem] font-medium transition-colors xl:px-4" href="/securite" data-discover="true">Sécurité</a></li></ul></nav><div class="ml-auto hidden items-center gap-2 lg:flex"><a hrefLang="en-CA" lang="en-CA" title="Read this page in English" class="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[0.95rem] font-medium transition-colors text-white/80 hover:text-white" href="/en/security" data-discover="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-[1.1rem]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"></path></svg>English</a><a href="/connexion" class="hidden whitespace-nowrap rounded-full px-4 py-2 text-[0.95rem] font-medium transition-colors xl:inline-block text-white/80 hover:text-white">Accéder à mon compte</a><div class="dp-root " data-phase="idle" data-size="sm" data-tone="light"><style>
+.dp-root{
+  --dp-brand:#00a391; --dp-cream:#f3f6f7; --dp-lamp:#ffd08a;
+  --dp-asphalt-1:#0d3766; --dp-asphalt-2:#001a38;
+  --dp-shell:#f3f6f7; --dp-shell-lit:#ffffff; --dp-glass:#0b2440; --dp-tyre:#0a1424;
+  --dp-slat-a:#c9d6dc; --dp-slat-b:#9fb1ba;
+  --dp-kraft:#ffffff; --dp-mint:#2fd1bc; --dp-forest-1:#00796c; --dp-forest-2:#005e54;
+  --dp-ease-out:cubic-bezier(.22,1,.36,1);
+  --dp-font:"Instrument Sans Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  position:relative; width:100%; max-width:380px;
+  font-family:var(--dp-font);
+}
+.dp-cta{
+  position:relative; display:grid; place-items:center;
+  width:100%; height:62px; padding:0; border:0; border-radius:999px;
+  overflow:hidden; isolation:isolate;
+  font:inherit; color:var(--dp-cream); cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform 220ms var(--dp-ease-out);
+}
+.dp-cta::before,.dp-cta::after{ content:""; position:absolute; inset:0; z-index:0; border-radius:inherit; }
+.dp-cta::before{
+  background:linear-gradient(180deg,rgb(255 255 255 / .09),rgb(255 255 255 / 0) 42%),
+    linear-gradient(180deg,var(--dp-asphalt-1),var(--dp-asphalt-2));
+}
+.dp-cta::after{
+  background:linear-gradient(180deg,rgb(255 255 255 / .1),rgb(255 255 255 / 0) 44%),
+    linear-gradient(180deg,var(--dp-forest-1),var(--dp-forest-2));
+  opacity:0; transition:opacity 320ms var(--dp-ease-out);
+}
+@media (hover:hover){ .dp-cta:hover{ transform:translateY(-1px); } }
+.dp-cta:active{ transform:translateY(0) scale(.988); }
+.dp-cta:focus-visible{ outline:2px solid var(--dp-mint); outline-offset:3px; }
+.dp-cta{ box-shadow:0 10px 26px -12px rgb(0 26 56 / .7); }
+/* Busy is aria-disabled, not disabled: the button keeps focus while the van is out. */
+.dp-cta[aria-disabled="true"]{ cursor:default; }
+.dp-cta[aria-disabled="true"]:hover,.dp-cta[aria-disabled="true"]:active{ transform:none; }
+
+.dp-labels{ position:relative; z-index:3; display:grid; grid-template-areas:"l"; place-items:center; }
+/* visibility rides the fade so exactly one label is ever in the accessibility tree */
+.dp-label{
+  grid-area:l; display:flex; align-items:center; gap:9px;
+  font-size:15px; font-weight:700; letter-spacing:-.005em; white-space:nowrap;
+  transition:opacity 180ms linear, transform 320ms var(--dp-ease-out), visibility 180ms linear;
+}
+.dp-label--go{ opacity:1; visibility:visible; transform:none; }
+.dp-label--done{ opacity:0; visibility:hidden; transform:translateY(9px); }
+.dp-tick{
+  width:19px; height:19px; flex:none; fill:none; stroke:var(--dp-mint);
+  stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:1; stroke-dashoffset:1;
+  transition:stroke-dashoffset 420ms var(--dp-ease-out);
+}
+
+.dp-scene{ position:absolute; inset:0; z-index:1; opacity:0; transition:opacity 240ms linear; }
+.dp-scene svg{ display:block; width:100%; height:100%; }
+
+.dp-road-edge{ stroke:rgb(255 255 255 / .17); stroke-width:1; }
+.dp-road-ticks{ stroke:rgb(255 255 255 / .1); stroke-width:1.6; stroke-linecap:round; }
+.dp-pool-near{ stop-color:var(--dp-lamp); stop-opacity:.17; }
+.dp-pool-far{ stop-color:var(--dp-lamp); stop-opacity:0; }
+
+.dp-tyre{ fill:var(--dp-tyre); }
+.dp-rim{ fill:var(--dp-shell); }
+.dp-spokes{ stroke:var(--dp-tyre); stroke-width:1.1; stroke-linecap:round; fill:none; }
+.dp-shell{ fill:var(--dp-shell); }
+.dp-roof{ fill:var(--dp-shell-lit); }
+.dp-stripe{ fill:var(--dp-brand); }
+.dp-shade{ fill:rgb(23 20 15 / .12); }
+.dp-glass{ fill:var(--dp-glass); }
+.dp-seam{ stroke:rgb(23 20 15 / .22); stroke-width:.8; }
+.dp-handle{ stroke:rgb(23 20 15 / .35); stroke-width:1.1; stroke-linecap:round; }
+.dp-mirror{ stroke:var(--dp-glass); stroke-width:1.4; stroke-linecap:round; }
+.dp-mark{ fill:#002a57; font-family:var(--dp-font); font-size:5.4px; font-weight:800; letter-spacing:.5px; }
+.dp-bay{ fill:#06142a; }
+.dp-bay-floor{ fill:#2a4766; }
+.dp-bay-frame{ fill:none; stroke:rgb(23 20 15 / .3); stroke-width:1; }
+.dp-slat{ fill:var(--dp-slat-a); }
+.dp-slat-line,.dp-rail{ fill:var(--dp-slat-b); }
+
+.dp-lamp{ fill:var(--dp-lamp); opacity:.34; transition:opacity 160ms linear; }
+.dp-lamp--head{ opacity:.5; }
+.dp-beam{ opacity:0; transition:opacity 260ms linear; }
+.dp-beam-near{ stop-color:var(--dp-lamp); stop-opacity:.5; }
+.dp-beam-far{ stop-color:var(--dp-lamp); stop-opacity:0; }
+.dp-van.is-driving .dp-beam,.dp-van.is-driving .dp-lamp--head{ opacity:1; }
+.dp-van.is-braking .dp-lamp--tail{ opacity:1; }
+
+.dp-speed{ stroke:var(--dp-cream); stroke-width:1.4; stroke-linecap:round; opacity:0; transition:opacity 140ms linear; }
+.dp-van.is-launching .dp-speed{ opacity:.5; transition-delay:90ms; }
+.dp-dust{ fill:var(--dp-cream); opacity:0; }
+.dp-van.is-launching .dp-dust{ animation:dp-dust 620ms var(--dp-ease-out) 40ms 1; }
+@keyframes dp-dust{
+  0%{ opacity:0; transform:translate(0,0) scale(.4); }
+  22%{ opacity:.2; transform:translate(-3px,-1px) scale(.85); }
+  100%{ opacity:0; transform:translate(-18px,-5px) scale(1.6); }
+}
+
+.dp-parcel-box{ fill:var(--dp-kraft); }
+.dp-parcel-tape{ stroke:#9fb1ba; stroke-width:.9; fill:none; stroke-linejoin:round; }
+.dp-parcel-label{ fill:var(--dp-brand); }
+
+/* the phase table */
+.dp-root[data-phase="running"] .dp-scene{ opacity:1; }
+.dp-root[data-phase="running"] .dp-label--go,
+.dp-root[data-phase="done"] .dp-label--go{ opacity:0; visibility:hidden; transform:translateY(-9px); }
+.dp-root[data-phase="done"] .dp-cta::after{ opacity:1; }
+.dp-root[data-phase="done"] .dp-label--done{ opacity:1; visibility:visible; transform:none; }
+.dp-root[data-phase="done"] .dp-tick{ stroke-dashoffset:0; transition-delay:120ms; }
+
+.dp-sr{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+
+@media (max-width:420px){ .dp-cta{ height:58px; } .dp-label{ font-size:14px; } }
+/* Havria : tailles compactes, la pilule prend la largeur de son libellé */
+.dp-root[data-size="md"],.dp-root[data-size="sm"]{ display:inline-block; width:auto; max-width:none; }
+.dp-root[data-size="md"] .dp-cta{ width:auto; height:52px; padding:0 30px; }
+.dp-root[data-size="sm"] .dp-cta{ width:auto; height:44px; padding:0 20px; }
+.dp-root[data-size="md"] .dp-label{ font-size:15.5px; }
+.dp-root[data-size="sm"] .dp-label{ font-size:14.5px; font-weight:650; }
+.dp-root[data-tone="dark"] .dp-cta{ box-shadow:0 0 0 1.5px rgb(255 255 255 / .28), 0 10px 26px -12px rgb(0 0 0 / .7); }
+@media (forced-colors:active){ .dp-cta{ border:1px solid ButtonText; } }
+/* No street, no van: a plain fade to the tick. */
+@media (prefers-reduced-motion:reduce){
+  .dp-scene{ display:none; }
+  .dp-cta,.dp-cta:hover,.dp-cta:active{ transform:none; transition:none; }
+  .dp-label,.dp-root[data-phase] .dp-label--go,.dp-root[data-phase] .dp-label--done{ transform:none; transition:opacity 300ms linear, visibility 300ms linear; }
+  .dp-tick{ stroke-dashoffset:0; transition:none; }
+}
+</style><button type="button" class="dp-cta"><span class="dp-scene" aria-hidden="true"><svg viewBox="0 0 332 62" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><clipPath id="dp_R_3d9_-body" clipPathUnits="userSpaceOnUse"><path d="M4 34 L4 9 Q4 4 9 4 L80 4 L80 12 L97 12 L107 22 L112 22 Q117 22 117 28 L117 34 Z"></path></clipPath><pattern id="dp_R_3d9_-slats" width="4" height="3.4" patternUnits="userSpaceOnUse"><rect class="dp-slat" width="4" height="3.4"></rect><rect class="dp-slat-line" width="4" height="1.1" y="2.3"></rect></pattern><linearGradient id="dp_R_3d9_-beam" x1="0" y1="0" x2="1" y2="0"><stop class="dp-beam-near" offset="0"></stop><stop class="dp-beam-far" offset="1"></stop></linearGradient><radialGradient id="dp_R_3d9_-pool" cx=".5" cy="1" r=".72"><stop class="dp-pool-near" offset="0"></stop><stop class="dp-pool-far" offset="1"></stop></radialGradient><clipPath id="dp_R_3d9_-cut" clipPathUnits="userSpaceOnUse"><rect x="-20" y="-47.5" width="40" height="60"></rect></clipPath></defs><g><ellipse cx="128" cy="47.5" rx="86" ry="15" fill="url(#dp_R_3d9_-pool)"></ellipse><line class="dp-road-edge" x1="-20" y1="47.5" x2="352" y2="47.5"></line><g class="dp-road-ticks"><line x1="6" y1="53" x2="24" y2="53"></line><line x1="46" y1="53" x2="64" y2="53"></line><line x1="86" y1="53" x2="104" y2="53"></line><line x1="126" y1="53" x2="144" y2="53"></line><line x1="166" y1="53" x2="184" y2="53"></line><line x1="206" y1="53" x2="224" y2="53"></line><line x1="246" y1="53" x2="264" y2="53"></line><line x1="286" y1="53" x2="304" y2="53"></line></g></g><g class="dp-van" transform="translate(-130 3.5)"><g class="dp-speed"><line x1="-24" y1="12" x2="-6" y2="12"></line><line x1="-30" y1="21" x2="-8" y2="21"></line><line x1="-22" y1="30" x2="-5" y2="30"></line></g><g class="dp-dust"><circle cx="10" cy="41" r="3.4"></circle><circle cx="1" cy="38" r="2.6"></circle><circle cx="-6" cy="42" r="2"></circle></g><g><g><path class="dp-shell" d="M4 34 L4 9 Q4 4 9 4 L80 4 L80 12 L97 12 L107 22 L112 22 Q117 22 117 28 L117 34 Z"></path><g clip-path="url(#dp_R_3d9_-body)"><rect class="dp-stripe" x="0" y="26.5" width="122" height="4"></rect><rect class="dp-shade" x="0" y="30.5" width="122" height="4"></rect><rect class="dp-roof" x="0" y="4" width="82" height="2.6"></rect></g><rect class="dp-bay" x="30" y="8" width="32" height="24" rx="1.2"></rect><rect class="dp-bay-floor" x="30" y="30.6" width="32" height="1.4"></rect><rect x="30" y="8" width="32" height="24" fill="url(#dp_R_3d9_-slats)"></rect><rect class="dp-rail" x="29.4" y="30" width="33.2" height="2.2" rx="1.1"></rect><rect class="dp-bay-frame" x="29.4" y="7.4" width="33.2" height="25.2" rx="1.6"></rect><path class="dp-glass" d="M82.5 14 L89.4 14 L89.4 21 L82.5 21 Z"></path><path class="dp-glass" d="M91 14 L96 14 L103.6 21 L91 21 Z"></path><line class="dp-seam" x1="80.8" y1="12.4" x2="80.8" y2="33"></line><line class="dp-handle" x1="83.6" y1="24.4" x2="87.4" y2="24.4"></line><path class="dp-mirror" d="M96.6 12.6 L100.4 10.4"></path><text class="dp-mark" x="7.5" y="19.4">HAVRIA</text><rect class="dp-lamp dp-lamp--tail" x="4.4" y="24" width="2.6" height="4.4" rx="1.2"></rect><rect class="dp-lamp dp-lamp--head" x="113.6" y="23.8" width="3.4" height="3.6" rx="1.4"></rect><path class="dp-beam" d="M116 24 L155 16 L155 34 L116 29 Z" fill="url(#dp_R_3d9_-beam)"></path></g></g><g transform="translate(22 36.5)"><g><circle class="dp-tyre" r="7.5"></circle><circle class="dp-rim" r="4.2"></circle><path class="dp-spokes" d="M0 -4.2 L0 4.2 M-3.64 -2.1 L3.64 2.1 M-3.64 2.1 L3.64 -2.1"></path><circle class="dp-tyre" r="1.5"></circle></g></g><g transform="translate(99 36.5)"><g><circle class="dp-tyre" r="7.5"></circle><circle class="dp-rim" r="4.2"></circle><path class="dp-spokes" d="M0 -4.2 L0 4.2 M-3.64 -2.1 L3.64 2.1 M-3.64 2.1 L3.64 -2.1"></path><circle class="dp-tyre" r="1.5"></circle></g></g><g transform="translate(219 -12)"><g clip-path="url(#dp_R_3d9_-cut)"><rect class="dp-parcel-box" x="-7.5" y="-3.5" width="15" height="11" rx="1.2"></rect><path class="dp-parcel-tape" d="M-7 -3 L0 2.6 L7 -3 M-7 7 L-2 2 M7 7 L2 2"></path><circle class="dp-parcel-label" cx="0" cy="2.4" r="1.6"></circle></g></g></g></svg></span><span class="dp-labels"><span class="dp-label dp-label--go">Demander une démonstration</span><span class="dp-label dp-label--done"><svg class="dp-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.6 12.7 L9.6 17.6 L19.4 7.2" pathLength="1"></path></svg>C’est parti</span></span></button><p class="dp-sr" role="status" aria-live="polite"></p></div></div><button type="button" aria-expanded="false" aria-controls="mobile-menu" class="ml-auto -mr-2 inline-flex size-11 items-center justify-center rounded-full transition-colors lg:hidden hover:bg-white/10"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg><span class="sr-only">Ouvrir le menu</span></button></div></header><div id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden="" class="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-navy-deep text-white lg:hidden"><div class="flex h-(--header-h) shrink-0 items-center justify-between px-5 sm:px-8"><span class="inline-flex items-center gap-2.5"><img src="/logo-dark.png" alt="" width="40" height="40" class="size-10 shrink-0 object-contain"/><span class="font-display text-[1.6rem] font-bold leading-none tracking-[-0.02em] [font-stretch:90%] text-white">Havria</span></span><button type="button" data-autofocus="true" class="-mr-2 inline-flex size-11 items-center justify-center rounded-full hover:bg-white/10"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg><span class="sr-only">Fermer le menu</span></button></div><nav aria-label="Navigation principale" class="flex-1 px-5 pt-6 sm:px-8"><ul class="space-y-1"><li class="" style="animation-delay:60ms"><a class="group flex items-center justify-between border-b border-white/10 py-4 font-display text-[2rem] font-semibold leading-tight [font-stretch:86%] text-white" href="/" data-discover="true">Accueil<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6 text-white/40 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"></path></svg></a></li><li class="" style="animation-delay:115ms"><a class="group flex items-center justify-between border-b border-white/10 py-4 font-display text-[2rem] font-semibold leading-tight [font-stretch:86%] text-white" href="/plateforme" data-discover="true">Plateforme<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6 text-white/40 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"></path></svg></a></li><li class="" style="animation-delay:170ms"><a class="group flex items-center justify-between border-b border-white/10 py-4 font-display text-[2rem] font-semibold leading-tight [font-stretch:86%] text-white" href="/residences" data-discover="true">Pour les résidences<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6 text-white/40 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"></path></svg></a></li><li class="" style="animation-delay:225ms"><a aria-current="page" class="group flex items-center justify-between border-b border-white/10 py-4 font-display text-[2rem] font-semibold leading-tight [font-stretch:86%] text-teal-bright" href="/securite" data-discover="true">Sécurité<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6 text-white/40 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"></path></svg></a></li></ul></nav><div class="space-y-3 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-8 sm:px-8" style="animation-delay:320ms"><div class="dp-root max-w-none!" data-phase="idle" data-size="lg" data-tone="dark"><style>
+.dp-root{
+  --dp-brand:#00a391; --dp-cream:#f3f6f7; --dp-lamp:#ffd08a;
+  --dp-asphalt-1:#0d3766; --dp-asphalt-2:#001a38;
+  --dp-shell:#f3f6f7; --dp-shell-lit:#ffffff; --dp-glass:#0b2440; --dp-tyre:#0a1424;
+  --dp-slat-a:#c9d6dc; --dp-slat-b:#9fb1ba;
+  --dp-kraft:#ffffff; --dp-mint:#2fd1bc; --dp-forest-1:#00796c; --dp-forest-2:#005e54;
+  --dp-ease-out:cubic-bezier(.22,1,.36,1);
+  --dp-font:"Instrument Sans Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  position:relative; width:100%; max-width:380px;
+  font-family:var(--dp-font);
+}
+.dp-cta{
+  position:relative; display:grid; place-items:center;
+  width:100%; height:62px; padding:0; border:0; border-radius:999px;
+  overflow:hidden; isolation:isolate;
+  font:inherit; color:var(--dp-cream); cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform 220ms var(--dp-ease-out);
+}
+.dp-cta::before,.dp-cta::after{ content:""; position:absolute; inset:0; z-index:0; border-radius:inherit; }
+.dp-cta::before{
+  background:linear-gradient(180deg,rgb(255 255 255 / .09),rgb(255 255 255 / 0) 42%),
+    linear-gradient(180deg,var(--dp-asphalt-1),var(--dp-asphalt-2));
+}
+.dp-cta::after{
+  background:linear-gradient(180deg,rgb(255 255 255 / .1),rgb(255 255 255 / 0) 44%),
+    linear-gradient(180deg,var(--dp-forest-1),var(--dp-forest-2));
+  opacity:0; transition:opacity 320ms var(--dp-ease-out);
+}
+@media (hover:hover){ .dp-cta:hover{ transform:translateY(-1px); } }
+.dp-cta:active{ transform:translateY(0) scale(.988); }
+.dp-cta:focus-visible{ outline:2px solid var(--dp-mint); outline-offset:3px; }
+.dp-cta{ box-shadow:0 10px 26px -12px rgb(0 26 56 / .7); }
+/* Busy is aria-disabled, not disabled: the button keeps focus while the van is out. */
+.dp-cta[aria-disabled="true"]{ cursor:default; }
+.dp-cta[aria-disabled="true"]:hover,.dp-cta[aria-disabled="true"]:active{ transform:none; }
+
+.dp-labels{ position:relative; z-index:3; display:grid; grid-template-areas:"l"; place-items:center; }
+/* visibility rides the fade so exactly one label is ever in the accessibility tree */
+.dp-label{
+  grid-area:l; display:flex; align-items:center; gap:9px;
+  font-size:15px; font-weight:700; letter-spacing:-.005em; white-space:nowrap;
+  transition:opacity 180ms linear, transform 320ms var(--dp-ease-out), visibility 180ms linear;
+}
+.dp-label--go{ opacity:1; visibility:visible; transform:none; }
+.dp-label--done{ opacity:0; visibility:hidden; transform:translateY(9px); }
+.dp-tick{
+  width:19px; height:19px; flex:none; fill:none; stroke:var(--dp-mint);
+  stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:1; stroke-dashoffset:1;
+  transition:stroke-dashoffset 420ms var(--dp-ease-out);
+}
+
+.dp-scene{ position:absolute; inset:0; z-index:1; opacity:0; transition:opacity 240ms linear; }
+.dp-scene svg{ display:block; width:100%; height:100%; }
+
+.dp-road-edge{ stroke:rgb(255 255 255 / .17); stroke-width:1; }
+.dp-road-ticks{ stroke:rgb(255 255 255 / .1); stroke-width:1.6; stroke-linecap:round; }
+.dp-pool-near{ stop-color:var(--dp-lamp); stop-opacity:.17; }
+.dp-pool-far{ stop-color:var(--dp-lamp); stop-opacity:0; }
+
+.dp-tyre{ fill:var(--dp-tyre); }
+.dp-rim{ fill:var(--dp-shell); }
+.dp-spokes{ stroke:var(--dp-tyre); stroke-width:1.1; stroke-linecap:round; fill:none; }
+.dp-shell{ fill:var(--dp-shell); }
+.dp-roof{ fill:var(--dp-shell-lit); }
+.dp-stripe{ fill:var(--dp-brand); }
+.dp-shade{ fill:rgb(23 20 15 / .12); }
+.dp-glass{ fill:var(--dp-glass); }
+.dp-seam{ stroke:rgb(23 20 15 / .22); stroke-width:.8; }
+.dp-handle{ stroke:rgb(23 20 15 / .35); stroke-width:1.1; stroke-linecap:round; }
+.dp-mirror{ stroke:var(--dp-glass); stroke-width:1.4; stroke-linecap:round; }
+.dp-mark{ fill:#002a57; font-family:var(--dp-font); font-size:5.4px; font-weight:800; letter-spacing:.5px; }
+.dp-bay{ fill:#06142a; }
+.dp-bay-floor{ fill:#2a4766; }
+.dp-bay-frame{ fill:none; stroke:rgb(23 20 15 / .3); stroke-width:1; }
+.dp-slat{ fill:var(--dp-slat-a); }
+.dp-slat-line,.dp-rail{ fill:var(--dp-slat-b); }
+
+.dp-lamp{ fill:var(--dp-lamp); opacity:.34; transition:opacity 160ms linear; }
+.dp-lamp--head{ opacity:.5; }
+.dp-beam{ opacity:0; transition:opacity 260ms linear; }
+.dp-beam-near{ stop-color:var(--dp-lamp); stop-opacity:.5; }
+.dp-beam-far{ stop-color:var(--dp-lamp); stop-opacity:0; }
+.dp-van.is-driving .dp-beam,.dp-van.is-driving .dp-lamp--head{ opacity:1; }
+.dp-van.is-braking .dp-lamp--tail{ opacity:1; }
+
+.dp-speed{ stroke:var(--dp-cream); stroke-width:1.4; stroke-linecap:round; opacity:0; transition:opacity 140ms linear; }
+.dp-van.is-launching .dp-speed{ opacity:.5; transition-delay:90ms; }
+.dp-dust{ fill:var(--dp-cream); opacity:0; }
+.dp-van.is-launching .dp-dust{ animation:dp-dust 620ms var(--dp-ease-out) 40ms 1; }
+@keyframes dp-dust{
+  0%{ opacity:0; transform:translate(0,0) scale(.4); }
+  22%{ opacity:.2; transform:translate(-3px,-1px) scale(.85); }
+  100%{ opacity:0; transform:translate(-18px,-5px) scale(1.6); }
+}
+
+.dp-parcel-box{ fill:var(--dp-kraft); }
+.dp-parcel-tape{ stroke:#9fb1ba; stroke-width:.9; fill:none; stroke-linejoin:round; }
+.dp-parcel-label{ fill:var(--dp-brand); }
+
+/* the phase table */
+.dp-root[data-phase="running"] .dp-scene{ opacity:1; }
+.dp-root[data-phase="running"] .dp-label--go,
+.dp-root[data-phase="done"] .dp-label--go{ opacity:0; visibility:hidden; transform:translateY(-9px); }
+.dp-root[data-phase="done"] .dp-cta::after{ opacity:1; }
+.dp-root[data-phase="done"] .dp-label--done{ opacity:1; visibility:visible; transform:none; }
+.dp-root[data-phase="done"] .dp-tick{ stroke-dashoffset:0; transition-delay:120ms; }
+
+.dp-sr{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+
+@media (max-width:420px){ .dp-cta{ height:58px; } .dp-label{ font-size:14px; } }
+/* Havria : tailles compactes, la pilule prend la largeur de son libellé */
+.dp-root[data-size="md"],.dp-root[data-size="sm"]{ display:inline-block; width:auto; max-width:none; }
+.dp-root[data-size="md"] .dp-cta{ width:auto; height:52px; padding:0 30px; }
+.dp-root[data-size="sm"] .dp-cta{ width:auto; height:44px; padding:0 20px; }
+.dp-root[data-size="md"] .dp-label{ font-size:15.5px; }
+.dp-root[data-size="sm"] .dp-label{ font-size:14.5px; font-weight:650; }
+.dp-root[data-tone="dark"] .dp-cta{ box-shadow:0 0 0 1.5px rgb(255 255 255 / .28), 0 10px 26px -12px rgb(0 0 0 / .7); }
+@media (forced-colors:active){ .dp-cta{ border:1px solid ButtonText; } }
+/* No street, no van: a plain fade to the tick. */
+@media (prefers-reduced-motion:reduce){
+  .dp-scene{ display:none; }
+  .dp-cta,.dp-cta:hover,.dp-cta:active{ transform:none; transition:none; }
+  .dp-label,.dp-root[data-phase] .dp-label--go,.dp-root[data-phase] .dp-label--done{ transform:none; transition:opacity 300ms linear, visibility 300ms linear; }
+  .dp-tick{ stroke-dashoffset:0; transition:none; }
+}
+</style><button type="button" class="dp-cta"><span class="dp-scene" aria-hidden="true"><svg viewBox="0 0 332 62" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><clipPath id="dp_R_u9_-body" clipPathUnits="userSpaceOnUse"><path d="M4 34 L4 9 Q4 4 9 4 L80 4 L80 12 L97 12 L107 22 L112 22 Q117 22 117 28 L117 34 Z"></path></clipPath><pattern id="dp_R_u9_-slats" width="4" height="3.4" patternUnits="userSpaceOnUse"><rect class="dp-slat" width="4" height="3.4"></rect><rect class="dp-slat-line" width="4" height="1.1" y="2.3"></rect></pattern><linearGradient id="dp_R_u9_-beam" x1="0" y1="0" x2="1" y2="0"><stop class="dp-beam-near" offset="0"></stop><stop class="dp-beam-far" offset="1"></stop></linearGradient><radialGradient id="dp_R_u9_-pool" cx=".5" cy="1" r=".72"><stop class="dp-pool-near" offset="0"></stop><stop class="dp-pool-far" offset="1"></stop></radialGradient><clipPath id="dp_R_u9_-cut" clipPathUnits="userSpaceOnUse"><rect x="-20" y="-47.5" width="40" height="60"></rect></clipPath></defs><g><ellipse cx="128" cy="47.5" rx="86" ry="15" fill="url(#dp_R_u9_-pool)"></ellipse><line class="dp-road-edge" x1="-20" y1="47.5" x2="352" y2="47.5"></line><g class="dp-road-ticks"><line x1="6" y1="53" x2="24" y2="53"></line><line x1="46" y1="53" x2="64" y2="53"></line><line x1="86" y1="53" x2="104" y2="53"></line><line x1="126" y1="53" x2="144" y2="53"></line><line x1="166" y1="53" x2="184" y2="53"></line><line x1="206" y1="53" x2="224" y2="53"></line><line x1="246" y1="53" x2="264" y2="53"></line><line x1="286" y1="53" x2="304" y2="53"></line></g></g><g class="dp-van" transform="translate(-130 3.5)"><g class="dp-speed"><line x1="-24" y1="12" x2="-6" y2="12"></line><line x1="-30" y1="21" x2="-8" y2="21"></line><line x1="-22" y1="30" x2="-5" y2="30"></line></g><g class="dp-dust"><circle cx="10" cy="41" r="3.4"></circle><circle cx="1" cy="38" r="2.6"></circle><circle cx="-6" cy="42" r="2"></circle></g><g><g><path class="dp-shell" d="M4 34 L4 9 Q4 4 9 4 L80 4 L80 12 L97 12 L107 22 L112 22 Q117 22 117 28 L117 34 Z"></path><g clip-path="url(#dp_R_u9_-body)"><rect class="dp-stripe" x="0" y="26.5" width="122" height="4"></rect><rect class="dp-shade" x="0" y="30.5" width="122" height="4"></rect><rect class="dp-roof" x="0" y="4" width="82" height="2.6"></rect></g><rect class="dp-bay" x="30" y="8" width="32" height="24" rx="1.2"></rect><rect class="dp-bay-floor" x="30" y="30.6" width="32" height="1.4"></rect><rect x="30" y="8" width="32" height="24" fill="url(#dp_R_u9_-slats)"></rect><rect class="dp-rail" x="29.4" y="30" width="33.2" height="2.2" rx="1.1"></rect><rect class="dp-bay-frame" x="29.4" y="7.4" width="33.2" height="25.2" rx="1.6"></rect><path class="dp-glass" d="M82.5 14 L89.4 14 L89.4 21 L82.5 21 Z"></path><path class="dp-glass" d="M91 14 L96 14 L103.6 21 L91 21 Z"></path><line class="dp-seam" x1="80.8" y1="12.4" x2="80.8" y2="33"></line><line class="dp-handle" x1="83.6" y1="24.4" x2="87.4" y2="24.4"></line><path class="dp-mirror" d="M96.6 12.6 L100.4 10.4"></path><text class="dp-mark" x="7.5" y="19.4">HAVRIA</text><rect class="dp-lamp dp-lamp--tail" x="4.4" y="24" width="2.6" height="4.4" rx="1.2"></rect><rect class="dp-lamp dp-lamp--head" x="113.6" y="23.8" width="3.4" height="3.6" rx="1.4"></rect><path class="dp-beam" d="M116 24 L155 16 L155 34 L116 29 Z" fill="url(#dp_R_u9_-beam)"></path></g></g><g transform="translate(22 36.5)"><g><circle class="dp-tyre" r="7.5"></circle><circle class="dp-rim" r="4.2"></circle><path class="dp-spokes" d="M0 -4.2 L0 4.2 M-3.64 -2.1 L3.64 2.1 M-3.64 2.1 L3.64 -2.1"></path><circle class="dp-tyre" r="1.5"></circle></g></g><g transform="translate(99 36.5)"><g><circle class="dp-tyre" r="7.5"></circle><circle class="dp-rim" r="4.2"></circle><path class="dp-spokes" d="M0 -4.2 L0 4.2 M-3.64 -2.1 L3.64 2.1 M-3.64 2.1 L3.64 -2.1"></path><circle class="dp-tyre" r="1.5"></circle></g></g><g transform="translate(219 -12)"><g clip-path="url(#dp_R_u9_-cut)"><rect class="dp-parcel-box" x="-7.5" y="-3.5" width="15" height="11" rx="1.2"></rect><path class="dp-parcel-tape" d="M-7 -3 L0 2.6 L7 -3 M-7 7 L-2 2 M7 7 L2 2"></path><circle class="dp-parcel-label" cx="0" cy="2.4" r="1.6"></circle></g></g></g></svg></span><span class="dp-labels"><span class="dp-label dp-label--go">Demander une démonstration</span><span class="dp-label dp-label--done"><svg class="dp-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.6 12.7 L9.6 17.6 L19.4 7.2" pathLength="1"></path></svg>C’est parti</span></span></button><p class="dp-sr" role="status" aria-live="polite"></p></div><a href="/connexion" class="btn btn-ghost w-full text-white">Accéder à mon compte</a><div class="flex justify-center pt-2"><a hrefLang="en-CA" lang="en-CA" title="Read this page in English" class="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[0.95rem] font-medium transition-colors text-white/80 hover:text-white" href="/en/security" data-discover="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-[1.1rem]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"></path></svg>English</a></div></div></div><main id="contenu" tabindex="-1" class="outline-none"><header class="bg-navy-deep pt-(--header-h)"><div class="relative isolate z-0 w-full overflow-hidden bg-navy-deep"><div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[30rem]"><div class="absolute left-1/2 top-[6rem] w-0"><div class="absolute right-0 top-0 h-[17rem] w-[min(30rem,48vw)] origin-right" style="background-image:conic-gradient(from 70deg at 50% 0%, rgb(0 163 145), transparent 50%, transparent);opacity:0.5;transform:scaleX(0.5)"><div class="absolute inset-x-0 bottom-0 h-40 [mask-image:linear-gradient(to_top,white,transparent)]" style="background:var(--color-navy-deep)"></div><div class="absolute inset-y-0 left-0 w-40 [mask-image:linear-gradient(to_right,white,transparent)]" style="background:var(--color-navy-deep)"></div></div><div class="absolute left-0 top-0 h-[17rem] w-[min(30rem,48vw)] origin-left" style="background-image:conic-gradient(from 290deg at 50% 0%, transparent, transparent 50%, rgb(0 163 145));opacity:0.5;transform:scaleX(0.5)"><div class="absolute inset-y-0 right-0 w-40 [mask-image:linear-gradient(to_left,white,transparent)]" style="background:var(--color-navy-deep)"></div><div class="absolute inset-x-0 bottom-0 h-40 [mask-image:linear-gradient(to_top,white,transparent)]" style="background:var(--color-navy-deep)"></div></div><div class="absolute left-1/2 top-0 h-36 w-[min(28rem,80vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-teal opacity-40 blur-3xl"></div><div class="absolute left-1/2 top-0 -ml-[min(8rem,30vw)] h-28 w-[min(16rem,60vw)] -translate-y-1/2 rounded-full bg-teal-bright/70 blur-2xl" style="transform:scaleX(0.5)"></div><div class="absolute left-1/2 top-0 -ml-[min(15rem,45vw)] h-0.5 w-[min(30rem,90vw)] bg-teal-bright shadow-[0_0_18px_2px_rgb(47_209_188/0.7)]" style="transform:scaleX(0.5)"></div><div class="absolute bottom-0 left-1/2 h-[12rem] w-[200vw] -translate-x-1/2" style="background:var(--color-navy-deep)"></div></div><div class="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-navy-deep"></div></div><div class="relative flex flex-col items-center px-5"><div class="max-w-3xl pb-20 pt-[8.5rem] text-center sm:pb-28 sm:pt-[9.5rem]"><h1 class="display page-in bg-gradient-to-b from-white to-haze bg-clip-text pb-1 text-[clamp(2.4rem,5.4vw,4.6rem)] text-transparent">La confidentialité des résidents, prise au sérieux</h1><p class="lede page-in mx-auto mt-6 max-w-2xl text-haze [animation-delay:90ms]">Une résidence confie à Havria des renseignements de santé. Voici les mécanismes en place dans l’application pour les protéger et pour savoir, en tout temps, qui a fait quoi.</p></div></div></div></header><section aria-label="La confidentialité des résidents, prise au sérieux" class="bg-white py-16 sm:py-24"><div class="mx-auto w-full max-w-[84rem] px-5 sm:px-8 space-y-20 sm:space-y-24"><div class="grid gap-10 lg:grid-cols-12"><div class="lg:col-span-4" data-reveal="true"><div class="lg:sticky lg:top-28"><h2 class="heading text-[clamp(1.8rem,2.8vw,2.4rem)] text-navy">Où vivent vos données</h2></div></div><ul class="grid gap-4 sm:grid-cols-2 lg:col-span-8"><li data-reveal="true" style="--reveal-delay:0ms" class="rounded-3xl bg-paper p-7 ring-1 ring-line/60"><span class="flex size-12 items-center justify-center rounded-2xl bg-navy text-teal-bright"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"></path></svg></span><h3 class="heading mt-5 text-[1.4rem] text-navy">Hébergement au Canada<span class="ml-2 inline-block translate-y-[-0.15em] rounded-full bg-lamp-wash px-2.5 py-0.5 align-middle font-sans text-[0.8rem] font-semibold text-[#a65600] ring-1 ring-lamp/30">En cours</span></h3><p class="mt-2 text-stone">Les données des résidences seront hébergées au Canada, dans la région infonuagique canadienne. Le déménagement est en cours : nous vous disons en démonstration où il en est.</p></li><li data-reveal="true" style="--reveal-delay:70ms" class="rounded-3xl bg-paper p-7 ring-1 ring-line/60"><span class="flex size-12 items-center justify-center rounded-2xl bg-navy text-teal-bright"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></svg></span><h3 class="heading mt-5 text-[1.4rem] text-navy">Connexions chiffrées</h3><p class="mt-2 text-stone">Tout ce qui circule entre l’appareil et le serveur passe par une connexion chiffrée, au poste comme sur le téléphone.</p></li><li data-reveal="true" style="--reveal-delay:140ms" class="rounded-3xl bg-paper p-7 ring-1 ring-line/60"><span class="flex size-12 items-center justify-center rounded-2xl bg-navy text-teal-bright"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h4"></path></svg></span><h3 class="heading mt-5 text-[1.4rem] text-navy">Une démonstration sans vraies données</h3><p class="mt-2 text-stone">La démonstration se fait avec des résidents fictifs. Aucun renseignement réel n’est demandé pour découvrir Havria.</p></li></ul></div><div class="grid gap-10 lg:grid-cols-12"><div class="lg:col-span-4" data-reveal="true"><div class="lg:sticky lg:top-28"><h2 class="heading text-[clamp(1.8rem,2.8vw,2.4rem)] text-navy">Qui peut voir quoi</h2></div></div><ul class="grid gap-4 sm:grid-cols-2 lg:col-span-8"><li data-reveal="true" style="--reveal-delay:0ms" class="rounded-3xl bg-paper p-7 ring-1 ring-line/60"><span class="flex size-12 items-center justify-center rounded-2xl bg-navy text-teal-bright"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"></path><path d="m9 12 2 2 4-4"></path></svg></span><h3 class="heading mt-5 text-[1.4rem] text-navy">Permissions selon le rôle</h3><p class="mt-2 text-stone">Préposé, infirmière, responsable : chacun n’accède qu’à ce que son rôle permet. Le serveur vérifie chaque demande ; l’écran ne fait que refléter ces règles.</p></li><li data-reveal="true" style="--reveal-delay:70ms" class="rounded-3xl bg-paper p-7 ring-1 ring-line/60"><span class="flex size-12 items-center justify-center rounded-2xl bg-navy text-teal-bright"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></svg></span><h3 class="heading mt-5 text-[1.4rem] text-navy">Protection des informations sensibles</h3><p class="mt-2 text-stone">Le profil de santé complet et les notes réservées ne sont visibles que par l’infirmière et la responsable. Chaque résidence ne voit que ses propres données.</p></li><li data-reveal="true" style="--reveal-delay:140ms" class="rounded-3xl bg-paper p-7 ring-1 ring-line/60"><span class="flex size-12 items-center justify-center rounded-2xl bg-navy text-teal-bright"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"></path><path d="M10 20.5a2.2 2.2 0 0 0 4 0"></path></svg></span><h3 class="heading mt-5 text-[1.4rem] text-navy">Notifications sans données nominatives</h3><p class="mt-2 text-stone">Une notification annonce une consigne, un message ou un suivi, sans jamais afficher le nom d’un résident ni le contenu. Il faut ouvrir l’application.</p></li></ul></div><div class="grid gap-10 lg:grid-cols-12"><div class="lg:col-span-4" data-reveal="true"><div class="lg:sticky lg:top-28"><h2 class="heading text-[clamp(1.8rem,2.8vw,2.4rem)] text-navy">Ce qui reste tracé</h2></div></div><ul class="grid gap-4 sm:grid-cols-2 lg:col-span-8"><li data-reveal="true" style="--reveal-delay:0ms" class="rounded-3xl bg-paper p-7 ring-1 ring-line/60"><span class="flex size-12 items-center justify-center rounded-2xl bg-navy text-teal-bright"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"></path><path d="M3.5 4.5v4h4"></path><path d="M12 8v4.5l3 1.8"></path></svg></span><h3 class="heading mt-5 text-[1.4rem] text-navy">Historique des modifications</h3><p class="mt-2 text-stone">Une note ou un dossier de santé corrigé garde sa version précédente. Une note annulée reste visible, avec son motif. Rien n’est supprimé.</p></li><li data-reveal="true" style="--reveal-delay:70ms" class="rounded-3xl bg-paper p-7 ring-1 ring-line/60"><span class="flex size-12 items-center justify-center rounded-2xl bg-navy text-teal-bright"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></span><h3 class="heading mt-5 text-[1.4rem] text-navy">Journal d’audit</h3><p class="mt-2 text-stone">Les consultations et les modifications sensibles sont inscrites : qui, quoi, quand. La responsable le consulte dans l’administration de sa résidence.</p></li></ul></div><div class="grid gap-10 lg:grid-cols-12"><div class="lg:col-span-4" data-reveal="true"><div class="lg:sticky lg:top-28"><h2 class="heading text-[clamp(1.8rem,2.8vw,2.4rem)] text-navy">Qui peut se connecter</h2></div></div><ul class="grid gap-4 sm:grid-cols-2 lg:col-span-8"><li data-reveal="true" style="--reveal-delay:0ms" class="rounded-3xl bg-paper p-7 ring-1 ring-line/60"><span class="flex size-12 items-center justify-center rounded-2xl bg-navy text-teal-bright"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"></circle><path d="m11 12 8.5-8.5M16.5 6.5l2.5 2.5M14.5 8.5l2 2"></path></svg></span><h3 class="heading mt-5 text-[1.4rem] text-navy">Double authentification</h3><p class="mt-2 text-stone">Obligatoire pour les responsables et l’administration de la plateforme : un code d’une application d’authentification à chaque connexion, avec des codes de secours.</p></li><li data-reveal="true" style="--reveal-delay:70ms" class="rounded-3xl bg-paper p-7 ring-1 ring-line/60"><span class="flex size-12 items-center justify-center rounded-2xl bg-navy text-teal-bright"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"></rect><path d="M10.5 18.5h3"></path></svg></span><h3 class="heading mt-5 text-[1.4rem] text-navy">Déconnexion automatique</h3><p class="mt-2 text-stone">Une session se ferme après une période sans activité, plus courte sur un appareil partagé au poste. Aucune donnée de résident n’est gardée hors connexion.</p></li></ul></div><div class="grid gap-10 lg:grid-cols-12"><div class="lg:col-span-4" data-reveal="true"><div class="lg:sticky lg:top-28"><h2 class="heading text-[clamp(1.8rem,2.8vw,2.4rem)] text-navy">Loi 25</h2></div></div><ul class="grid gap-4 sm:grid-cols-2 lg:col-span-8"><li data-reveal="true" style="--reveal-delay:0ms" class="rounded-3xl bg-paper p-7 ring-1 ring-line/60"><span class="flex size-12 items-center justify-center rounded-2xl bg-navy text-teal-bright"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"></path></svg></span><h3 class="heading mt-5 text-[1.4rem] text-navy">Demandes d’accès</h3><p class="mt-2 text-stone">L’export complet du dossier d’un résident aide la résidence à répondre à une demande d’accès à ses renseignements personnels.</p></li></ul></div></div></section><aside class="bg-white pb-8"><div class="mx-auto w-full max-w-[84rem] px-5 sm:px-8"><p class="flex max-w-4xl gap-3 rounded-2xl border border-line p-5 text-[0.95rem] text-stone"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="mt-0.5 size-5 shrink-0 text-navy" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7"></path><circle cx="12" cy="17" r=".6" fill="currentColor"></circle></svg>Havria fournit des outils qui aident votre résidence à protéger les renseignements personnels. Ils ne remplacent pas vos propres politiques ni l’avis de votre conseiller juridique, et l’application ne détient pas de certification officielle.</p></div></aside><section aria-labelledby="demo-band" class="bg-paper py-20 sm:py-28"><div class="mx-auto w-full max-w-[84rem] px-5 sm:px-8"><div data-reveal="scale" class="relative isolate overflow-hidden rounded-[2rem] bg-navy px-6 py-14 text-white sm:px-14 sm:py-20 lg:px-20"><img src="/havria-mark-light.webp" alt="" width="640" height="640" loading="lazy" decoding="async" class="object-contain pointer-events-none absolute -bottom-16 -right-10 -z-10 w-[19rem] opacity-[0.16] sm:w-[26rem] lg:-bottom-24 lg:right-6 lg:w-[30rem] lg:opacity-100"/><div class="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-2/3 bg-[radial-gradient(60%_60%_at_75%_60%,rgb(0_163_145/0.22),transparent_70%)] lg:block"></div><div class="max-w-2xl"><h2 id="demo-band" class="display text-[clamp(2.25rem,4.6vw,4rem)]">Des questions sur la protection des données ?</h2><p class="lede mt-6 max-w-xl text-haze">Nous en parlons volontiers pendant la démonstration, avec la personne responsable de la protection des renseignements personnels de votre résidence.</p><div class="mt-10 flex flex-col items-start gap-5"><div class="w-full max-w-[26rem] rounded-[1.75rem] bg-paper p-3 shadow-[0_24px_60px_-28px_rgb(0_0_0/0.8)]"><div class="dp-root " data-phase="idle" data-size="lg" data-tone="light"><style>
+.dp-root{
+  --dp-brand:#00a391; --dp-cream:#f3f6f7; --dp-lamp:#ffd08a;
+  --dp-asphalt-1:#0d3766; --dp-asphalt-2:#001a38;
+  --dp-shell:#f3f6f7; --dp-shell-lit:#ffffff; --dp-glass:#0b2440; --dp-tyre:#0a1424;
+  --dp-slat-a:#c9d6dc; --dp-slat-b:#9fb1ba;
+  --dp-kraft:#ffffff; --dp-mint:#2fd1bc; --dp-forest-1:#00796c; --dp-forest-2:#005e54;
+  --dp-ease-out:cubic-bezier(.22,1,.36,1);
+  --dp-font:"Instrument Sans Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  position:relative; width:100%; max-width:380px;
+  font-family:var(--dp-font);
+}
+.dp-cta{
+  position:relative; display:grid; place-items:center;
+  width:100%; height:62px; padding:0; border:0; border-radius:999px;
+  overflow:hidden; isolation:isolate;
+  font:inherit; color:var(--dp-cream); cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform 220ms var(--dp-ease-out);
+}
+.dp-cta::before,.dp-cta::after{ content:""; position:absolute; inset:0; z-index:0; border-radius:inherit; }
+.dp-cta::before{
+  background:linear-gradient(180deg,rgb(255 255 255 / .09),rgb(255 255 255 / 0) 42%),
+    linear-gradient(180deg,var(--dp-asphalt-1),var(--dp-asphalt-2));
+}
+.dp-cta::after{
+  background:linear-gradient(180deg,rgb(255 255 255 / .1),rgb(255 255 255 / 0) 44%),
+    linear-gradient(180deg,var(--dp-forest-1),var(--dp-forest-2));
+  opacity:0; transition:opacity 320ms var(--dp-ease-out);
+}
+@media (hover:hover){ .dp-cta:hover{ transform:translateY(-1px); } }
+.dp-cta:active{ transform:translateY(0) scale(.988); }
+.dp-cta:focus-visible{ outline:2px solid var(--dp-mint); outline-offset:3px; }
+.dp-cta{ box-shadow:0 10px 26px -12px rgb(0 26 56 / .7); }
+/* Busy is aria-disabled, not disabled: the button keeps focus while the van is out. */
+.dp-cta[aria-disabled="true"]{ cursor:default; }
+.dp-cta[aria-disabled="true"]:hover,.dp-cta[aria-disabled="true"]:active{ transform:none; }
+
+.dp-labels{ position:relative; z-index:3; display:grid; grid-template-areas:"l"; place-items:center; }
+/* visibility rides the fade so exactly one label is ever in the accessibility tree */
+.dp-label{
+  grid-area:l; display:flex; align-items:center; gap:9px;
+  font-size:15px; font-weight:700; letter-spacing:-.005em; white-space:nowrap;
+  transition:opacity 180ms linear, transform 320ms var(--dp-ease-out), visibility 180ms linear;
+}
+.dp-label--go{ opacity:1; visibility:visible; transform:none; }
+.dp-label--done{ opacity:0; visibility:hidden; transform:translateY(9px); }
+.dp-tick{
+  width:19px; height:19px; flex:none; fill:none; stroke:var(--dp-mint);
+  stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:1; stroke-dashoffset:1;
+  transition:stroke-dashoffset 420ms var(--dp-ease-out);
+}
+
+.dp-scene{ position:absolute; inset:0; z-index:1; opacity:0; transition:opacity 240ms linear; }
+.dp-scene svg{ display:block; width:100%; height:100%; }
+
+.dp-road-edge{ stroke:rgb(255 255 255 / .17); stroke-width:1; }
+.dp-road-ticks{ stroke:rgb(255 255 255 / .1); stroke-width:1.6; stroke-linecap:round; }
+.dp-pool-near{ stop-color:var(--dp-lamp); stop-opacity:.17; }
+.dp-pool-far{ stop-color:var(--dp-lamp); stop-opacity:0; }
+
+.dp-tyre{ fill:var(--dp-tyre); }
+.dp-rim{ fill:var(--dp-shell); }
+.dp-spokes{ stroke:var(--dp-tyre); stroke-width:1.1; stroke-linecap:round; fill:none; }
+.dp-shell{ fill:var(--dp-shell); }
+.dp-roof{ fill:var(--dp-shell-lit); }
+.dp-stripe{ fill:var(--dp-brand); }
+.dp-shade{ fill:rgb(23 20 15 / .12); }
+.dp-glass{ fill:var(--dp-glass); }
+.dp-seam{ stroke:rgb(23 20 15 / .22); stroke-width:.8; }
+.dp-handle{ stroke:rgb(23 20 15 / .35); stroke-width:1.1; stroke-linecap:round; }
+.dp-mirror{ stroke:var(--dp-glass); stroke-width:1.4; stroke-linecap:round; }
+.dp-mark{ fill:#002a57; font-family:var(--dp-font); font-size:5.4px; font-weight:800; letter-spacing:.5px; }
+.dp-bay{ fill:#06142a; }
+.dp-bay-floor{ fill:#2a4766; }
+.dp-bay-frame{ fill:none; stroke:rgb(23 20 15 / .3); stroke-width:1; }
+.dp-slat{ fill:var(--dp-slat-a); }
+.dp-slat-line,.dp-rail{ fill:var(--dp-slat-b); }
+
+.dp-lamp{ fill:var(--dp-lamp); opacity:.34; transition:opacity 160ms linear; }
+.dp-lamp--head{ opacity:.5; }
+.dp-beam{ opacity:0; transition:opacity 260ms linear; }
+.dp-beam-near{ stop-color:var(--dp-lamp); stop-opacity:.5; }
+.dp-beam-far{ stop-color:var(--dp-lamp); stop-opacity:0; }
+.dp-van.is-driving .dp-beam,.dp-van.is-driving .dp-lamp--head{ opacity:1; }
+.dp-van.is-braking .dp-lamp--tail{ opacity:1; }
+
+.dp-speed{ stroke:var(--dp-cream); stroke-width:1.4; stroke-linecap:round; opacity:0; transition:opacity 140ms linear; }
+.dp-van.is-launching .dp-speed{ opacity:.5; transition-delay:90ms; }
+.dp-dust{ fill:var(--dp-cream); opacity:0; }
+.dp-van.is-launching .dp-dust{ animation:dp-dust 620ms var(--dp-ease-out) 40ms 1; }
+@keyframes dp-dust{
+  0%{ opacity:0; transform:translate(0,0) scale(.4); }
+  22%{ opacity:.2; transform:translate(-3px,-1px) scale(.85); }
+  100%{ opacity:0; transform:translate(-18px,-5px) scale(1.6); }
+}
+
+.dp-parcel-box{ fill:var(--dp-kraft); }
+.dp-parcel-tape{ stroke:#9fb1ba; stroke-width:.9; fill:none; stroke-linejoin:round; }
+.dp-parcel-label{ fill:var(--dp-brand); }
+
+/* the phase table */
+.dp-root[data-phase="running"] .dp-scene{ opacity:1; }
+.dp-root[data-phase="running"] .dp-label--go,
+.dp-root[data-phase="done"] .dp-label--go{ opacity:0; visibility:hidden; transform:translateY(-9px); }
+.dp-root[data-phase="done"] .dp-cta::after{ opacity:1; }
+.dp-root[data-phase="done"] .dp-label--done{ opacity:1; visibility:visible; transform:none; }
+.dp-root[data-phase="done"] .dp-tick{ stroke-dashoffset:0; transition-delay:120ms; }
+
+.dp-sr{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+
+@media (max-width:420px){ .dp-cta{ height:58px; } .dp-label{ font-size:14px; } }
+/* Havria : tailles compactes, la pilule prend la largeur de son libellé */
+.dp-root[data-size="md"],.dp-root[data-size="sm"]{ display:inline-block; width:auto; max-width:none; }
+.dp-root[data-size="md"] .dp-cta{ width:auto; height:52px; padding:0 30px; }
+.dp-root[data-size="sm"] .dp-cta{ width:auto; height:44px; padding:0 20px; }
+.dp-root[data-size="md"] .dp-label{ font-size:15.5px; }
+.dp-root[data-size="sm"] .dp-label{ font-size:14.5px; font-weight:650; }
+.dp-root[data-tone="dark"] .dp-cta{ box-shadow:0 0 0 1.5px rgb(255 255 255 / .28), 0 10px 26px -12px rgb(0 0 0 / .7); }
+@media (forced-colors:active){ .dp-cta{ border:1px solid ButtonText; } }
+/* No street, no van: a plain fade to the tick. */
+@media (prefers-reduced-motion:reduce){
+  .dp-scene{ display:none; }
+  .dp-cta,.dp-cta:hover,.dp-cta:active{ transform:none; transition:none; }
+  .dp-label,.dp-root[data-phase] .dp-label--go,.dp-root[data-phase] .dp-label--done{ transform:none; transition:opacity 300ms linear, visibility 300ms linear; }
+  .dp-tick{ stroke-dashoffset:0; transition:none; }
+}
+</style><button type="button" class="dp-cta"><span class="dp-scene" aria-hidden="true"><svg viewBox="0 0 332 62" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><clipPath id="dp_R_7sd_-body" clipPathUnits="userSpaceOnUse"><path d="M4 34 L4 9 Q4 4 9 4 L80 4 L80 12 L97 12 L107 22 L112 22 Q117 22 117 28 L117 34 Z"></path></clipPath><pattern id="dp_R_7sd_-slats" width="4" height="3.4" patternUnits="userSpaceOnUse"><rect class="dp-slat" width="4" height="3.4"></rect><rect class="dp-slat-line" width="4" height="1.1" y="2.3"></rect></pattern><linearGradient id="dp_R_7sd_-beam" x1="0" y1="0" x2="1" y2="0"><stop class="dp-beam-near" offset="0"></stop><stop class="dp-beam-far" offset="1"></stop></linearGradient><radialGradient id="dp_R_7sd_-pool" cx=".5" cy="1" r=".72"><stop class="dp-pool-near" offset="0"></stop><stop class="dp-pool-far" offset="1"></stop></radialGradient><clipPath id="dp_R_7sd_-cut" clipPathUnits="userSpaceOnUse"><rect x="-20" y="-47.5" width="40" height="60"></rect></clipPath></defs><g><ellipse cx="128" cy="47.5" rx="86" ry="15" fill="url(#dp_R_7sd_-pool)"></ellipse><line class="dp-road-edge" x1="-20" y1="47.5" x2="352" y2="47.5"></line><g class="dp-road-ticks"><line x1="6" y1="53" x2="24" y2="53"></line><line x1="46" y1="53" x2="64" y2="53"></line><line x1="86" y1="53" x2="104" y2="53"></line><line x1="126" y1="53" x2="144" y2="53"></line><line x1="166" y1="53" x2="184" y2="53"></line><line x1="206" y1="53" x2="224" y2="53"></line><line x1="246" y1="53" x2="264" y2="53"></line><line x1="286" y1="53" x2="304" y2="53"></line></g></g><g class="dp-van" transform="translate(-130 3.5)"><g class="dp-speed"><line x1="-24" y1="12" x2="-6" y2="12"></line><line x1="-30" y1="21" x2="-8" y2="21"></line><line x1="-22" y1="30" x2="-5" y2="30"></line></g><g class="dp-dust"><circle cx="10" cy="41" r="3.4"></circle><circle cx="1" cy="38" r="2.6"></circle><circle cx="-6" cy="42" r="2"></circle></g><g><g><path class="dp-shell" d="M4 34 L4 9 Q4 4 9 4 L80 4 L80 12 L97 12 L107 22 L112 22 Q117 22 117 28 L117 34 Z"></path><g clip-path="url(#dp_R_7sd_-body)"><rect class="dp-stripe" x="0" y="26.5" width="122" height="4"></rect><rect class="dp-shade" x="0" y="30.5" width="122" height="4"></rect><rect class="dp-roof" x="0" y="4" width="82" height="2.6"></rect></g><rect class="dp-bay" x="30" y="8" width="32" height="24" rx="1.2"></rect><rect class="dp-bay-floor" x="30" y="30.6" width="32" height="1.4"></rect><rect x="30" y="8" width="32" height="24" fill="url(#dp_R_7sd_-slats)"></rect><rect class="dp-rail" x="29.4" y="30" width="33.2" height="2.2" rx="1.1"></rect><rect class="dp-bay-frame" x="29.4" y="7.4" width="33.2" height="25.2" rx="1.6"></rect><path class="dp-glass" d="M82.5 14 L89.4 14 L89.4 21 L82.5 21 Z"></path><path class="dp-glass" d="M91 14 L96 14 L103.6 21 L91 21 Z"></path><line class="dp-seam" x1="80.8" y1="12.4" x2="80.8" y2="33"></line><line class="dp-handle" x1="83.6" y1="24.4" x2="87.4" y2="24.4"></line><path class="dp-mirror" d="M96.6 12.6 L100.4 10.4"></path><text class="dp-mark" x="7.5" y="19.4">HAVRIA</text><rect class="dp-lamp dp-lamp--tail" x="4.4" y="24" width="2.6" height="4.4" rx="1.2"></rect><rect class="dp-lamp dp-lamp--head" x="113.6" y="23.8" width="3.4" height="3.6" rx="1.4"></rect><path class="dp-beam" d="M116 24 L155 16 L155 34 L116 29 Z" fill="url(#dp_R_7sd_-beam)"></path></g></g><g transform="translate(22 36.5)"><g><circle class="dp-tyre" r="7.5"></circle><circle class="dp-rim" r="4.2"></circle><path class="dp-spokes" d="M0 -4.2 L0 4.2 M-3.64 -2.1 L3.64 2.1 M-3.64 2.1 L3.64 -2.1"></path><circle class="dp-tyre" r="1.5"></circle></g></g><g transform="translate(99 36.5)"><g><circle class="dp-tyre" r="7.5"></circle><circle class="dp-rim" r="4.2"></circle><path class="dp-spokes" d="M0 -4.2 L0 4.2 M-3.64 -2.1 L3.64 2.1 M-3.64 2.1 L3.64 -2.1"></path><circle class="dp-tyre" r="1.5"></circle></g></g><g transform="translate(219 -12)"><g clip-path="url(#dp_R_7sd_-cut)"><rect class="dp-parcel-box" x="-7.5" y="-3.5" width="15" height="11" rx="1.2"></rect><path class="dp-parcel-tape" d="M-7 -3 L0 2.6 L7 -3 M-7 7 L-2 2 M7 7 L2 2"></path><circle class="dp-parcel-label" cx="0" cy="2.4" r="1.6"></circle></g></g></g></svg></span><span class="dp-labels"><span class="dp-label dp-label--go">Demander une démonstration</span><span class="dp-label dp-label--done"><svg class="dp-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.6 12.7 L9.6 17.6 L19.4 7.2" pathLength="1"></path></svg>C’est parti</span></span></button><p class="dp-sr" role="status" aria-live="polite"></p></div></div><a href="/connexion" class="link text-[1rem] font-medium text-haze hover:text-white">Accéder à mon compte</a></div></div></div></div></section></main><footer class="relative isolate overflow-hidden text-white" style="background:#001a38"><div class="mx-auto grid max-w-[84rem] gap-12 px-5 pb-10 pt-16 sm:px-8 md:grid-cols-12"><div class="md:col-span-5"><a aria-label="Havria, accueil" class="inline-block rounded-lg" href="/" data-discover="true"><span class="inline-flex items-center gap-2.5"><img src="/logo-dark.png" alt="" width="40" height="40" class="size-10 shrink-0 object-contain"/><span class="font-display text-[1.6rem] font-bold leading-none tracking-[-0.02em] [font-stretch:90%] text-white">Havria</span></span></a><p class="mt-5 max-w-sm text-[0.975rem] text-haze">Le journal de bord, la relève et le suivi des résidents, réunis pour les équipes des résidences.</p><div class="mt-7"><div class="dp-root " data-phase="idle" data-size="md" data-tone="dark"><style>
+.dp-root{
+  --dp-brand:#00a391; --dp-cream:#f3f6f7; --dp-lamp:#ffd08a;
+  --dp-asphalt-1:#0d3766; --dp-asphalt-2:#001a38;
+  --dp-shell:#f3f6f7; --dp-shell-lit:#ffffff; --dp-glass:#0b2440; --dp-tyre:#0a1424;
+  --dp-slat-a:#c9d6dc; --dp-slat-b:#9fb1ba;
+  --dp-kraft:#ffffff; --dp-mint:#2fd1bc; --dp-forest-1:#00796c; --dp-forest-2:#005e54;
+  --dp-ease-out:cubic-bezier(.22,1,.36,1);
+  --dp-font:"Instrument Sans Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  position:relative; width:100%; max-width:380px;
+  font-family:var(--dp-font);
+}
+.dp-cta{
+  position:relative; display:grid; place-items:center;
+  width:100%; height:62px; padding:0; border:0; border-radius:999px;
+  overflow:hidden; isolation:isolate;
+  font:inherit; color:var(--dp-cream); cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform 220ms var(--dp-ease-out);
+}
+.dp-cta::before,.dp-cta::after{ content:""; position:absolute; inset:0; z-index:0; border-radius:inherit; }
+.dp-cta::before{
+  background:linear-gradient(180deg,rgb(255 255 255 / .09),rgb(255 255 255 / 0) 42%),
+    linear-gradient(180deg,var(--dp-asphalt-1),var(--dp-asphalt-2));
+}
+.dp-cta::after{
+  background:linear-gradient(180deg,rgb(255 255 255 / .1),rgb(255 255 255 / 0) 44%),
+    linear-gradient(180deg,var(--dp-forest-1),var(--dp-forest-2));
+  opacity:0; transition:opacity 320ms var(--dp-ease-out);
+}
+@media (hover:hover){ .dp-cta:hover{ transform:translateY(-1px); } }
+.dp-cta:active{ transform:translateY(0) scale(.988); }
+.dp-cta:focus-visible{ outline:2px solid var(--dp-mint); outline-offset:3px; }
+.dp-cta{ box-shadow:0 10px 26px -12px rgb(0 26 56 / .7); }
+/* Busy is aria-disabled, not disabled: the button keeps focus while the van is out. */
+.dp-cta[aria-disabled="true"]{ cursor:default; }
+.dp-cta[aria-disabled="true"]:hover,.dp-cta[aria-disabled="true"]:active{ transform:none; }
+
+.dp-labels{ position:relative; z-index:3; display:grid; grid-template-areas:"l"; place-items:center; }
+/* visibility rides the fade so exactly one label is ever in the accessibility tree */
+.dp-label{
+  grid-area:l; display:flex; align-items:center; gap:9px;
+  font-size:15px; font-weight:700; letter-spacing:-.005em; white-space:nowrap;
+  transition:opacity 180ms linear, transform 320ms var(--dp-ease-out), visibility 180ms linear;
+}
+.dp-label--go{ opacity:1; visibility:visible; transform:none; }
+.dp-label--done{ opacity:0; visibility:hidden; transform:translateY(9px); }
+.dp-tick{
+  width:19px; height:19px; flex:none; fill:none; stroke:var(--dp-mint);
+  stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:1; stroke-dashoffset:1;
+  transition:stroke-dashoffset 420ms var(--dp-ease-out);
+}
+
+.dp-scene{ position:absolute; inset:0; z-index:1; opacity:0; transition:opacity 240ms linear; }
+.dp-scene svg{ display:block; width:100%; height:100%; }
+
+.dp-road-edge{ stroke:rgb(255 255 255 / .17); stroke-width:1; }
+.dp-road-ticks{ stroke:rgb(255 255 255 / .1); stroke-width:1.6; stroke-linecap:round; }
+.dp-pool-near{ stop-color:var(--dp-lamp); stop-opacity:.17; }
+.dp-pool-far{ stop-color:var(--dp-lamp); stop-opacity:0; }
+
+.dp-tyre{ fill:var(--dp-tyre); }
+.dp-rim{ fill:var(--dp-shell); }
+.dp-spokes{ stroke:var(--dp-tyre); stroke-width:1.1; stroke-linecap:round; fill:none; }
+.dp-shell{ fill:var(--dp-shell); }
+.dp-roof{ fill:var(--dp-shell-lit); }
+.dp-stripe{ fill:var(--dp-brand); }
+.dp-shade{ fill:rgb(23 20 15 / .12); }
+.dp-glass{ fill:var(--dp-glass); }
+.dp-seam{ stroke:rgb(23 20 15 / .22); stroke-width:.8; }
+.dp-handle{ stroke:rgb(23 20 15 / .35); stroke-width:1.1; stroke-linecap:round; }
+.dp-mirror{ stroke:var(--dp-glass); stroke-width:1.4; stroke-linecap:round; }
+.dp-mark{ fill:#002a57; font-family:var(--dp-font); font-size:5.4px; font-weight:800; letter-spacing:.5px; }
+.dp-bay{ fill:#06142a; }
+.dp-bay-floor{ fill:#2a4766; }
+.dp-bay-frame{ fill:none; stroke:rgb(23 20 15 / .3); stroke-width:1; }
+.dp-slat{ fill:var(--dp-slat-a); }
+.dp-slat-line,.dp-rail{ fill:var(--dp-slat-b); }
+
+.dp-lamp{ fill:var(--dp-lamp); opacity:.34; transition:opacity 160ms linear; }
+.dp-lamp--head{ opacity:.5; }
+.dp-beam{ opacity:0; transition:opacity 260ms linear; }
+.dp-beam-near{ stop-color:var(--dp-lamp); stop-opacity:.5; }
+.dp-beam-far{ stop-color:var(--dp-lamp); stop-opacity:0; }
+.dp-van.is-driving .dp-beam,.dp-van.is-driving .dp-lamp--head{ opacity:1; }
+.dp-van.is-braking .dp-lamp--tail{ opacity:1; }
+
+.dp-speed{ stroke:var(--dp-cream); stroke-width:1.4; stroke-linecap:round; opacity:0; transition:opacity 140ms linear; }
+.dp-van.is-launching .dp-speed{ opacity:.5; transition-delay:90ms; }
+.dp-dust{ fill:var(--dp-cream); opacity:0; }
+.dp-van.is-launching .dp-dust{ animation:dp-dust 620ms var(--dp-ease-out) 40ms 1; }
+@keyframes dp-dust{
+  0%{ opacity:0; transform:translate(0,0) scale(.4); }
+  22%{ opacity:.2; transform:translate(-3px,-1px) scale(.85); }
+  100%{ opacity:0; transform:translate(-18px,-5px) scale(1.6); }
+}
+
+.dp-parcel-box{ fill:var(--dp-kraft); }
+.dp-parcel-tape{ stroke:#9fb1ba; stroke-width:.9; fill:none; stroke-linejoin:round; }
+.dp-parcel-label{ fill:var(--dp-brand); }
+
+/* the phase table */
+.dp-root[data-phase="running"] .dp-scene{ opacity:1; }
+.dp-root[data-phase="running"] .dp-label--go,
+.dp-root[data-phase="done"] .dp-label--go{ opacity:0; visibility:hidden; transform:translateY(-9px); }
+.dp-root[data-phase="done"] .dp-cta::after{ opacity:1; }
+.dp-root[data-phase="done"] .dp-label--done{ opacity:1; visibility:visible; transform:none; }
+.dp-root[data-phase="done"] .dp-tick{ stroke-dashoffset:0; transition-delay:120ms; }
+
+.dp-sr{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+
+@media (max-width:420px){ .dp-cta{ height:58px; } .dp-label{ font-size:14px; } }
+/* Havria : tailles compactes, la pilule prend la largeur de son libellé */
+.dp-root[data-size="md"],.dp-root[data-size="sm"]{ display:inline-block; width:auto; max-width:none; }
+.dp-root[data-size="md"] .dp-cta{ width:auto; height:52px; padding:0 30px; }
+.dp-root[data-size="sm"] .dp-cta{ width:auto; height:44px; padding:0 20px; }
+.dp-root[data-size="md"] .dp-label{ font-size:15.5px; }
+.dp-root[data-size="sm"] .dp-label{ font-size:14.5px; font-weight:650; }
+.dp-root[data-tone="dark"] .dp-cta{ box-shadow:0 0 0 1.5px rgb(255 255 255 / .28), 0 10px 26px -12px rgb(0 0 0 / .7); }
+@media (forced-colors:active){ .dp-cta{ border:1px solid ButtonText; } }
+/* No street, no van: a plain fade to the tick. */
+@media (prefers-reduced-motion:reduce){
+  .dp-scene{ display:none; }
+  .dp-cta,.dp-cta:hover,.dp-cta:active{ transform:none; transition:none; }
+  .dp-label,.dp-root[data-phase] .dp-label--go,.dp-root[data-phase] .dp-label--done{ transform:none; transition:opacity 300ms linear, visibility 300ms linear; }
+  .dp-tick{ stroke-dashoffset:0; transition:none; }
+}
+</style><button type="button" class="dp-cta"><span class="dp-scene" aria-hidden="true"><svg viewBox="0 0 332 62" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><clipPath id="dp_R_6lh_-body" clipPathUnits="userSpaceOnUse"><path d="M4 34 L4 9 Q4 4 9 4 L80 4 L80 12 L97 12 L107 22 L112 22 Q117 22 117 28 L117 34 Z"></path></clipPath><pattern id="dp_R_6lh_-slats" width="4" height="3.4" patternUnits="userSpaceOnUse"><rect class="dp-slat" width="4" height="3.4"></rect><rect class="dp-slat-line" width="4" height="1.1" y="2.3"></rect></pattern><linearGradient id="dp_R_6lh_-beam" x1="0" y1="0" x2="1" y2="0"><stop class="dp-beam-near" offset="0"></stop><stop class="dp-beam-far" offset="1"></stop></linearGradient><radialGradient id="dp_R_6lh_-pool" cx=".5" cy="1" r=".72"><stop class="dp-pool-near" offset="0"></stop><stop class="dp-pool-far" offset="1"></stop></radialGradient><clipPath id="dp_R_6lh_-cut" clipPathUnits="userSpaceOnUse"><rect x="-20" y="-47.5" width="40" height="60"></rect></clipPath></defs><g><ellipse cx="128" cy="47.5" rx="86" ry="15" fill="url(#dp_R_6lh_-pool)"></ellipse><line class="dp-road-edge" x1="-20" y1="47.5" x2="352" y2="47.5"></line><g class="dp-road-ticks"><line x1="6" y1="53" x2="24" y2="53"></line><line x1="46" y1="53" x2="64" y2="53"></line><line x1="86" y1="53" x2="104" y2="53"></line><line x1="126" y1="53" x2="144" y2="53"></line><line x1="166" y1="53" x2="184" y2="53"></line><line x1="206" y1="53" x2="224" y2="53"></line><line x1="246" y1="53" x2="264" y2="53"></line><line x1="286" y1="53" x2="304" y2="53"></line></g></g><g class="dp-van" transform="translate(-130 3.5)"><g class="dp-speed"><line x1="-24" y1="12" x2="-6" y2="12"></line><line x1="-30" y1="21" x2="-8" y2="21"></line><line x1="-22" y1="30" x2="-5" y2="30"></line></g><g class="dp-dust"><circle cx="10" cy="41" r="3.4"></circle><circle cx="1" cy="38" r="2.6"></circle><circle cx="-6" cy="42" r="2"></circle></g><g><g><path class="dp-shell" d="M4 34 L4 9 Q4 4 9 4 L80 4 L80 12 L97 12 L107 22 L112 22 Q117 22 117 28 L117 34 Z"></path><g clip-path="url(#dp_R_6lh_-body)"><rect class="dp-stripe" x="0" y="26.5" width="122" height="4"></rect><rect class="dp-shade" x="0" y="30.5" width="122" height="4"></rect><rect class="dp-roof" x="0" y="4" width="82" height="2.6"></rect></g><rect class="dp-bay" x="30" y="8" width="32" height="24" rx="1.2"></rect><rect class="dp-bay-floor" x="30" y="30.6" width="32" height="1.4"></rect><rect x="30" y="8" width="32" height="24" fill="url(#dp_R_6lh_-slats)"></rect><rect class="dp-rail" x="29.4" y="30" width="33.2" height="2.2" rx="1.1"></rect><rect class="dp-bay-frame" x="29.4" y="7.4" width="33.2" height="25.2" rx="1.6"></rect><path class="dp-glass" d="M82.5 14 L89.4 14 L89.4 21 L82.5 21 Z"></path><path class="dp-glass" d="M91 14 L96 14 L103.6 21 L91 21 Z"></path><line class="dp-seam" x1="80.8" y1="12.4" x2="80.8" y2="33"></line><line class="dp-handle" x1="83.6" y1="24.4" x2="87.4" y2="24.4"></line><path class="dp-mirror" d="M96.6 12.6 L100.4 10.4"></path><text class="dp-mark" x="7.5" y="19.4">HAVRIA</text><rect class="dp-lamp dp-lamp--tail" x="4.4" y="24" width="2.6" height="4.4" rx="1.2"></rect><rect class="dp-lamp dp-lamp--head" x="113.6" y="23.8" width="3.4" height="3.6" rx="1.4"></rect><path class="dp-beam" d="M116 24 L155 16 L155 34 L116 29 Z" fill="url(#dp_R_6lh_-beam)"></path></g></g><g transform="translate(22 36.5)"><g><circle class="dp-tyre" r="7.5"></circle><circle class="dp-rim" r="4.2"></circle><path class="dp-spokes" d="M0 -4.2 L0 4.2 M-3.64 -2.1 L3.64 2.1 M-3.64 2.1 L3.64 -2.1"></path><circle class="dp-tyre" r="1.5"></circle></g></g><g transform="translate(99 36.5)"><g><circle class="dp-tyre" r="7.5"></circle><circle class="dp-rim" r="4.2"></circle><path class="dp-spokes" d="M0 -4.2 L0 4.2 M-3.64 -2.1 L3.64 2.1 M-3.64 2.1 L3.64 -2.1"></path><circle class="dp-tyre" r="1.5"></circle></g></g><g transform="translate(219 -12)"><g clip-path="url(#dp_R_6lh_-cut)"><rect class="dp-parcel-box" x="-7.5" y="-3.5" width="15" height="11" rx="1.2"></rect><path class="dp-parcel-tape" d="M-7 -3 L0 2.6 L7 -3 M-7 7 L-2 2 M7 7 L2 2"></path><circle class="dp-parcel-label" cx="0" cy="2.4" r="1.6"></circle></g></g></g></svg></span><span class="dp-labels"><span class="dp-label dp-label--go">Demander une démonstration</span><span class="dp-label dp-label--done"><svg class="dp-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.6 12.7 L9.6 17.6 L19.4 7.2" pathLength="1"></path></svg>C’est parti</span></span></button><p class="dp-sr" role="status" aria-live="polite"></p></div></div></div><nav aria-label="Produit" class="md:col-span-3 md:col-start-7"><h2 class="text-sm font-semibold text-white">Produit</h2><ul class="mt-4 space-y-3 text-[0.975rem]"><li><a class="text-haze transition-colors hover:text-white" href="/plateforme" data-discover="true">Plateforme</a></li><li><a class="text-haze transition-colors hover:text-white" href="/residences" data-discover="true">Pour les résidences</a></li><li><a class="text-haze transition-colors hover:text-white" href="/securite" data-discover="true">Sécurité</a></li></ul></nav><nav aria-label="Havria" class="md:col-span-3"><h2 class="text-sm font-semibold text-white">Havria</h2><ul class="mt-4 space-y-3 text-[0.975rem]"><li><a class="text-haze transition-colors hover:text-white" href="/demonstration" data-discover="true">Demander une démonstration</a></li><li><a class="text-haze transition-colors hover:text-white" href="/demonstration#formulaire" data-discover="true">Nous contacter</a></li><li><a href="/connexion" class="text-haze transition-colors hover:text-white">Accéder à mon compte</a></li></ul></nav></div><div class="mx-auto max-w-[84rem] px-5 sm:px-8"><div class="flex flex-col gap-4 border-t border-white/10 pb-2 pt-6 text-sm text-haze md:flex-row md:items-center md:justify-between"><p class="flex items-center gap-2"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"></rect><path d="M10.5 18.5h3"></path></svg>Application web installable sur téléphone et tablette depuis le navigateur.</p><div class="flex flex-wrap items-center gap-x-4 gap-y-2"><a hrefLang="en-CA" lang="en-CA" title="Read this page in English" class="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[0.95rem] font-medium transition-colors -mx-3 text-white/80 hover:text-white" href="/en/security" data-discover="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-[1.1rem]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"></path></svg>English</a><p>© <!-- -->2026<!-- --> <!-- -->Havria. Tous droits réservés.</p><button type="button" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-haze transition-colors hover:bg-white/5 hover:text-white">Revenir en haut<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="size-4 -rotate-90" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"></path></svg></button></div></div></div><div class="relative" style="height:clamp(130px, 21vw, 340px)" aria-hidden="true"><canvas class="absolute inset-0 block size-full max-w-none"></canvas></div></footer></div>
+  </body>
+</html>

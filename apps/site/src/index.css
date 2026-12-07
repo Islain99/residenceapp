@@ -1,0 +1,194 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque/wdth.css";
+@import "@fontsource-variable/instrument-sans/index.css";
+
+/* Identité Havria : couleurs tirées du logo (bleu marine de la maison,
+   sarcelle du cœur et de la feuille, orange des fenêtres, réservé aux
+   touches de lumière : consigne prioritaire, quart en cours). */
+@theme {
+  --color-navy: #002a57;        /* logo */
+  --color-navy-deep: #001a38;   /* fonds sombres (nuit) */
+  --color-navy-soft: #0d3766;   /* soir */
+  --color-navy-line: #1c4677;
+  --color-teal: #00a391;        /* logo */
+  --color-teal-bright: #2fd1bc; /* sarcelle sur fond sombre */
+  --color-teal-ink: #007a6d;    /* sarcelle lisible sur fond clair (≥ 4,5:1) */
+  --color-teal-wash: #dff3f0;
+  --color-lamp: #ed7b00;        /* logo : fenêtres allumées */
+  --color-lamp-wash: #fdf0e1;
+  --color-paper: #f3f6f7;       /* blanc cassé, froid */
+  --color-mist: #e3eaed;
+  --color-line: #d3dde2;
+  --color-stone: #5a6c78;       /* texte secondaire (≥ 4,5:1 sur paper) */
+  --color-haze: #a8bcd0;        /* texte secondaire sur fond sombre */
+  --color-ink: #08203d;
+
+  --font-display: "Bricolage Grotesque Variable", "Instrument Sans Variable", system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  color-scheme: light;
+  --header-h: 4.25rem;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 1rem);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Titres : Bricolage Grotesque, resserrée en largeur aux grandes tailles */
+.display {
+  font-family: var(--font-display);
+  font-stretch: 82%;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+.heading {
+  font-family: var(--font-display);
+  font-stretch: 88%;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.lede {
+  font-size: clamp(1.125rem, 1.2vw + 0.8rem, 1.3125rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--color-teal);
+  color: var(--color-navy-deep);
+}
+
+/* Boutons : appui visible (léger enfoncement), survol sans saut de mise en page */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.375rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease,
+    box-shadow 220ms var(--ease-out-soft), transform 120ms ease;
+}
+.btn:active { transform: translateY(1px) scale(0.985); }
+.btn-primary {
+  background: var(--color-teal);
+  color: var(--color-navy-deep);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.35) inset, 0 6px 18px -8px rgb(0 163 145 / 0.65);
+}
+.btn-primary:hover { background: var(--color-teal-bright); box-shadow: 0 1px 0 rgb(255 255 255 / 0.4) inset, 0 10px 24px -10px rgb(0 163 145 / 0.8); }
+.btn-ghost {
+  border: 1.5px solid currentColor;
+  color: inherit;
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.btn-ghost:hover { border-color: currentColor; }
+.btn-navy { background: var(--color-navy); color: #fff; }
+.btn-navy:hover { background: var(--color-navy-soft); }
+
+/* Lien souligné discret, qui se renforce au survol */
+.link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  transition: text-decoration-color 160ms ease;
+}
+.link:hover { text-decoration-color: currentColor; }
+
+/* Apparition au défilement (lib/reveal.ts) : seulement si le mouvement est
+   accepté, et seulement une fois le JavaScript chargé (pas de contenu caché
+   pour un robot ou sans JavaScript). */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 700ms var(--ease-out-soft), transform 900ms var(--ease-out-soft);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  .js [data-reveal="scale"] { transform: translateY(24px) scale(0.97); }
+  .js [data-reveal].is-visible { opacity: 1; transform: none; }
+}
+
+/* Transitions entre pages (API View Transitions, navigateurs récents) */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation: 160ms ease both vt-out; }
+  ::view-transition-new(root) { animation: 320ms var(--ease-out-soft) both vt-in; }
+  ::view-transition-old(site-header), ::view-transition-new(site-header) { animation: none; }
+}
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Écran reproduit : texte plus petit, sans hériter du rythme du site */
+.screen {
+  font-size: 13px;
+  line-height: 1.4;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+}
+
+/* Menu mobile : arrivée des liens l'un après l'autre */
+@media (prefers-reduced-motion: no-preference) {
+  .menu-item { animation: menu-in 520ms var(--ease-out-soft) both; }
+  #mobile-menu:not([hidden]) { animation: sheet-in 320ms var(--ease-out-soft) both; }
+}
+@keyframes menu-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes sheet-in { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0); } }
+
+/* Haut des pages intérieures : une seule entrée, au chargement */
+@media (prefers-reduced-motion: no-preference) {
+  .page-in { animation: page-in 800ms var(--ease-out-soft) both; }
+}
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* Accueil : le titre se pose ligne par ligne, puis l'écran de l'application */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-line { animation: page-in 900ms var(--ease-out-soft) both; }
+  .hero-product { animation: product-in 1100ms var(--ease-out-soft) 200ms both; }
+  /* Changement d'écran (quart, aperçu, rôle) : l'ancien s'efface, le nouveau glisse */
+  .screen-swap { animation: swap-in 520ms var(--ease-out-soft) both; }
+  /* Noter → relayer → suivre : la ligne se trace quand la section arrive */
+  .js .how-steps .how-line { transform: scaleX(0); transform-origin: left; transition: transform 1400ms var(--ease-out-soft) 250ms; }
+  .js .how-steps.is-visible .how-line { transform: scaleX(1); }
+}
+@keyframes product-in { from { opacity: 0; transform: translateY(28px) scale(0.985); } }
+@keyframes swap-in { from { opacity: 0; transform: translateY(8px); } }
