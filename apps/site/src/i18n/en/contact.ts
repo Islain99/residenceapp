@@ -1,0 +1,65 @@
+import type fr from '../fr/contact';
+import type { Translation } from '../types';
+
+export default {
+  title: 'Let’s see together what Havria can do for your residence',
+  intro: 'Leave us your details. We’ll get back to you to set up a demo tailored to your facility.',
+  next: {
+    title: 'What happens next',
+    steps: [
+      { title: 'We get back to you', body: 'To learn more about your residence and find a time that works for you.' },
+      { title: 'The demo', body: 'Havria shown with sample data, following a typical day for your team.' },
+      { title: 'An offer that fits', body: 'We present the options that suit your residence, then help you get set up.' },
+    ],
+  },
+  form: {
+    title: 'Demo request',
+    required: 'Required fields',
+    requiredMark: 'required',
+    name: 'Full name',
+    email: 'Work email',
+    emailHint: 'We’ll write to you at this address.',
+    residence: 'Residence name',
+    role: 'Job title',
+    rolePlaceholder: 'E.g. director, head of care',
+    type: 'Type of facility',
+    typePlaceholder: 'Choose',
+    types: { rpa: 'Private seniors’ residence (RPA)', ri: 'Intermediate resource (RI)', both: 'RPA and RI', other: 'Other' },
+    phone: 'Phone number',
+    phoneHint: 'Optional',
+    message: 'Message',
+    messageHint: 'Optional. Number of residents, specific needs, questions…',
+    consent: 'I agree that Havria may use this information to contact me about my request.',
+    submit: 'Send my request',
+    sent: 'Request sent',
+    sendingLong: 'Sending your request',
+    sending: 'Sending…',
+    errors: {
+      summary: 'Check the highlighted fields before sending.',
+      name: 'Enter your first and last name.',
+      email: 'Enter a valid email address, for example name@residence.ca.',
+      residence: 'Enter your residence’s name.',
+      role: 'Enter your job title.',
+      type: 'Choose the type of facility.',
+      phone: 'Enter a 10-digit number, for example 514 555-0123.',
+      consent: 'Check this box so we can contact you.',
+    },
+    success: {
+      title: 'Request sent',
+      body: 'Thank you, {{name}}. We’ll contact you at {{email}} to schedule the demo.',
+      again: 'Send another request',
+    },
+    failure: 'The request couldn’t be sent. Check your connection, then try again.',
+    offline: {
+      title: 'Online sending isn’t enabled yet',
+      body: 'Your request is valid, but this site isn’t connected to a sending service yet: nothing was sent.',
+      mail: 'Send the request by email',
+      mailSubject: 'Havria demo request',
+      edit: 'Back to the form',
+    },
+  },
+  account: {
+    title: 'Already a client?',
+    body: 'Your team signs in to the app with their email address.',
+  },
+} satisfies Translation<typeof fr>;
