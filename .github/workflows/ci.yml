@@ -84,4 +84,6 @@ jobs:
           export SEED_DEMO=true SEED_PASSWORD=Demo-CI-Residence-2026
           npm run db:setup
           npm run db:setup   # deuxième passage : rien à refaire
-          test "$(psql "$DATABASE_URL" -tAc 'SELECT count(*) FROM residents')" -gt 0
+          # residents est sous RLS : app_user n'y voit rien sans résidence, le superutilisateur voit tout
+          test "$(psql "$DATABASE_ADMIN_URL" -tAc 'SELECT count(*) FROM residents')" -gt 0
+          test "$(psql "$DATABASE_URL" -tAc 'SELECT count(*) FROM residents')" -eq 0

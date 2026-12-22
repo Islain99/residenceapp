@@ -32,6 +32,7 @@ import { badRequest, forbidden, HttpError, notFound } from '../lib/errors.js';
 import { atLeast } from '../lib/features.js';
 import { asLocale, pushIn } from '../lib/locale.js';
 import type { Db } from '../lib/note-view.js';
+import { transaction } from '../lib/rls.js';
 import { DateOnly, IdParams, Nullable, Text, Uuid } from '../lib/schemas.js';
 import type { Storage } from '../lib/storage.js';
 import {
@@ -90,7 +91,6 @@ const toPerson = (p: Person) => ({ id: p.id, firstName: p.firstName, lastName: p
 const URGENCY: Record<string, number> = { expired: 0, overdue: 1, expiring: 2, in_progress: 3, todo: 4, available: 5, done: 6 };
 
 export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => async (app) => {
-  const { db } = app;
   const manager = requireRole('responsable');
   const anyone = requireRole('prepose', 'infirmiere', 'responsable');
 
@@ -99,7 +99,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
   }));
 
   async function me(request: FastifyRequest): Promise<Person> {
-    const person = await personOf(db, residenceOf(request), request.user.sub);
+    const person = await personOf(request.db, residenceOf(request), request.user.sub);
     if (!person) throw forbidden();
     return person;
   }
@@ -112,7 +112,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
 
   // Formation visible dans la résidence ; brouillons et formations retirées
   // seulement pour la responsable (et les retirées pour qui a un historique)
-  async function visible(request: FastifyRequest, id: string, trx: Db = db) {
+  async function visible(request: FastifyRequest, id: string, trx: Db = request.db) {
     const residenceId = residenceOf(request);
     const t = await trx.selectFrom('trainings as t').select(['t.id', 't.residence_id', 't.status', 't.passing_score', 't.title'])
       .where('t.id', '=', id).where(visibleIn(residenceId)).executeTakeFirst();
@@ -130,6 +130,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
     preHandler: anyone,
     schema: { response: { 200: Type.Array(MyTraining) } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const person = await me(request);
     const published = await summaryQuery(db).where(visibleIn(residenceId)).where('t.status', '=', 'published').execute();
@@ -148,6 +149,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
     preHandler: anyone,
     schema: { params: IdParams, response: { 200: TrainingView } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const t = await visible(request, request.params.id);
     const person = await me(request);
@@ -181,7 +183,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
   });
 
   async function visibleFile(request: FastifyRequest, id: string) {
-    const f = await db.selectFrom('training_files')
+    const f = await request.db.selectFrom('training_files')
       .select(['id', 'training_id', 'storage_key', 'file_name', 'mime_type', 'status', 'removed_at'])
       .where('id', '=', id).executeTakeFirst();
     if (!f || f.removed_at || f.status !== 'ready') throw notFound('Fichier introuvable.');
@@ -201,11 +203,12 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
       response: { 200: Type.Object({ state: State, completionId: Nullable(Type.String()) }) },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const f = await visibleFile(request, request.params.id);
     if (f.training.status !== 'published') throw badRequest('training_not_published', 'Formation non publiée : aperçu seulement.');
     const person = await me(request);
-    const completionId = await db.transaction().execute(async (trx) => {
+    const completionId = await transaction(db, async (trx) => {
       await trx.insertInto('training_progress').values({ residence_id: residenceId, user_id: person.id, file_id: f.id })
         .onConflict((oc) => oc.doNothing()).execute();
       return completeIfDone(trx, residenceId, person, f.training_id);
@@ -232,6 +235,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
       },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const t = await visible(request, request.params.id);
     if (t.status !== 'published') throw badRequest('training_not_published', 'Formation non publiée : aperçu seulement.');
@@ -248,7 +252,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
     const correct = questions.map((q, i) => answers[i] === q.correctOption);
     const score = Math.round((correct.filter(Boolean).length / questions.length) * 100);
     const passed = score >= t.passing_score;
-    const completionId = await db.transaction().execute(async (trx) => {
+    const completionId = await transaction(db, async (trx) => {
       const attempt = await trx.insertInto('training_attempts').values({
         residence_id: residenceId, user_id: person.id, training_id: t.id, answers: JSON.stringify(answers), score, passed,
       }).returning('id').executeTakeFirstOrThrow();
@@ -270,6 +274,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
     preHandler: anyone,
     schema: { params: IdParams },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const c = await db.selectFrom('training_completions as c')
       .innerJoin('trainings as t', 't.id', 'c.training_id')
@@ -317,6 +322,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
     preHandler: manager,
     schema: { response: { 200: Type.Array(Type.Object({ ...TrainingSummary.properties, counts: Counts })) } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const rows = await summaryQuery(db)
       .where((eb) => eb.or([eb('t.residence_id', '=', residenceId), eb.and([eb('t.residence_id', 'is', null), eb('t.status', '=', 'published')])]))
@@ -352,6 +358,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const people = await residencePeople(db, residenceId);
     const states = await trainingStates(db, residenceId, people);
@@ -391,6 +398,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
       response: { 200: Type.Array(Type.Object({ person: PersonBody, state: State, attempts: Type.Integer() })) },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const t = await visible(request, request.params.id);
     const people = await residencePeople(db, residenceId);
@@ -413,7 +421,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
     createdBy: Type.Object({ id: Type.String(), firstName: Type.String(), lastName: Type.String() }),
   });
 
-  async function assignments(residenceId: string, trainingId: string) {
+  async function assignments(db: Db, residenceId: string, trainingId: string) {
     const rows = await db.selectFrom('training_assignments as a')
       .leftJoin('users as u', 'u.id', 'a.user_id')
       .innerJoin('users as c', 'c.id', 'a.created_by')
@@ -434,7 +442,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
     schema: { params: IdParams, response: { 200: Type.Array(AssignmentBody) } },
   }, async (request) => {
     const t = await visible(request, request.params.id);
-    return assignments(residenceOf(request), t.id);
+    return assignments(request.db, residenceOf(request), t.id);
   });
 
   app.post('/trainings/:id/assignments', {
@@ -449,11 +457,12 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
       response: { 201: Type.Array(AssignmentBody) },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const userIds = [...new Set(request.body.userIds ?? [])];
     const roles = [...new Set(request.body.roles ?? [])];
     if (!userIds.length && !roles.length) throw badRequest('assignment_empty', 'Choisissez au moins une personne ou un rôle.');
-    const notifyIds = await db.transaction().execute(async (trx) => {
+    const notifyIds = await transaction(db, async (trx) => {
       const t = await visible(request, request.params.id, trx);
       if (t.status !== 'published') throw badRequest('training_not_published', 'Publiez la formation avant de l’assigner.');
       if (userIds.length) {
@@ -503,13 +512,14 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
     app.notifier.notify(notifyIds, 'trainings', {
       text: pushIn((x) => x.trainingAssigned), url: `/formations/${request.params.id}`, tag: `training-${request.params.id}`,
     });
-    return reply.code(201).send(await assignments(residenceId, request.params.id));
+    return reply.code(201).send(await assignments(db, residenceId, request.params.id));
   });
 
   app.post('/training-assignments/:id/remove', {
     preHandler: manager,
     schema: { params: IdParams },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const removed = await db.updateTable('training_assignments')
       .set({ removed_at: new Date(), removed_by: request.user.sub })
@@ -531,6 +541,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
       response: { 201: Type.Object({ id: Type.String(), state: State }) },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const t = await visible(request, request.params.id);
     if (t.status !== 'published') throw badRequest('training_not_published', 'Formation non publiée.');
@@ -543,7 +554,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
     if (completedAt.getTime() > Date.now() + 86_400_000) throw badRequest('date_in_future', 'La date ne peut pas être dans le futur.');
     const training = await db.selectFrom('trainings').select('validity_months').where('id', '=', t.id).executeTakeFirstOrThrow();
     const expiresAt = training.validity_months ? addMonths(completedAt, training.validity_months) : null;
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       const row = await trx.insertInto('training_completions').values({
         residence_id: residenceId, user_id: person.id, training_id: t.id, source: 'external', completed_at: completedAt,
         expires_at: expiresAt, note: request.body.note?.trim() ?? '', certificate_code: certificateCode(),
@@ -563,6 +574,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
     preHandler: manager,
     schema: { params: IdParams, body: Type.Object({ reason: Text(500) }) },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const reason = request.body.reason.trim();
     if (!reason) throw badRequest('reason_required', 'Motif obligatoire.');
@@ -590,6 +602,7 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const person = await personOf(db, residenceId, request.params.id);
     if (!person) throw notFound('Personne introuvable.');

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../src/app.js';
-import { buildTestApp, caller, ensureResidenceB, loginAll, seedIds } from './helpers.js';
+import { buildTestApp, caller, ensureResidenceB, expectResidentNames, loginAll, seedIds } from './helpers.js';
 
 let app: App;
 let call: ReturnType<typeof caller>;
@@ -124,5 +124,14 @@ describe('modification et fermeture', () => {
     const { followUp } = await createFollowUp();
     expect((await call('prepose-b', 'GET', `/follow-ups/${followUp.id}`)).statusCode).toBe(404);
     expect((await call('prepose-b', 'POST', `/follow-ups/${followUp.id}/close`, {})).statusCode).toBe(404);
+  });
+});
+
+describe('nom du résident (RLS sur residents)', () => {
+  it('présent dans la liste et le détail dès que la note du suivi a un résident', async () => {
+    const { followUp } = await createFollowUp();
+    const items = (await call('prepose1', 'GET', '/follow-ups?status=all')).json();
+    expect(await expectResidentNames(app, 'follow_ups', items)).toBeGreaterThan(0);
+    await expectResidentNames(app, 'follow_ups', [(await call('prepose1', 'GET', `/follow-ups/${followUp.id}`)).json()]);
   });
 });

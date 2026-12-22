@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../src/app.js';
-import { buildTestApp, caller, loginAll, seedIds } from './helpers.js';
+import { buildTestApp, caller, expectResidentNames, loginAll, seedIds } from './helpers.js';
 
 let app: App;
 let call: ReturnType<typeof caller>;
@@ -105,5 +105,23 @@ describe('relève', () => {
 
   it('admin plateforme : 403', async () => {
     expect((await call('admin', 'GET', '/handover')).statusCode).toBe(403);
+  });
+});
+
+describe('nom du résident (RLS sur residents)', () => {
+  it('présent dans les notes, suivis et rendez-vous de la relève', async () => {
+    const note = await createNote();
+    const followUp = await call('prepose1', 'POST', `/notes/${note.id}/follow-ups`, { description: 'Suivi pour la relève.' });
+    expect(followUp.statusCode, followUp.body).toBe(201);
+    const appointment = await call('prepose1', 'POST', '/appointments', {
+      kind: 'medical', title: 'Prise de sang', residentId: ids.residentId,
+      startsAt: new Date(Date.now() + 2 * 3_600_000).toISOString(),
+    });
+    expect(appointment.statusCode, appointment.body).toBe(201);
+
+    const body = (await call('prepose2', 'GET', '/handover')).json();
+    expect(await expectResidentNames(app, 'notes', body.notes)).toBeGreaterThan(0);
+    expect(await expectResidentNames(app, 'follow_ups', body.followUps)).toBeGreaterThan(0);
+    expect(await expectResidentNames(app, 'appointments', body.appointments)).toBeGreaterThan(0);
   });
 });

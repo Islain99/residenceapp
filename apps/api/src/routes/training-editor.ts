@@ -27,6 +27,7 @@ import { badRequest, HttpError, notFound } from '../lib/errors.js';
 import type { Db } from '../lib/note-view.js';
 import { personOf } from '../lib/resident-ref.js';
 import { IdParams, Nullable, Person, Text, Uuid } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 import type { Storage } from '../lib/storage.js';
 import {
   ACCEPTED_TYPES, cleanFileName, extensionOf, FILE_TYPES, sniffMatches, TRAINING_CATEGORIES,
@@ -184,12 +185,11 @@ export async function fileUrl(storage: Storage, f: { storage_key: string; file_n
 // Routes
 // ---------------------------------------------------------------------
 export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncTypebox => async (app) => {
-  const { db } = app;
   const { base, files, guard, owner, storage } = scope;
   const maxBytes = app.config.TRAINING_FILE_MAX_MB * 1024 * 1024;
 
   // Formation du propriétaire (résidence ou plateforme), sinon 404 / 403
-  async function owned(request: FastifyRequest, id: string, trx: Db = db) {
+  async function owned(request: FastifyRequest, id: string, trx: Db = request.db) {
     const t = await trx.selectFrom('trainings').select(['id', 'residence_id', 'status'])
       .where('id', '=', id).executeTakeFirst();
     const mine = owner(request);
@@ -203,7 +203,7 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
     return t;
   }
 
-  async function ownedFile(request: FastifyRequest, id: string, trx: Db = db) {
+  async function ownedFile(request: FastifyRequest, id: string, trx: Db = request.db) {
     const f = await trx.selectFrom('training_files')
       .select(['id', 'training_id', 'storage_key', 'file_name', 'mime_type', 'size_bytes', 'status', 'removed_at'])
       .where('id', '=', id).executeTakeFirst();
@@ -222,10 +222,11 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
     preHandler: guard,
     schema: { body: TrainingInput, response: { 201: TrainingEditBody } },
   }, async (request, reply) => {
+    const { db } = request;
     const b = request.body;
     const title = b.title.trim();
     if (!title) throw badRequest('invalid_title', 'Titre obligatoire.');
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       const row = await trx.insertInto('trainings').values({
         residence_id: owner(request), title, description: b.description?.trim() ?? '', category: b.category ?? 'other',
         validity_months: b.validityMonths ?? null, passing_score: b.passingScore ?? 80,
@@ -241,6 +242,7 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
     preHandler: guard,
     schema: { params: IdParams, response: { 200: TrainingEditBody } },
   }, async (request) => {
+    const { db } = request;
     await owned(request, request.params.id);
     return editBody(db, request.params.id);
   });
@@ -249,9 +251,10 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
     preHandler: guard,
     schema: { params: IdParams, body: Type.Partial(TrainingInput, { minProperties: 1 }), response: { 200: TrainingEditBody } },
   }, async (request) => {
+    const { db } = request;
     const b = request.body;
     if (b.title !== undefined && !b.title.trim()) throw badRequest('invalid_title', 'Titre obligatoire.');
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       await owned(request, request.params.id, trx);
       await trx.updateTable('trainings').set({
         ...(b.title !== undefined ? { title: b.title.trim() } : {}),
@@ -271,7 +274,8 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
     preHandler: guard,
     schema: { params: IdParams, response: { 200: TrainingEditBody } },
   }, async (request) => {
-    await db.transaction().execute(async (trx) => {
+    const { db } = request;
+    await transaction(db, async (trx) => {
       const t = await owned(request, request.params.id, trx);
       if (t.status === 'published') throw badRequest('already_published', 'Cette formation est déjà publiée.');
       const content = await summaryQuery(trx).where('t.id', '=', t.id).executeTakeFirstOrThrow();
@@ -291,7 +295,8 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
     preHandler: guard,
     schema: { params: IdParams, response: { 200: TrainingEditBody } },
   }, async (request) => {
-    await db.transaction().execute(async (trx) => {
+    const { db } = request;
+    await transaction(db, async (trx) => {
       const t = await owned(request, request.params.id, trx);
       if (t.status === 'archived') throw badRequest('already_archived', 'Cette formation est déjà retirée.');
       await trx.updateTable('trainings').set({
@@ -325,6 +330,7 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
       },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const b = request.body;
     const type = FILE_TYPES[b.mimeType];
     if (!type) {
@@ -338,7 +344,7 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
     }
     const fileName = cleanFileName(b.fileName);
     const title = b.title?.trim() || fileName.replace(/\.[a-z0-9]+$/i, '');
-    const result = await db.transaction().execute(async (trx) => {
+    const result = await transaction(db, async (trx) => {
       const t = await owned(request, request.params.id, trx);
       const key = `trainings/${t.residence_id ?? 'platform'}/${t.id}/${randomUUID()}.${extensionOf(fileName)}`;
       const position = await trx.selectFrom('training_files')
@@ -358,6 +364,7 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
     preHandler: guard,
     schema: { params: IdParams, response: { 200: TrainingFileBody } },
   }, async (request) => {
+    const { db } = request;
     const f = await ownedFile(request, request.params.id);
     if (f.status === 'pending') {
       const size = await storage.size(f.storage_key);
@@ -367,7 +374,7 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
       if (!sniffMatches(head, f.mime_type)) {
         throw badRequest('file_type_refused', 'Le contenu du fichier ne correspond pas à son type.');
       }
-      await db.transaction().execute(async (trx) => {
+      await transaction(db, async (trx) => {
         await trx.updateTable('training_files').set({ status: 'ready', ready_at: new Date() })
           .where('id', '=', f.id).where('status', '=', 'pending').execute();
         await touch(trx, f.training_id, request.user.sub);
@@ -384,10 +391,11 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
     preHandler: guard,
     schema: { params: IdParams, body: Type.Object({ title: Text(200) }), response: { 200: TrainingFileBody } },
   }, async (request) => {
+    const { db } = request;
     const title = request.body.title.trim();
     if (!title) throw badRequest('invalid_title', 'Titre obligatoire.');
     const f = await ownedFile(request, request.params.id);
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       await trx.updateTable('training_files').set({ title }).where('id', '=', f.id).execute();
       await touch(trx, f.training_id, request.user.sub);
     });
@@ -401,8 +409,9 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
     preHandler: guard,
     schema: { params: IdParams },
   }, async (request, reply) => {
+    const { db } = request;
     const f = await ownedFile(request, request.params.id);
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       await trx.updateTable('training_files').set({ removed_at: new Date(), removed_by: request.user.sub })
         .where('id', '=', f.id).execute();
       await touch(trx, f.training_id, request.user.sub);
@@ -424,7 +433,8 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
     preHandler: guard,
     schema: { params: IdParams, body: Type.Object({ ids: Type.Array(Uuid, { maxItems: 200 }) }), response: { 200: Type.Array(TrainingFileBody) } },
   }, async (request) => {
-    await db.transaction().execute(async (trx) => {
+    const { db } = request;
+    await transaction(db, async (trx) => {
       const t = await owned(request, request.params.id, trx);
       const current = await trx.selectFrom('training_files').select('id')
         .where('training_id', '=', t.id).where('status', '=', 'ready').where('removed_at', 'is', null).execute();
@@ -448,6 +458,7 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
       response: { 200: TrainingEditBody },
     },
   }, async (request) => {
+    const { db } = request;
     const questions = request.body.questions.map((q) => ({
       prompt: q.prompt.trim(), options: q.options.map((o) => o.trim()), correctOption: q.correctOption,
       explanation: q.explanation?.trim() ?? '',
@@ -456,7 +467,7 @@ export const trainingEditorRoutes = (scope: EditorScope): FastifyPluginAsyncType
       if (!q.prompt || q.options.some((o) => !o)) throw badRequest('invalid_question', 'Chaque question et chaque choix doivent avoir un texte.');
       if (q.correctOption >= q.options.length) throw badRequest('invalid_question', 'La bonne réponse doit être un des choix.');
     }
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const t = await owned(request, request.params.id, trx);
       if (t.status === 'published' && questions.length === 0) {
         const files = await trx.selectFrom('training_files').select('id')

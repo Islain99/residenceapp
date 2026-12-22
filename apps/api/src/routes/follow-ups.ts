@@ -14,6 +14,7 @@ import { FollowUpBody, followUpQuery, orderFollowUps, toFollowUp } from '../lib/
 import type { Db } from '../lib/note-view.js';
 import { pushIn } from '../lib/locale.js';
 import { IdParams, Nullable, optionalText, Text, Uuid } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 async function assertAssignee(db: Db, residenceId: string, userId: string): Promise<void> {
   const found = await db.selectFrom('users').select('id')
@@ -29,7 +30,6 @@ function requiredText(value: string): string {
 }
 
 const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
   app.addHook('preHandler', authenticate);
 
   // Suivi confié à quelqu'un d'autre que soi : avis à cette personne
@@ -38,7 +38,7 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
     app.notifier.notify([assignee], 'follow_ups', { text: pushIn((t) => t.followUpAssigned), url: '/suivis' });
   }
 
-  async function findFollowUp(residenceId: string, id: string) {
+  async function findFollowUp(db: Db, residenceId: string, id: string) {
     const row = await followUpQuery(db, residenceId).where('f.id', '=', id).executeTakeFirst();
     if (!row) throw notFound('Suivi introuvable.');
     return toFollowUp(row);
@@ -57,6 +57,7 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Array(FollowUpBody) },
     },
   }, async (request) => {
+    const { db } = request;
     const f = request.query;
     let query = followUpQuery(db, residenceOf(request));
     if (f.status === 'open') query = query.where('f.closed_at', 'is', null);
@@ -71,7 +72,7 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
   app.get('/follow-ups/:id', {
     schema: { params: IdParams, response: { 200: FollowUpBody } },
-  }, async (request) => findFollowUp(residenceOf(request), request.params.id));
+  }, async (request) => findFollowUp(request.db, residenceOf(request), request.params.id));
 
   // Nouveau suivi rattaché à une note active
   app.post('/notes/:id/follow-ups', {
@@ -85,9 +86,10 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: FollowUpBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       const note = await trx.selectFrom('notes').select(['id', 'status'])
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .executeTakeFirst();
@@ -112,7 +114,7 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
       return id;
     });
     notifyAssigned(b.assignedTo ?? null, request.user.sub);
-    return reply.code(201).send(await findFollowUp(residenceId, id));
+    return reply.code(201).send(await findFollowUp(db, residenceId, id));
   });
 
   // Modifier un suivi ouvert (description, assignation, échéance)
@@ -127,10 +129,11 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: FollowUpBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     let newAssignee: string | null = null;
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const current = await trx.selectFrom('follow_ups').select(['id', 'closed_at', 'assigned_to'])
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate().executeTakeFirst();
@@ -151,7 +154,7 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
     });
     notifyAssigned(newAssignee, request.user.sub);
-    return findFollowUp(residenceId, request.params.id);
+    return findFollowUp(db, residenceId, request.params.id);
   });
 
   // Fermer un suivi (note de clôture facultative)
@@ -162,8 +165,9 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: FollowUpBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const current = await trx.selectFrom('follow_ups').select(['id', 'closed_at', 'assigned_to'])
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate().executeTakeFirst();
@@ -178,7 +182,7 @@ const followUpRoutes: FastifyPluginAsyncTypebox = async (app) => {
         ip: request.ip,
       });
     });
-    return findFollowUp(residenceId, request.params.id);
+    return findFollowUp(db, residenceId, request.params.id);
   });
 };
 

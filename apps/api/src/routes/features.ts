@@ -36,7 +36,7 @@ const featureRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.get('/features/residence', {
     preHandler: requireRole('responsable'),
   }, async (request) => {
-    const { formula, effective, catalogue, exceptions } = await residenceFeatureView(app.db, residenceOf(request));
+    const { formula, effective, catalogue, exceptions } = await residenceFeatureView(request.db, residenceOf(request));
     // Sans « créée par » : un nom de l'administration de la plateforme n'apporte rien ici
     return { formula, effective, catalogue, exceptions: exceptions.map((e) => ({ ...e, createdBy: undefined })) };
   });

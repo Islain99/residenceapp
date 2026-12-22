@@ -18,6 +18,7 @@ import { LocaleSchema } from '../lib/locale.js';
 import { badRequest, HttpError, notFound } from '../lib/errors.js';
 import type { Db } from '../lib/note-view.js';
 import { IdParams, Nullable, Text } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 const StaffRole = Type.Union([Type.Literal('prepose'), Type.Literal('infirmiere'), Type.Literal('responsable')]);
 
@@ -67,10 +68,10 @@ const toAccount = (row: AccountRow) => ({
 });
 
 const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db, config, mailer } = app;
+  const { config, mailer } = app;
   app.addHook('preHandler', requireRole('responsable'));
 
-  async function findAccount(residenceId: string, id: string) {
+  async function findAccount(db: Db, residenceId: string, id: string) {
     const row = await accountQuery(db, residenceId).where('u.id', '=', id).executeTakeFirst();
     if (!row) throw notFound('Employé introuvable.');
     return toAccount(row);
@@ -96,6 +97,7 @@ const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.get('/users', {
     schema: { response: { 200: Type.Array(Account) } },
   }, async (request) => {
+    const { db } = request;
     const rows = await accountQuery(db, residenceOf(request))
       .orderBy('u.is_active', 'desc')
       .orderBy(sql`u.last_name COLLATE "fr-CA-x-icu"`)
@@ -116,6 +118,7 @@ const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: Account },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     const email = b.email.trim().toLowerCase();
@@ -123,7 +126,7 @@ const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const lastName = b.lastName.trim();
     if (!firstName || !lastName) throw badRequest('invalid_name', 'Prénom et nom obligatoires.');
 
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       const taken = await trx.selectFrom('users').select('id').where(sql<string>`lower(email)`, '=', email).executeTakeFirst();
       if (taken) throw new HttpError(409, 'email_taken', 'Ce courriel est déjà utilisé par un compte.');
 
@@ -138,15 +141,16 @@ const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
       await sendInvite(trx, user, residenceId, request.user.sub);
       return user.id;
     });
-    return reply.code(201).send(await findAccount(residenceId, id));
+    return reply.code(201).send(await findAccount(db, residenceId, id));
   });
 
   // Nouvelle invitation (l'ancienne ne vaut plus rien)
   app.post('/users/:id/invite', {
     schema: { params: IdParams, response: { 200: Account } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const user = await trx.selectFrom('users').select(['id', 'email', 'first_name', 'is_active', 'password_hash', 'locale'])
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate().executeTakeFirst();
@@ -160,7 +164,7 @@ const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
       await sendInvite(trx, user, residenceId, request.user.sub);
     });
-    return findAccount(residenceId, request.params.id);
+    return findAccount(db, residenceId, request.params.id);
   });
 
   app.patch('/users/:id', {
@@ -175,6 +179,7 @@ const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Account },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     const self = request.params.id === request.user.sub;
@@ -183,7 +188,7 @@ const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
     }
 
     let roleChanged = false;
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const user = await trx.selectFrom('users').select(['id', 'is_active', 'role'])
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate().executeTakeFirst();
@@ -222,7 +227,7 @@ const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
     });
     if (roleChanged) app.features.invalidate(residenceId);
-    return findAccount(residenceId, request.params.id);
+    return findAccount(db, residenceId, request.params.id);
   });
 };
 

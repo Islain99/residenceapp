@@ -1,3 +1,4 @@
+import type { Db } from '../db/index.js';
 // Quarts à combler et remplacements (migration 0016).
 //
 //   GET  /shifts/uncovered?from&to            responsable, infirmière : quarts à combler (sans le motif)
@@ -30,6 +31,7 @@ import {
   candidatesFor, coverShift, loadTargetShift, notifyCovered, openAbsenceShift, shiftStart, weeklyHours,
 } from '../lib/replacements.js';
 import { DateOnly, IdParams, Nullable, optionalText, Person, Uuid } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 const hhmm = (value: string) => value.slice(0, 5);
 const Time = Type.String({ pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' });
@@ -68,10 +70,9 @@ const OfferBody = Type.Intersect([ShiftInfo, Type.Object({
 })]);
 
 const replacementRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
 
   // Offres ouvertes de la résidence (avec le quart)
-  function offerQuery(residenceId: string) {
+  function offerQuery(db: Db, residenceId: string) {
     return db.selectFrom('shift_offers as o')
       .innerJoin('shifts as s', 's.id', 'o.shift_id')
       .innerJoin('shift_types as t', 't.id', 's.shift_type_id')
@@ -87,8 +88,8 @@ const replacementRoutes: FastifyPluginAsyncTypebox = async (app) => {
     startsAt: r.starts_at.toISOString(), shiftType: r.label, role,
   });
 
-  async function loadOffer(residenceId: string, id: string) {
-    const offer = await offerQuery(residenceId).where('o.id', '=', id).executeTakeFirst();
+  async function loadOffer(db: Db, residenceId: string, id: string) {
+    const offer = await offerQuery(db, residenceId).where('o.id', '=', id).executeTakeFirst();
     if (!offer) throw notFound('Offre introuvable ou fermée.');
     return offer;
   }
@@ -100,6 +101,7 @@ const replacementRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Array(Uncovered) },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     let query = db.selectFrom('absence_shifts as x')
       .innerJoin('shifts as s', 's.id', 'x.shift_id')
@@ -127,6 +129,7 @@ const replacementRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole('responsable'),
     schema: { params: IdParams, response: { 200: Type.Object({ threshold: Type.Number(), candidates: Type.Array(CandidateBody) }) } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const target = await loadTargetShift(db, residenceId, request.params.id);
     const offer = await db.selectFrom('shift_offers').select('id').where('shift_id', '=', target.id).where('closed_at', 'is', null).executeTakeFirst();
@@ -150,6 +153,7 @@ const replacementRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const q = request.query;
     const type = await db.selectFrom('shift_types').select(['start_time', 'end_time'])
@@ -183,10 +187,11 @@ const replacementRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: Type.Object({ id: Type.String(), notified: Type.Integer() }) },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const target = await loadTargetShift(db, residenceId, request.params.id);
     if (target.starts_at.getTime() <= Date.now()) throw badRequest('shift_past', 'Ce quart est déjà commencé.');
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       const open = await openAbsenceShift(trx, target.id);
       if (!open) throw badRequest('shift_not_uncovered', 'Ce quart n’est pas à combler.');
       if (open.status === 'offered') throw new HttpError(409, 'already_offered', 'Ce quart est déjà offert.');
@@ -205,8 +210,9 @@ const replacementRoutes: FastifyPluginAsyncTypebox = async (app) => {
   });
 
   async function cover(request: FastifyRequest, shiftId: string, userId: string) {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const result = await db.transaction().execute((trx) => coverShift(trx, {
+    const result = await transaction(db, (trx) => coverShift(trx, {
       residenceId, shiftId, userId, coveredBy: request.user.sub, actorId: request.user.sub, ip: request.ip,
     }));
     notifyCovered(app, userId, result.others);
@@ -222,9 +228,10 @@ const replacementRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: authenticate,
     schema: { response: { 200: Type.Array(OfferBody) } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const manager = request.user.role === 'responsable';
-    let query = offerQuery(residenceId).where(sql<boolean>`${shiftStart('s')} > now()`);
+    let query = offerQuery(db, residenceId).where(sql<boolean>`${shiftStart('s')} > now()`);
     // Employé : les offres de son rôle, sauf pour son propre quart
     if (!manager) query = query.where('o.role', '=', request.user.role).where('s.user_id', '<>', request.user.sub);
     const offers = await query.orderBy('s.work_date').orderBy('s.start_time').execute();
@@ -249,8 +256,9 @@ const replacementRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: authenticate,
     schema: { params: IdParams, body: Type.Object({ available: Type.Boolean() }), response: { 200: Type.Object({ available: Type.Boolean() }) } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const offer = await loadOffer(residenceId, request.params.id);
+    const offer = await loadOffer(db, residenceId, request.params.id);
     if (offer.starts_at.getTime() <= Date.now()) throw badRequest('shift_past', 'Ce quart est déjà commencé.');
     if (offer.role !== request.user.role || offer.absent_id === request.user.sub) {
       throw forbidden('Cette offre s’adresse à un autre rôle.');
@@ -263,7 +271,7 @@ const replacementRoutes: FastifyPluginAsyncTypebox = async (app) => {
           ? 'Vous travaillez déjà pendant ce quart.' : 'Vous êtes absent ce jour-là.');
       }
     }
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       await trx.insertInto('shift_offer_responses').values({
         residence_id: residenceId, offer_id: offer.id, user_id: request.user.sub, available: request.body.available,
       }).onConflict((oc) => oc.columns(['offer_id', 'user_id']).doUpdateSet({ available: request.body.available, responded_at: new Date() }))
@@ -280,7 +288,8 @@ const replacementRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole('responsable'),
     schema: { params: IdParams, body: Type.Object({ userId: Uuid }), response: { 200: Type.Object({ replacementShiftId: Type.String() }) } },
   }, async (request) => {
-    const offer = await loadOffer(residenceOf(request), request.params.id);
+    const { db } = request;
+    const offer = await loadOffer(db, residenceOf(request), request.params.id);
     return cover(request, offer.shift_id, request.body.userId);
   });
 
@@ -288,9 +297,10 @@ const replacementRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole('responsable'),
     schema: { params: IdParams },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const offer = await loadOffer(residenceId, request.params.id);
-    await db.transaction().execute(async (trx) => {
+    const offer = await loadOffer(db, residenceId, request.params.id);
+    await transaction(db, async (trx) => {
       await trx.updateTable('shift_offers').set({ closed_at: new Date(), closed_reason: 'withdrawn' }).where('id', '=', offer.id).execute();
       await trx.updateTable('absence_shifts').set({ status: 'uncovered' }).where('shift_id', '=', offer.shift_id).where('status', '=', 'offered').execute();
       await audit(trx, { action: 'withdraw', entity: 'shift_offer', entityId: offer.id, userId: request.user.sub, residenceId, ip: request.ip });

@@ -48,6 +48,7 @@ import { pushIn } from '../lib/locale.js';
 import type { Db } from '../lib/note-view.js';
 import { personOf } from '../lib/resident-ref.js';
 import { DateOnly, IdParams, Nullable, optionalText, Person, Text, Uuid } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 const literals = <T extends readonly string[]>(values: T) => Type.Union(values.map((v) => Type.Literal(v)));
 const hhmm = (value: string) => value.slice(0, 5);
@@ -191,9 +192,8 @@ const settingsRow = (s: Settings, updatedBy: string) => ({
 });
 
 const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
 
-  async function loadAbsence(residenceId: string, id: string) {
+  async function loadAbsence(db: Db, residenceId: string, id: string) {
     const row = await absenceQuery(db, residenceId).where('a.id', '=', id).executeTakeFirst();
     if (!row) throw notFound('Absence introuvable.');
     return row;
@@ -201,12 +201,13 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
   // Une absence : la sienne, ou toutes pour la responsable
   async function loadVisible(request: FastifyRequest, id: string) {
-    const row = await loadAbsence(residenceOf(request), id);
+    const { db } = request;
+    const row = await loadAbsence(db, residenceOf(request), id);
     if (row.user_id !== request.user.sub && request.user.role !== 'responsable') throw notFound('Absence introuvable.');
     return row;
   }
 
-  async function employee(residenceId: string, userId: string) {
+  async function employee(db: Db, residenceId: string, userId: string) {
     const user = await db.selectFrom('users').select(['id', 'role', 'first_name', 'last_name', 'is_active'])
       .where('id', '=', userId).where('residence_id', '=', residenceId).executeTakeFirst();
     if (!user || !user.is_active || !(STAFF_ROLES as readonly string[]).includes(user.role)) {
@@ -215,17 +216,17 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
     return user;
   }
 
-  const responsables = async (residenceId: string, exclude?: string) =>
+  const responsables = async (db: Db, residenceId: string, exclude?: string) =>
     (await db.selectFrom('users').select('id').where('residence_id', '=', residenceId).where('role', '=', 'responsable')
       .where('is_active', '=', true).execute()).map((u) => u.id).filter((id) => id !== exclude);
 
   // Quand une absence s'applique : la responsable, et l'infirmière en quart
   // (seulement « absence » et le nom : jamais le type)
-  async function notifyApplied(residenceId: string, name: string, exclude: string) {
+  async function notifyApplied(db: Db, residenceId: string, name: string, exclude: string) {
     const nurses = await db.selectFrom('users').select('id').where('residence_id', '=', residenceId)
       .where('role', '=', 'infirmiere').where('is_active', '=', true).execute();
     const onShift = new Set(await app.notifier.onShiftNow(residenceId));
-    const recipients = [...await responsables(residenceId), ...nurses.map((n) => n.id).filter((id) => onShift.has(id))]
+    const recipients = [...await responsables(db, residenceId), ...nurses.map((n) => n.id).filter((id) => onShift.has(id))]
       .filter((id) => id !== exclude);
     app.notifier.notify(recipients, 'absences', { text: pushIn((t) => t.absenceReported(name)), url: '/horaires/absences', tag: 'absences' });
   }
@@ -244,6 +245,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Array(AbsenceBody) },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const q = request.query;
     let query = absenceQuery(db, residenceId);
@@ -282,12 +284,13 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const q = request.query;
     if (q.endDate < q.startDate) throw badRequest('invalid_range', 'La fin de la période doit être après le début.');
     const forOther = q.userId && q.userId !== request.user.sub;
     if (forOther && request.user.role !== 'responsable') throw forbidden('Seule la responsable inscrit une absence pour un employé.');
-    const user = await employee(residenceId, q.userId ?? request.user.sub);
+    const user = await employee(db, residenceId, q.userId ?? request.user.sub);
     const [settings, today] = await Promise.all([settingsFor(db, residenceId), localToday(db, residenceId)]);
     const absence = { residence_id: residenceId, user_id: user.id, start_date: q.startDate, end_date: q.endDate, shift_id: q.shiftId ?? null };
     const shifts = await affectedShiftsQuery(db, absence)
@@ -326,6 +329,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Intersect([AbsenceBody, Type.Object({ shifts: Type.Array(AbsenceShift) })]) },
     },
   }, async (request) => {
+    const { db } = request;
     const row = await loadVisible(request, request.params.id);
     return { ...toAbsence(row, canSeeDetails(request, row)), shifts: await absenceShifts(db, row.id) };
   });
@@ -344,11 +348,12 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: AbsenceBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     const forOther = Boolean(b.userId && b.userId !== request.user.sub);
     if (forOther && request.user.role !== 'responsable') throw forbidden('Seule la responsable inscrit une absence pour un employé.');
-    const user = await employee(residenceId, b.userId ?? request.user.sub);
+    const user = await employee(db, residenceId, b.userId ?? request.user.sub);
     const byManager = forOther || request.user.role === 'responsable';
     const [settings, today] = await Promise.all([settingsFor(db, residenceId), localToday(db, residenceId)]);
     const comment = optionalText(b.comment);
@@ -388,7 +393,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
     // Approuvée d'office : inscrite par la responsable, ou signalée sans approbation exigée
     const approved = byManager || (reported && !settings.sickNeedsApproval);
 
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       const row = await trx.insertInto('absences').values({
         residence_id: residenceId, user_id: user.id, type: b.type, start_date: start, end_date: end,
         shift_id: b.shiftId ?? null, comment, requested_by: request.user.sub,
@@ -408,19 +413,20 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
     const name = `${user.first_name} ${user.last_name}`;
     if (!approved) {
-      app.notifier.notify(await responsables(residenceId, request.user.sub), 'absences',
+      app.notifier.notify(await responsables(db, residenceId, request.user.sub), 'absences',
         { text: pushIn((t) => t.absenceRequested(name)), url: '/horaires/absences', tag: 'absences' });
     } else if (!forOther) {
-      await notifyApplied(residenceId, name, request.user.sub);
+      await notifyApplied(db, residenceId, name, request.user.sub);
     }
-    const row = await loadAbsence(residenceId, id);
+    const row = await loadAbsence(db, residenceId, id);
     return reply.code(201).send(toAbsence(row, canSeeDetails(request, row)));
   });
 
   // Décision de la responsable sur une demande en attente
   async function decide(request: FastifyRequest, id: string, approve: boolean, comment: string | null, vacationDays?: number) {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const absence = await db.transaction().execute(async (trx) => {
+    const absence = await transaction(db, async (trx) => {
       const current = await trx.selectFrom('absences').selectAll()
         .where('id', '=', id).where('residence_id', '=', residenceId).forUpdate().executeTakeFirst();
       if (!current) throw notFound('Absence introuvable.');
@@ -445,7 +451,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
         text: pushIn((t) => (approve ? t.absenceApproved : t.absenceRefused)), url: '/horaires/mes-absences', tag: `absence-${absence.id}`,
       });
     }
-    const row = await loadAbsence(residenceId, id);
+    const row = await loadAbsence(db, residenceId, id);
     return toAbsence(row, canSeeDetails(request, row));
   }
 
@@ -465,6 +471,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole('responsable'),
     schema: { params: IdParams, body: Type.Object({ comment: Text(1000) }), response: { 200: AbsenceBody } },
   }, async (request) => {
+    const { db } = request;
     const comment = request.body.comment.trim();
     if (!comment) throw badRequest('comment_required', 'Un commentaire est obligatoire pour refuser.');
     return decide(request, request.params.id, false, comment);
@@ -478,6 +485,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: AbsenceBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const current = await loadVisible(request, request.params.id);
     const manager = request.user.role === 'responsable';
@@ -491,21 +499,21 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
     if (!manager && current.status === 'approved') {
       if (current.end_date < today) throw badRequest('absence_past', 'Cette absence est terminée.');
       if (current.cancel_requested_at) throw badRequest('cancel_already_requested', 'L’annulation est déjà demandée.');
-      await db.transaction().execute(async (trx) => {
+      await transaction(db, async (trx) => {
         await trx.updateTable('absences').set({ cancel_requested_at: new Date(), cancel_reason: reason })
           .where('id', '=', current.id).execute();
         await audit(trx, {
           action: 'cancel_request', entity: 'absence', entityId: current.id, userId: request.user.sub, residenceId, ip: request.ip,
         });
       });
-      app.notifier.notify(await responsables(residenceId), 'absences', {
+      app.notifier.notify(await responsables(db, residenceId), 'absences', {
         text: pushIn((t) => t.absenceCancelRequested(`${current.u_first} ${current.u_last}`)), url: '/horaires/absences', tag: 'absences',
       });
     } else {
       if (manager && current.status === 'approved' && !reason && current.user_id !== request.user.sub && !current.cancel_requested_at) {
         throw badRequest('reason_required', 'Motif obligatoire pour annuler une absence approuvée.');
       }
-      await db.transaction().execute(async (trx) => {
+      await transaction(db, async (trx) => {
         await trx.updateTable('absences').set({
           status: 'cancelled', cancelled_by: request.user.sub, cancelled_at: new Date(), cancel_reason: reason ?? current.cancel_reason,
         }).where('id', '=', current.id).execute();
@@ -520,7 +528,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
           { text: pushIn((t) => t.absenceCancelled), url: '/horaires/mes-absences', tag: `absence-${current.id}` });
       }
     }
-    const row = await loadAbsence(residenceId, current.id);
+    const row = await loadAbsence(db, residenceId, current.id);
     return toAbsence(row, canSeeDetails(request, row));
   });
 
@@ -529,12 +537,13 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole('responsable'),
     schema: { params: IdParams, body: Type.Object({ comment: Type.Optional(Nullable(Type.String({ maxLength: 1000 }))) }), response: { 200: AbsenceBody } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const current = await loadAbsence(residenceId, request.params.id);
+    const current = await loadAbsence(db, residenceId, request.params.id);
     if (current.status !== 'approved' || !current.cancel_requested_at) {
       throw badRequest('no_cancel_request', 'Aucune demande d’annulation pour cette absence.');
     }
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       await trx.updateTable('absences').set({
         cancel_requested_at: null, cancel_reason: null,
         ...(request.body.comment !== undefined ? { decision_comment: optionalText(request.body.comment) } : {}),
@@ -543,13 +552,13 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
     });
     app.notifier.notify([current.user_id], 'absences',
       { text: pushIn((t) => t.absenceApproved), url: '/horaires/mes-absences', tag: `absence-${current.id}` });
-    const row = await loadAbsence(residenceId, current.id);
+    const row = await loadAbsence(db, residenceId, current.id);
     return toAbsence(row, true);
   });
 
   // ------------------------------------------------------------- Réglages
 
-  async function readSettings(residenceId: string) {
+  async function readSettings(db: Db, residenceId: string) {
     const [row, blackouts] = await Promise.all([
       db.selectFrom('absence_settings').selectAll().where('residence_id', '=', residenceId).executeTakeFirst(),
       db.selectFrom('absence_blackouts').select(['id', 'start_date', 'end_date', 'label', 'created_at'])
@@ -563,7 +572,8 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }
 
   async function writeSettings(request: FastifyRequest, residenceId: string, s: Settings) {
-    await db.transaction().execute(async (trx) => {
+    const { db } = request;
+    await transaction(db, async (trx) => {
       await trx.insertInto('absence_settings').values({ residence_id: residenceId, ...settingsRow(s, request.user.sub) })
         .onConflict((oc) => oc.column('residence_id').doUpdateSet(settingsRow(s, request.user.sub))).execute();
       await audit(trx, {
@@ -571,24 +581,26 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
         details: { ...s }, ip: request.ip,
       });
     });
-    return readSettings(residenceId);
+    return readSettings(db, residenceId);
   }
 
   async function addBlackout(request: FastifyRequest, residenceId: string, b: { startDate: string; endDate: string; label: string }) {
+    const { db } = request;
     if (b.endDate < b.startDate) throw badRequest('invalid_range', 'La fin de la période doit être après le début.');
     const label = b.label.trim();
     if (!label) throw badRequest('invalid_label', 'Nom de la période obligatoire.');
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const row = await trx.insertInto('absence_blackouts').values({
         residence_id: residenceId, start_date: b.startDate, end_date: b.endDate, label, created_by: request.user.sub,
       }).returning('id').executeTakeFirstOrThrow();
       await audit(trx, { action: 'create', entity: 'absence_blackout', entityId: row.id, userId: request.user.sub, residenceId, ip: request.ip });
     });
-    return readSettings(residenceId);
+    return readSettings(db, residenceId);
   }
 
   async function removeBlackout(request: FastifyRequest, id: string, residenceId?: string) {
-    const row = await db.transaction().execute(async (trx) => {
+    const { db } = request;
+    const row = await transaction(db, async (trx) => {
       const row = await trx.updateTable('absence_blackouts').set({ removed_at: new Date(), removed_by: request.user.sub })
         .where('id', '=', id).where('removed_at', 'is', null)
         .$if(Boolean(residenceId), (q) => q.where('residence_id', '=', residenceId!))
@@ -599,7 +611,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
       return row;
     });
-    return readSettings(row.residence_id);
+    return readSettings(db, row.residence_id);
   }
 
   const SettingsResponse = Type.Object({ settings: SettingsBody, blackouts: Type.Array(Blackout) });
@@ -607,7 +619,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
   app.get('/absence-settings', {
     preHandler: authenticate, schema: { response: { 200: SettingsResponse } },
-  }, async (request) => readSettings(residenceOf(request)));
+  }, async (request) => readSettings(request.db, residenceOf(request)));
 
   app.put('/absence-settings', {
     preHandler: requireRole('responsable'), schema: { body: SettingsBody, response: { 200: SettingsResponse } },
@@ -622,7 +634,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }, async (request) => removeBlackout(request, request.params.id, residenceOf(request)));
 
   // Administration de la plateforme : mêmes réglages, pour une résidence
-  async function platformResidence(id: string) {
+  async function platformResidence(db: Db, id: string) {
     const residence = await db.selectFrom('residences').select('id').where('id', '=', id).executeTakeFirst();
     if (!residence) throw notFound('Résidence introuvable.');
     return residence.id;
@@ -630,15 +642,15 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
   app.get('/platform/residences/:id/absence-settings', {
     preHandler: requireRole('admin'), schema: { params: IdParams, response: { 200: SettingsResponse } },
-  }, async (request) => readSettings(await platformResidence(request.params.id)));
+  }, async (request) => readSettings(request.db, await platformResidence(request.db, request.params.id)));
 
   app.put('/platform/residences/:id/absence-settings', {
     preHandler: requireRole('admin'), schema: { params: IdParams, body: SettingsBody, response: { 200: SettingsResponse } },
-  }, async (request) => writeSettings(request, await platformResidence(request.params.id), request.body));
+  }, async (request) => writeSettings(request, await platformResidence(request.db, request.params.id), request.body));
 
   app.post('/platform/residences/:id/absence-blackouts', {
     preHandler: requireRole('admin'), schema: { params: IdParams, body: BlackoutInput, response: { 200: SettingsResponse } },
-  }, async (request) => addBlackout(request, await platformResidence(request.params.id), request.body));
+  }, async (request) => addBlackout(request, await platformResidence(request.db, request.params.id), request.body));
 
   app.post('/platform/absence-blackouts/:id/remove', {
     preHandler: requireRole('admin'), schema: { params: IdParams, response: { 200: SettingsResponse } },
@@ -646,7 +658,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
   // ------------------------------------------------------ Banque de vacances
 
-  async function balanceOf(residenceId: string, user: { id: string; first_name: string; last_name: string; role: string }, date: string) {
+  async function balanceOf(db: Db, residenceId: string, user: { id: string; first_name: string; last_name: string; role: string }, date: string) {
     const settings = await settingsFor(db, residenceId);
     const { yearStart, yearEnd } = vacationYear(settings.vacationYearStart, date);
     const b = await vacationBalance(db, residenceId, user.id, yearStart, yearEnd);
@@ -657,23 +669,25 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: authenticate,
     schema: { querystring: Type.Object({ userId: Type.Optional(Uuid), date: Type.Optional(DateOnly) }), response: { 200: Balance } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const userId = request.query.userId ?? request.user.sub;
     if (userId !== request.user.sub && request.user.role !== 'responsable') throw forbidden('Seule la responsable voit le solde des autres.');
-    const user = await employee(residenceId, userId);
-    return balanceOf(residenceId, user, request.query.date ?? await localToday(db, residenceId));
+    const user = await employee(db, residenceId, userId);
+    return balanceOf(db, residenceId, user, request.query.date ?? await localToday(db, residenceId));
   });
 
   app.get('/vacation/balances', {
     preHandler: requireRole('responsable'),
     schema: { querystring: Type.Object({ date: Type.Optional(DateOnly) }), response: { 200: Type.Array(Balance) } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const date = request.query.date ?? await localToday(db, residenceId);
     const users = await db.selectFrom('users').select(['id', 'first_name', 'last_name', 'role'])
       .where('residence_id', '=', residenceId).where('is_active', '=', true).where('role', 'in', [...STAFF_ROLES])
       .orderBy(sql`last_name COLLATE "fr-CA-x-icu"`).orderBy(sql`first_name COLLATE "fr-CA-x-icu"`).execute();
-    return Promise.all(users.map((u) => balanceOf(residenceId, u, date)));
+    return Promise.all(users.map((u) => balanceOf(db, residenceId, u, date)));
   });
 
   app.put('/vacation/entitlements', {
@@ -683,14 +697,15 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Balance },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
-    const user = await employee(residenceId, b.userId);
+    const user = await employee(db, residenceId, b.userId);
     const settings = await settingsFor(db, residenceId);
     if (vacationYear(settings.vacationYearStart, b.yearStart).yearStart !== b.yearStart) {
       throw badRequest('invalid_year_start', 'Date de début d’année de référence invalide.');
     }
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const values = { days: String(b.days), set_by: request.user.sub, set_at: new Date() };
       await trx.insertInto('vacation_entitlements').values({ residence_id: residenceId, user_id: user.id, year_start: b.yearStart, ...values })
         .onConflict((oc) => oc.columns(['user_id', 'year_start']).doUpdateSet(values)).execute();
@@ -699,7 +714,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
         details: { year_start: b.yearStart, days: b.days }, ip: request.ip,
       });
     });
-    return balanceOf(residenceId, user, b.yearStart);
+    return balanceOf(db, residenceId, user, b.yearStart);
   });
 
   app.get('/vacation/adjustments', {
@@ -711,6 +726,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const userId = request.query.userId ?? request.user.sub;
     if (userId !== request.user.sub && request.user.role !== 'responsable') throw forbidden('Seule la responsable voit le solde des autres.');
@@ -734,17 +750,18 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Balance },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     if (b.days === 0) throw badRequest('invalid_days', 'Un ajustement ajoute ou retire au moins une demi-journée.');
     const reason = b.reason.trim();
     if (!reason) throw badRequest('reason_required', 'Motif obligatoire.');
-    const user = await employee(residenceId, b.userId);
+    const user = await employee(db, residenceId, b.userId);
     const settings = await settingsFor(db, residenceId);
     if (vacationYear(settings.vacationYearStart, b.yearStart).yearStart !== b.yearStart) {
       throw badRequest('invalid_year_start', 'Date de début d’année de référence invalide.');
     }
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const row = await trx.insertInto('vacation_adjustments').values({
         residence_id: residenceId, user_id: user.id, year_start: b.yearStart, days: String(b.days), reason, created_by: request.user.sub,
       }).returning('id').executeTakeFirstOrThrow();
@@ -753,7 +770,7 @@ const absenceRoutes: FastifyPluginAsyncTypebox = async (app) => {
         details: { user: user.id, year_start: b.yearStart, days: b.days }, ip: request.ip,
       });
     });
-    return balanceOf(residenceId, user, b.yearStart);
+    return balanceOf(db, residenceId, user, b.yearStart);
   });
 };
 

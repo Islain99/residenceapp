@@ -66,6 +66,12 @@ describe('demande de vacances', () => {
     const detail = (await call('prepose1', 'GET', `/absences/${a.id}`)).json();
     expect(detail.shifts.length).toBeGreaterThan(0);
     expect(detail.shifts.every((s: { status: string }) => s.status === 'uncovered')).toBe(true);
+    // Jours déjà couverts par cette absence : plus comptés dans une autre demande de vacances
+    const after = (await call('prepose1', 'GET', `/absences/preview?type=vacation&startDate=${nextMonday}&endDate=${plus(nextMonday, 6)}`)).json();
+    const covered = new Set(detail.shifts.map((d: { shiftId: string }) => d.shiftId));
+    expect(covered.size).toBeGreaterThan(0);
+    expect(after.shifts.some((s: { shiftId: string }) => covered.has(s.shiftId))).toBe(false);
+    expect(after.vacationDays).toBe(new Set(after.shifts.map((s: { workDate: string }) => s.workDate)).size);
 
     expect((await call('responsable', 'POST', `/absences/${a.id}/approve`, {})).json().error).toBe('absence_not_pending');
     const overlap = await call('prepose1', 'POST', '/absences', { type: 'personal', startDate: plus(nextMonday, 1) });

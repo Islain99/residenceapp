@@ -29,6 +29,7 @@ import { atLeast } from '../lib/features.js';
 import { FollowUpBody, followUpQuery, orderFollowUps, toFollowUp } from '../lib/follow-up-view.js';
 import { NoteBody, noteQuery, toNote, validReadSql } from '../lib/note-view.js';
 import { Nullable } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 const FIRST_HANDOVER_LOOKBACK_MS = 24 * 60 * 60 * 1000;   // aucune relève encore : dernières 24 h
 const MAX_NOTES = 200;
@@ -58,7 +59,6 @@ function inWindow(since: Date, until: Date) {
 }
 
 const handoverRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
   app.addHook('preHandler', authenticate);
 
   app.get('/handover', {
@@ -77,6 +77,7 @@ const handoverRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const userId = request.user.sub;
     const generatedAt = await dbNow(db);
@@ -127,6 +128,7 @@ const handoverRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: Type.Object({ acknowledgedAt: Type.String() }) },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const userId = request.user.sub;
     const now = await dbNow(db);
@@ -135,7 +137,7 @@ const handoverRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const last = await lastHandover(db, userId, residenceId);
     const since = last?.acknowledged_at ?? new Date(now.getTime() - FIRST_HANDOVER_LOOKBACK_MS);
 
-    const row = await db.transaction().execute(async (trx) => {
+    const row = await transaction(db, async (trx) => {
       // Consignes prioritaires de la relève pas encore lues : à confirmer une à une d'abord
       const pending = await trx.selectFrom('notes as n').select((eb) => eb.fn.countAll<string>().as('count'))
         .where('n.residence_id', '=', residenceId)

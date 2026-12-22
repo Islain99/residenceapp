@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { App } from '../src/app.js';
-import { bearer, buildTestApp, ensureResidenceB, loginAs, RESIDENCE_A, RESIDENCE_B } from './helpers.js';
+import { withResidence } from '../src/lib/rls.js';
+import { bearer, buildTestApp, ensureResidenceB, expectResidentNames, loginAs, RESIDENCE_A, RESIDENCE_B } from './helpers.js';
 
 let app: App;
 const tokens: Record<string, string> = {};
@@ -18,8 +19,8 @@ beforeAll(async () => {
     .where('residence_id', '=', rid).orderBy('sort_order').executeTakeFirstOrThrow();
   categoryId = (await cat(RESIDENCE_A)).id;
   categoryB = (await cat(RESIDENCE_B)).id;
-  residentId = (await app.db.selectFrom('residents').select('id')
-    .where('residence_id', '=', RESIDENCE_A).orderBy('last_name').executeTakeFirstOrThrow()).id;
+  residentId = (await withResidence(app.db, RESIDENCE_A, (db) => db.selectFrom('residents').select('id')
+    .where('residence_id', '=', RESIDENCE_A).orderBy('last_name').executeTakeFirstOrThrow())).id;
 });
 
 afterAll(async () => { await app.close(); });
@@ -196,5 +197,17 @@ describe('isolation et accès', () => {
 
   it('identifiant mal formé : 400', async () => {
     expect((await call('prepose1', 'GET', '/notes/pas-un-uuid')).statusCode).toBe(400);
+  });
+});
+
+describe('nom du résident (RLS sur residents)', () => {
+  it('présent dans la liste et le détail dès que la note a un résident', async () => {
+    const general = await createNote('prepose1', { residentId: null });
+    await createNote('prepose1');
+    const items = (await call('prepose1', 'GET', '/notes?limit=100&status=all')).json().items;
+    expect(await expectResidentNames(app, 'notes', items)).toBeGreaterThan(0);
+    expect(items.find((n: { id: string }) => n.id === general.id).resident).toBeNull();
+    const detail = (await call('prepose1', 'GET', `/notes/${items[0].id}`)).json();
+    await expectResidentNames(app, 'notes', [detail]);
   });
 });

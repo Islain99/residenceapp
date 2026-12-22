@@ -33,6 +33,7 @@ import { badRequest, forbidden, HttpError, notFound } from '../lib/errors.js';
 import type { Db } from '../lib/note-view.js';
 import { loadResidentRef, personOf, ResidentRef } from '../lib/resident-ref.js';
 import { DateOnly, IdParams, Nullable, optionalText, Person, Text, Uuid } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 export const ROUTES = ['oral', 'sublingual', 'topical', 'inhaled', 'ophthalmic', 'otic', 'nasal', 'rectal',
   'transdermal', 'injection', 'other'] as const;
@@ -172,9 +173,8 @@ function checkDates(start: string, end: string | null) {
 }
 
 const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
 
-  async function loadMedication(residenceId: string, id: string) {
+  async function loadMedication(db: Db, residenceId: string, id: string) {
     const row = await medicationQuery(db, residenceId).where('m.id', '=', id).executeTakeFirst();
     if (!row) throw notFound('Médicament introuvable.');
     return row;
@@ -192,6 +192,7 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Array(MedicationBody) },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const resident = await loadResidentRef(db, residenceId, request.params.id);
     let query = medicationQuery(db, residenceId).where('m.resident_id', '=', resident.id);
@@ -216,6 +217,7 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: MedicationBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const resident = await loadResidentRef(db, residenceId, request.params.id);
     if (resident.status !== 'actif') throw badRequest('resident_departed', 'Ce résident a quitté la résidence.');
@@ -225,7 +227,7 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const dose = b.dose.trim();
     if (!name || !dose) throw badRequest('invalid_medication', 'Nom et dose obligatoires.');
     checkDates(b.startDate, b.endDate ?? null);
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       const row = await trx.insertInto('medications').values({
         residence_id: residenceId, resident_id: resident.id, name, dose, route: b.route ?? 'oral',
         times: cleanSchedule(b.times ?? [], asNeeded), as_needed: asNeeded,
@@ -238,7 +240,7 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
       return row.id;
     });
-    return reply.code(201).send(toMedication(await loadMedication(residenceId, id)));
+    return reply.code(201).send(toMedication(await loadMedication(db, residenceId, id)));
   });
 
   app.get('/medications/:id', {
@@ -254,8 +256,9 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const row = await loadMedication(residenceId, request.params.id);
+    const row = await loadMedication(db, residenceId, request.params.id);
     const versions = await db.selectFrom('medication_versions as v')
       .innerJoin('users as u', 'u.id', 'v.edited_by')
       .select(['v.edited_at', 'v.previous', 'u.id', 'u.first_name', 'u.last_name'])
@@ -278,9 +281,10 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: MedicationBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const current = await trx.selectFrom('medications').selectAll()
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate().executeTakeFirst();
@@ -310,7 +314,7 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
         residenceId, details: { fields: Object.keys(b) }, ip: request.ip,
       });
     });
-    return toMedication(await loadMedication(residenceId, request.params.id));
+    return toMedication(await loadMedication(db, residenceId, request.params.id));
   });
 
   app.post('/medications/:id/stop', {
@@ -321,25 +325,26 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: MedicationBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const reason = request.body.reason.trim();
     if (!reason) throw badRequest('reason_required', 'Motif obligatoire.');
     const stoppedAt = request.body.stoppedAt ? new Date(request.body.stoppedAt) : new Date();
     if (stoppedAt.getTime() > Date.now() + 5 * 60_000) throw badRequest('invalid_stopped_at', 'La date d’arrêt est dans le futur.');
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const updated = await trx.updateTable('medications')
         .set({ status: 'stopped', stopped_at: stoppedAt, stopped_by: request.user.sub, stop_reason: reason })
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId).where('status', '=', 'active')
         .returning('id').executeTakeFirst();
       if (!updated) {
-        await loadMedication(residenceId, request.params.id);   // 404 si inconnu
+        await loadMedication(db, residenceId, request.params.id);   // 404 si inconnu
         throw badRequest('medication_stopped', 'Ce médicament est déjà cessé.');
       }
       await audit(trx, {
         action: 'stop', entity: 'medication', entityId: updated.id, userId: request.user.sub, residenceId, ip: request.ip,
       });
     });
-    return toMedication(await loadMedication(residenceId, request.params.id));
+    return toMedication(await loadMedication(db, residenceId, request.params.id));
   });
 
   // --------------------------------------------------- Administration (FADM)
@@ -368,6 +373,7 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const { residentId } = request.query;
     const residence = await db.selectFrom('residences').select(['timezone'])
@@ -459,6 +465,7 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: AdministrationBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     const med = await db.selectFrom('medications as m')
@@ -498,7 +505,7 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
       if (!reason) throw badRequest('reason_required', 'Raison obligatoire pour une dose au besoin.');
     }
 
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       const row = await trx.insertInto('medication_administrations').values({
         residence_id: residenceId, medication_id: med.id, resident_id: med.resident_id,
         scheduled_for: scheduledFor, given_at: givenAt, outcome: b.outcome, reason,
@@ -525,10 +532,11 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: AdministrationBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const reason = request.body.reason.trim();
     if (!reason) throw badRequest('reason_required', 'Motif obligatoire.');
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const current = await trx.selectFrom('medication_administrations').selectAll()
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate().executeTakeFirst();
@@ -562,6 +570,7 @@ const medicationRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Array(Type.Intersect([AdministrationBody, Type.Object({ medication: MedicationBody })])) },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const resident = await loadResidentRef(db, residenceId, request.params.id);
     const from = new Date(request.query.from);

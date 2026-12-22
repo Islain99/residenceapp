@@ -21,6 +21,7 @@ import { atLeast } from '../lib/features.js';
 import { FollowUpBody, followUpQuery, orderFollowUps, toFollowUp } from '../lib/follow-up-view.js';
 import { findNote, NoteBody, noteQuery, toNote, validReadSql, type Db, type NoteRow } from '../lib/note-view.js';
 import { IdParams, Nullable, optionalText, Person, Text, Uuid } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 const AUTHOR_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -106,13 +107,14 @@ function requiredText(value: string): string {
 // Routes
 // ---------------------------------------------------------------------
 const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
 
-  // Consigne prioritaire : avis aux employés en quart (sans nom de résident ni texte)
-  async function notifyPriority(residenceId: string, authorId: string) {
-    if (!app.notifier.enabled) return;
-    app.notifier.notify(await app.notifier.onShiftNow(residenceId, authorId), 'priority_notes', {
-      text: pushIn((t) => t.priority), url: '/', tag: 'priority',
+  // Consigne prioritaire : avis aux employés en quart (sans nom de résident ni
+  // texte), après le COMMIT
+  function notifyPriority(residenceId: string, authorId: string) {
+    app.notifier.later(async () => {
+      app.notifier.notify(await app.notifier.onShiftNow(residenceId, authorId), 'priority_notes', {
+        text: pushIn((t) => t.priority), url: '/', tag: 'priority',
+      });
     });
   }
   app.addHook('preHandler', authenticate);
@@ -135,6 +137,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Object({ items: Type.Array(NoteBody), nextCursor: Nullable(Type.String()) }) },
     },
   }, async (request) => {
+    const { db } = request;
     const f = request.query;
     const userId = request.user.sub;
     let query = noteQuery(db, residenceOf(request), userId);
@@ -180,6 +183,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const note = await findNote(db, residenceId, request.user.sub, request.params.id);
     const priorityActive = note.isPriority && note.status === 'active';
@@ -259,13 +263,14 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: NoteBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     if (b.isPriority) {
       assertCanMarkPriority(request.user.role);
       await requireFeature(request, 'priority', 'full');
     }
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       await assertCategory(trx, residenceId, b.categoryId);
       if (b.residentId) await assertResident(trx, residenceId, b.residentId);
       const { id } = await trx.insertInto('notes').values({
@@ -290,7 +295,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
       return id;
     });
-    if (b.isPriority) await notifyPriority(residenceId, request.user.sub);
+    if (b.isPriority) notifyPriority(residenceId, request.user.sub);
     return reply.code(201).send(await findNote(db, residenceId, request.user.sub, id));
   });
 
@@ -310,10 +315,11 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: NoteBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     let becamePriority = false;
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const note = await trx.selectFrom('notes').selectAll()
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate()   // deux corrections simultanées : la seconde attend
@@ -388,7 +394,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       });
       becamePriority = changes.is_priority === true;
     });
-    if (becamePriority) await notifyPriority(residenceId, request.user.sub);
+    if (becamePriority) notifyPriority(residenceId, request.user.sub);
     return findNote(db, residenceId, request.user.sub, request.params.id);
   });
 
@@ -400,11 +406,12 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: NoteBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const reason = request.body.reason.trim();
     if (reason.length < 3) throw badRequest('invalid_reason', "Le motif d'annulation est obligatoire.");
 
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const note = await trx.selectFrom('notes').select(['id', 'author_id', 'created_at', 'status'])
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate()
@@ -427,6 +434,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.post('/notes/:id/read', {
     schema: { params: IdParams },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const note = await db.selectFrom('notes').select('id')
       .where('id', '=', request.params.id).where('residence_id', '=', residenceId)

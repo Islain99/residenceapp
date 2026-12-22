@@ -1,3 +1,4 @@
+import type { Db } from '../db/index.js';
 // Profil de santé d'un résident (migration 0015).
 //
 //   GET  /residents/:id/health           profil complet (infirmière, responsable), audité
@@ -22,6 +23,7 @@ import { audit } from '../lib/audit.js';
 import { HttpError } from '../lib/errors.js';
 import { loadResidentRef, personOf, ResidentRef, toResidentRef } from '../lib/resident-ref.js';
 import { DateOnly, IdParams, Nullable, optionalText, Person, Uuid } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 export const CARE_LEVELS = ['A', 'B', 'C', 'D'] as const;
 export const MOBILITY = ['autonomous', 'aid', 'assisted', 'wheelchair', 'bedridden'] as const;
@@ -82,9 +84,8 @@ const EMPTY = {
 };
 
 const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
 
-  async function readProfile(residenceId: string, residentId: string) {
+  async function readProfile(db: Db, residenceId: string, residentId: string) {
     const row = await db.selectFrom('health_profiles as h')
       .leftJoin('users as u', 'u.id', 'h.updated_by')
       .selectAll('h')
@@ -105,13 +106,14 @@ const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole(...SUPERVISOR_ROLES),
     schema: { params: IdParams, response: { 200: Profile } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const resident = await loadResidentRef(db, residenceId, request.params.id);
     await audit(db, {
       action: 'view', entity: 'health_profile', entityId: resident.id, userId: request.user.sub,
       residenceId, ip: request.ip,
     });
-    return readProfile(residenceId, resident.id);
+    return readProfile(db, residenceId, resident.id);
   });
 
   app.put('/residents/:id/health', {
@@ -122,6 +124,7 @@ const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Profile },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const resident = await loadResidentRef(db, residenceId, request.params.id);
     const b = request.body;
@@ -137,7 +140,7 @@ const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const conflict = () => new HttpError(409, 'health_conflict',
       'Le profil a été modifié par quelqu’un d’autre entre-temps : rechargez-le avant d’enregistrer.');
 
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const current = await trx.selectFrom('health_profiles').selectAll()
         .where('residence_id', '=', residenceId).where('resident_id', '=', resident.id)
         .forUpdate().executeTakeFirst();
@@ -167,7 +170,7 @@ const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
         userId: request.user.sub, residenceId, details: { fields: changed }, ip: request.ip,
       });
     });
-    return readProfile(residenceId, resident.id);
+    return readProfile(db, residenceId, resident.id);
   });
 
   app.get('/residents/:id/health/history', {
@@ -182,6 +185,7 @@ const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const resident = await loadResidentRef(db, residenceId, request.params.id);
     const rows = await db.selectFrom('health_profile_versions as v')
@@ -210,6 +214,7 @@ const healthRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Array(Alerts) },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     let query = db.selectFrom('health_profiles as h')
       .innerJoin('residents as r', (j) => j.onRef('r.id', '=', 'h.resident_id').onRef('r.residence_id', '=', 'h.residence_id'))

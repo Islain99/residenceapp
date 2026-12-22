@@ -19,6 +19,8 @@ import type { Residents } from '../db/types.js';
 import { audit } from '../lib/audit.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { DateOnly, IdParams, Nullable, optionalText, Text } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
+import type { Db } from '../db/index.js';
 import { documentQuery, toDocument } from './documents.js';
 import { profileFields } from './health-records.js';
 import { incidentQuery, toIncident } from './incidents.js';
@@ -85,9 +87,8 @@ const requiredName = (value: string, field: string) => {
 };
 
 const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
 
-  async function loadResident(residenceId: string, id: string): Promise<ResidentRow> {
+  async function loadResident(db: Db, residenceId: string, id: string): Promise<ResidentRow> {
     const row = await db.selectFrom('residents').selectAll()
       .where('id', '=', id).where('residence_id', '=', residenceId)
       .executeTakeFirst();
@@ -106,6 +107,7 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Array(ResidentSummary) },
     },
   }, async (request) => {
+    const { db } = request;
     let query = db.selectFrom('residents')
       .select(['id', 'first_name', 'last_name', 'room', 'status', 'special_instructions'])
       .where('residence_id', '=', residenceOf(request));
@@ -127,8 +129,9 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: authenticate,
     schema: { params: IdParams, response: { 200: ResidentDetail } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const row = await loadResident(residenceId, request.params.id);
+    const row = await loadResident(db, residenceId, request.params.id);
     await audit(db, {
       action: 'view', entity: 'resident', entityId: row.id, userId: request.user.sub,
       residenceId, ip: request.ip,
@@ -143,9 +146,10 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: ResidentDetail },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
-    const row = await db.transaction().execute(async (trx) => {
+    const row = await transaction(db, async (trx) => {
       const row = await trx.insertInto('residents').values({
         residence_id: residenceId,
         first_name: requiredName(b.firstName, 'Prénom'),
@@ -181,9 +185,10 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: ResidentDetail },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
-    const current = await loadResident(residenceId, request.params.id);
+    const current = await loadResident(db, residenceId, request.params.id);
 
     const changes: Updateable<Residents> = {};
     if (b.firstName !== undefined) changes.first_name = requiredName(b.firstName, 'Prénom');
@@ -210,7 +215,7 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       throw badRequest('invalid_left_at', "La date de départ précède la date d'admission.");
     }
 
-    const row = await db.transaction().execute(async (trx) => {
+    const row = await transaction(db, async (trx) => {
       const row = await trx.updateTable('residents').set(changes)
         .where('id', '=', current.id).returningAll().executeTakeFirstOrThrow();
       await audit(trx, {
@@ -247,8 +252,9 @@ const residentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole('responsable'),
     schema: { params: IdParams },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const resident = await loadResident(residenceId, request.params.id);
+    const resident = await loadResident(db, residenceId, request.params.id);
 
     const notes = await noteQuery(db, residenceId, request.user.sub)
       .where('n.resident_id', '=', resident.id)

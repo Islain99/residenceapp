@@ -15,6 +15,7 @@ import { audit } from '../lib/audit.js';
 import { HttpError, notFound } from '../lib/errors.js';
 import type { Db } from '../lib/note-view.js';
 import { IdParams, Nullable, Person } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 export const ASSISTANCE_HOURS = [1, 4, 24, 72] as const;
 
@@ -64,12 +65,12 @@ export const toGrant = (r: GrantRow) => ({
 });
 
 const assistanceRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
   app.addHook('preHandler', requireRole('responsable'));
 
   app.get('/assistance', {
     schema: { response: { 200: Type.Array(AssistanceGrantBody) } },
   }, async (request) => {
+    const { db } = request;
     const rows = await grantQuery(db).where('g.residence_id', '=', residenceOf(request))
       .orderBy('g.granted_at', 'desc').limit(20).execute();
     return rows.map(toGrant);
@@ -84,8 +85,9 @@ const assistanceRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: AssistanceGrantBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       // Verrou de la résidence : deux demandes simultanées n'ouvrent pas deux accès
       await trx.selectFrom('residences').select('id').where('id', '=', residenceId).forUpdate().execute();
       const open = await trx.selectFrom('assistance_grants').select('id')
@@ -111,8 +113,9 @@ const assistanceRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.post('/assistance/:id/revoke', {
     schema: { params: IdParams, response: { 200: AssistanceGrantBody } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const grant = await trx.selectFrom('assistance_grants').select(['id', 'revoked_at', 'expires_at'])
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
         .forUpdate().executeTakeFirst();

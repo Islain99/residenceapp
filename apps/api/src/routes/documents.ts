@@ -22,6 +22,7 @@ import { badRequest, notFound } from '../lib/errors.js';
 import type { Db } from '../lib/note-view.js';
 import { loadResidentRef, personOf } from '../lib/resident-ref.js';
 import { DateOnly, IdParams, Nullable, Person, Text } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 export const DOCUMENT_CATEGORIES = ['prescription', 'result', 'letter', 'consent', 'care_level', 'other'] as const;
 const MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
@@ -83,7 +84,6 @@ export function toDocument(d: DocumentRow) {
 }
 
 const documentRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
   const maxBytes = app.config.DOCUMENT_MAX_MB * 1024 * 1024;
 
   // Corps brut, seulement pour ces types et seulement dans ce module
@@ -100,6 +100,7 @@ const documentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Array(DocumentBody) },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const resident = await loadResidentRef(db, residenceId, request.params.id);
     let query = documentQuery(db, residenceId).where('d.resident_id', '=', resident.id);
@@ -123,6 +124,7 @@ const documentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: DocumentBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const resident = await loadResidentRef(db, residenceId, request.params.id);
     const content = request.body as unknown;
@@ -134,7 +136,7 @@ const documentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const title = request.query.title.trim();
     if (!title) throw badRequest('invalid_title', 'Titre obligatoire.');
 
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       const row = await trx.insertInto('resident_documents').values({
         residence_id: residenceId, resident_id: resident.id, title, category: request.query.category,
         document_date: request.query.documentDate ?? null, file_name: cleanFileName(request.query.fileName, mime),
@@ -156,6 +158,7 @@ const documentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole(...SUPERVISOR_ROLES),
     schema: { params: IdParams },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const doc = await db.selectFrom('resident_documents as d')
       .innerJoin('resident_document_files as f', 'f.document_id', 'd.id')
@@ -180,10 +183,11 @@ const documentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole(...SUPERVISOR_ROLES),
     schema: { params: IdParams, body: Type.Object({ reason: Text(500) }), response: { 200: DocumentBody } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const reason = request.body.reason.trim();
     if (!reason) throw badRequest('reason_required', 'Motif obligatoire.');
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const updated = await trx.updateTable('resident_documents')
         .set({ archived_at: new Date(), archived_by: request.user.sub, archive_reason: reason })
         .where('id', '=', request.params.id).where('residence_id', '=', residenceId).where('archived_at', 'is', null)

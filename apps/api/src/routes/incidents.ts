@@ -35,6 +35,7 @@ import { pushIn } from '../lib/locale.js';
 import type { Db } from '../lib/note-view.js';
 import { loadResidentRef, personOf, ResidentRef } from '../lib/resident-ref.js';
 import { IdParams, Nullable, optionalText, Person, Text, Uuid } from '../lib/schemas.js';
+import { transaction } from '../lib/rls.js';
 
 export const INCIDENT_TYPES = ['fall', 'medication', 'behaviour', 'wandering', 'injury', 'choking', 'equipment', 'care', 'other'] as const;
 export const SEVERITIES = ['A', 'B', 'C', 'D', 'E1', 'E2', 'F', 'G', 'H', 'I'] as const;
@@ -177,9 +178,8 @@ const csvCell = (value: unknown) => {
 };
 
 const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
 
-  async function loadVisible(request: { user: { sub: string; role: string } }, residenceId: string, id: string) {
+  async function loadVisible(db: Db, request: { user: { sub: string; role: string } }, residenceId: string, id: string) {
     const row = await incidentQuery(db, residenceId).where('i.id', '=', id).executeTakeFirst();
     // Un préposé ne voit que ses déclarations : les autres n'existent pas pour lui
     if (!row || (!isSupervisor(request.user.role as never) && row.declared_by !== request.user.sub)) {
@@ -188,7 +188,7 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     return row;
   }
 
-  async function checkLinks(residenceId: string, residentId: string | null | undefined, administrationId: string | null | undefined) {
+  async function checkLinks(db: Db, residenceId: string, residentId: string | null | undefined, administrationId: string | null | undefined) {
     if (residentId) await loadResidentRef(db, residenceId, residentId, true);
     if (administrationId) {
       const adm = await db.selectFrom('medication_administrations').select(['id', 'resident_id'])
@@ -212,6 +212,7 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: Type.Array(IncidentBody) },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const q = request.query;
     let query = incidentQuery(db, residenceId);
@@ -250,6 +251,7 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const year = request.query.year;
     const rows = await db.selectFrom('incidents as i')
@@ -278,6 +280,7 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole(...SUPERVISOR_ROLES),
     schema: { querystring: Type.Object({ year: Type.Integer({ minimum: 2000, maximum: 2100 }) }) },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const year = request.query.year;
     const rows = await incidentQuery(db, residenceId).where('i.year', '=', year)
@@ -321,8 +324,9 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    const row = await loadVisible(request, residenceId, request.params.id);
+    const row = await loadVisible(db, request, residenceId, request.params.id);
     const versions = await db.selectFrom('incident_versions as v')
       .innerJoin('users as u', 'u.id', 'v.edited_by')
       .select(['v.version', 'v.edited_at', 'v.previous', 'u.id', 'u.first_name', 'u.last_name'])
@@ -358,6 +362,7 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 201: IncidentBody },
     },
   }, async (request, reply) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     const description = b.description.trim();
@@ -365,9 +370,9 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     notFuture(b.occurredAt, 'invalid_occurred_at', 'L’événement ne peut pas être dans le futur.');
     notFuture(b.familyNotifiedAt, 'invalid_notified_at', 'La date d’avis est dans le futur.');
     notFuture(b.physicianNotifiedAt, 'invalid_notified_at', 'La date d’avis est dans le futur.');
-    await checkLinks(residenceId, b.residentId, b.medicationAdministrationId);
+    await checkLinks(db, residenceId, b.residentId, b.medicationAdministrationId);
 
-    const id = await db.transaction().execute(async (trx) => {
+    const id = await transaction(db, async (trx) => {
       // Numérotation par résidence et par année : une déclaration à la fois
       await sql`SELECT pg_advisory_xact_lock(hashtext(${`incidents:${residenceId}`}))`.execute(trx);
       const { year } = await trx.selectFrom('residences')
@@ -414,6 +419,7 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: IncidentBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
     if (b.version === undefined) throw badRequest('version_required', 'Version de la déclaration obligatoire.');
@@ -424,7 +430,7 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     notFuture(b.occurredAt, 'invalid_occurred_at', 'L’événement ne peut pas être dans le futur.');
     notFuture(b.familyNotifiedAt, 'invalid_notified_at', 'La date d’avis est dans le futur.');
     notFuture(b.physicianNotifiedAt, 'invalid_notified_at', 'La date d’avis est dans le futur.');
-    const current = await loadVisible(request, residenceId, request.params.id);
+    const current = await loadVisible(db, request, residenceId, request.params.id);
     if (!rightsOn(current, request.user).canEdit) {
       throw current.status === 'closed' || current.status === 'cancelled'
         ? badRequest('incident_closed', 'Cette déclaration est fermée ou annulée.')
@@ -432,7 +438,7 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     }
     const residentId = b.residentId !== undefined ? b.residentId : current.resident_id;
     const administrationId = b.medicationAdministrationId !== undefined ? b.medicationAdministrationId : current.medication_administration_id;
-    await checkLinks(residenceId, residentId, administrationId);
+    await checkLinks(db, residenceId, residentId, administrationId);
     if (b.description !== undefined && !b.description.trim()) throw badRequest('invalid_description', 'Description obligatoire.');
 
     const date = (v: string | null | undefined) => (v ? new Date(v) : null);
@@ -456,7 +462,7 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     // Une infirmière ou une responsable qui modifie : l'analyse commence
     const reviewing = supervisor ? { status: 'reviewing' as const, reviewed_by: request.user.sub } : {};
 
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const row = await trx.selectFrom('incidents').selectAll().where('id', '=', current.id).forUpdate().executeTakeFirstOrThrow();
       if (row.version !== b.version) {
         throw new HttpError(409, 'incident_conflict',
@@ -477,13 +483,13 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
   });
 
   // Changement d'état (fermer, rouvrir, annuler) avec une version gardée
-  async function transition(
+  async function transition(db: Db, 
     request: { user: { sub: string; role: string }; ip: string },
     residenceId: string, id: string, action: string,
     apply: (row: Selectable<Incidents>) => Partial<Selectable<Incidents>>,
     details?: Record<string, string>,
   ) {
-    await db.transaction().execute(async (trx) => {
+    await transaction(db, async (trx) => {
       const row = await trx.selectFrom('incidents').selectAll()
         .where('id', '=', id).where('residence_id', '=', residenceId).forUpdate().executeTakeFirst();
       if (!row) throw notFound('Déclaration introuvable.');
@@ -504,8 +510,9 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole(...SUPERVISOR_ROLES),
     schema: { params: IdParams, response: { 200: IncidentBody } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
-    return transition(request, residenceId, request.params.id, 'close', (row) => {
+    return transition(db, request, residenceId, request.params.id, 'close', (row) => {
       if (!(OPEN as readonly string[]).includes(row.status)) throw badRequest('incident_closed', 'Cette déclaration est déjà fermée ou annulée.');
       if (!row.analysis || !row.preventive_measures) {
         throw badRequest('analysis_required', 'L’analyse et les mesures de prévention sont obligatoires pour fermer.');
@@ -521,10 +528,11 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole(...SUPERVISOR_ROLES),
     schema: { params: IdParams, body: Type.Object({ reason: Text(500) }), response: { 200: IncidentBody } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const reason = request.body.reason.trim();
     if (!reason) throw badRequest('reason_required', 'Motif obligatoire.');
-    return transition(request, residenceId, request.params.id, 'reopen', (row) => {
+    return transition(db, request, residenceId, request.params.id, 'reopen', (row) => {
       if (row.status !== 'closed') throw badRequest('incident_not_closed', 'Seule une déclaration fermée se rouvre.');
       return { status: 'reviewing', closed_at: null, closed_by: null, reviewed_by: request.user.sub };
     }, { reason });
@@ -534,16 +542,17 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: authenticate,
     schema: { params: IdParams, body: Type.Object({ reason: Text(500) }), response: { 200: IncidentBody } },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const reason = request.body.reason.trim();
     if (!reason) throw badRequest('reason_required', 'Motif obligatoire.');
-    const current = await loadVisible(request, residenceId, request.params.id);
+    const current = await loadVisible(db, request, residenceId, request.params.id);
     if (!rightsOn(current, request.user).canEdit) {
       throw current.status === 'closed' || current.status === 'cancelled'
         ? badRequest('incident_closed', 'Cette déclaration est fermée ou annulée.')
         : forbidden('L’analyse a commencé : seules l’infirmière et la responsable peuvent annuler la déclaration.');
     }
-    return transition(request, residenceId, current.id, 'cancel', (row) => {
+    return transition(db, request, residenceId, current.id, 'cancel', (row) => {
       if (!(OPEN as readonly string[]).includes(row.status)) throw badRequest('incident_closed', 'Cette déclaration est fermée ou annulée.');
       return { status: 'cancelled', cancel_reason: reason, cancelled_at: new Date(), cancelled_by: request.user.sub };
     });

@@ -104,7 +104,6 @@ const residenceTz = async (db: Db, id: string) =>
   (await db.selectFrom('residences').select('timezone').where('id', '=', id).executeTakeFirstOrThrow()).timezone;
 
 export const residenceStatsRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const db = app.db;
 
   app.get('/stats/residents', {
     preHandler: requireRole(...SUPERVISOR_ROLES),
@@ -116,6 +115,7 @@ export const residenceStatsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: ResidentsStatsBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const tz = await residenceTz(db, residenceId);
     const p = await periodBounds(db, tz, request.query.period, request.query.date);
@@ -285,6 +285,7 @@ export const residenceStatsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: IncidentStatsBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const tz = await residenceTz(db, residenceId);
     const year = request.query.year;

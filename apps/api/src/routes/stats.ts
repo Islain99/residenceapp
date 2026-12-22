@@ -51,7 +51,6 @@ const StatsBody = Type.Object({
 });
 
 const statsRoutes: FastifyPluginAsyncTypebox = async (app) => {
-  const { db } = app;
 
   app.get('/residents/:id/stats', {
     preHandler: requireRole(...SUPERVISOR_ROLES),
@@ -64,6 +63,7 @@ const statsRoutes: FastifyPluginAsyncTypebox = async (app) => {
       response: { 200: StatsBody },
     },
   }, async (request) => {
+    const { db } = request;
     const residenceId = residenceOf(request);
     const unit = request.query.period;
     const step = unit === 'month' ? '1 month' : '1 year';

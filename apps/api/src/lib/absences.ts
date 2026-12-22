@@ -73,15 +73,21 @@ export function vacationYear(start: string, date: string): { yearStart: string; 
 
 // Jours de vacances d'une période : les jours où l'employé a un quart à
 // l'horaire ; horaire pas encore fait pour cette période → les jours du
-// calendrier (estimation, ajustable par la responsable à l'approbation)
+// calendrier (estimation, ajustable par la responsable à l'approbation).
+// Un quart déjà couvert par une autre absence (absence_shifts encore active)
+// ne compte pas : ce jour-là n'est pas pris sur les vacances, comme dans la
+// liste des quarts touchés (affectedShiftsQuery).
 export async function estimateVacationDays(db: Db, residenceId: string, userId: string, start: string, end: string): Promise<number> {
-  const row = await db.selectFrom('shifts')
-    .select((eb) => eb.fn.count<string>(sql`DISTINCT work_date`).as('n'))
-    .where('residence_id', '=', residenceId).where('user_id', '=', userId).where('cancelled_at', 'is', null)
-    .where('work_date', '>=', start).where('work_date', '<=', end)
+  const row = await db.selectFrom('shifts as s')
+    .select([
+      sql<string>`count(DISTINCT s.work_date)`.as('scheduled'),
+      sql<string>`count(DISTINCT s.work_date) FILTER (WHERE NOT EXISTS (
+        SELECT 1 FROM absence_shifts x WHERE x.shift_id = s.id AND x.status <> 'released'))`.as('free'),
+    ])
+    .where('s.residence_id', '=', residenceId).where('s.user_id', '=', userId).where('s.cancelled_at', 'is', null)
+    .where('s.work_date', '>=', start).where('s.work_date', '<=', end)
     .executeTakeFirstOrThrow();
-  const scheduled = Number(row.n);
-  return scheduled > 0 ? scheduled : daysBetween(start, end) + 1;
+  return Number(row.scheduled) > 0 ? Number(row.free) : daysBetween(start, end) + 1;
 }
 
 // Solde de vacances d'un employé pour une année de référence
