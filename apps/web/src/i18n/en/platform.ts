@@ -179,7 +179,7 @@ export default {
       messaging: 'Messaging', announcements: 'Announcements', agenda: 'Agenda', schedule: 'Schedule',
       residents: 'Residents', stats: 'Statistics', dictation: 'Dictation',
       health: 'Health record', medications: 'Medications', mar: 'Medication administration',
-      documents: 'Documents', incidents: 'Incidents and accidents', absences: 'Absences and replacements',
+      documents: 'Documents', incidents: 'Incidents and accidents', absences: 'Absences and replacements', trainings: 'Training',
     },
     moduleHints: {
       handover: 'What happened since the last handover',
@@ -199,6 +199,7 @@ export default {
       documents: 'Prescriptions, results, letters: view; add',
       incidents: 'Register: view; report (analysis: nurse, manager)',
       absences: 'Own absences and offered shifts: view; request, say you’re available',
+      trainings: 'Take own training; create, assign and track the team (manager)',
     },
     groups: { daily: 'Handover and journal', communication: 'Communication', care: 'Residents and care', staff: 'Staff', other: 'Other' },
     hideRow: 'Hide everywhere',

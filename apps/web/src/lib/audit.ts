@@ -64,6 +64,11 @@ const ROUTES: Record<string, keyof Audit['routes']> = {
   '/shifts/:id/candidates': 'candidates',
   '/shifts/check': 'shifts',
   '/shift-offers': 'shiftOffers',
+  '/trainings': 'trainings',
+  '/trainings/mine': 'trainings',
+  '/trainings/tracking': 'trainings',
+  '/trainings/:id': 'trainings',
+  '/trainings/:id/people': 'trainings',
 };
 
 // Actions que la personne fait sur son propre compte (pas de « compte de X »)

@@ -406,6 +406,7 @@ export interface NotificationPreferences {
   incidents: Generated<boolean>;
   messages: Generated<boolean>;
   priority_notes: Generated<boolean>;
+  trainings: Generated<boolean>;
   updated_at: Generated<Timestamp>;
   user_id: string;
 }
@@ -555,6 +556,112 @@ export interface ShiftTypes {
   start_time: string;
 }
 
+export interface TrainingAssignments {
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  due_days: number | null;
+  id: Generated<string>;
+  removed_at: Timestamp | null;
+  removed_by: string | null;
+  residence_id: string;
+  role: string | null;
+  training_id: string;
+  user_id: string | null;
+}
+
+export interface TrainingAttempts {
+  answers: Json;
+  id: Generated<string>;
+  passed: boolean;
+  residence_id: string;
+  score: number;
+  submitted_at: Generated<Timestamp>;
+  training_id: string;
+  user_id: string;
+}
+
+export interface TrainingCompletions {
+  attempt_id: string | null;
+  certificate_code: string;
+  completed_at: Timestamp;
+  expires_at: Timestamp | null;
+  id: Generated<string>;
+  note: Generated<string>;
+  recorded_at: Generated<Timestamp>;
+  recorded_by: string;
+  residence_id: string;
+  revoke_reason: string | null;
+  revoked_at: Timestamp | null;
+  revoked_by: string | null;
+  score: number | null;
+  source: string;
+  training_id: string;
+  user_id: string;
+}
+
+export interface TrainingFiles {
+  file_name: string;
+  id: Generated<string>;
+  kind: string;
+  mime_type: string;
+  position: Generated<number>;
+  ready_at: Timestamp | null;
+  removed_at: Timestamp | null;
+  removed_by: string | null;
+  size_bytes: Int8;
+  status: Generated<string>;
+  storage_key: string;
+  title: string;
+  training_id: string;
+  uploaded_at: Generated<Timestamp>;
+  uploaded_by: string;
+}
+
+export interface TrainingProgress {
+  file_id: string;
+  residence_id: string;
+  user_id: string;
+  viewed_at: Generated<Timestamp>;
+}
+
+export interface TrainingQuestions {
+  correct_option: number;
+  explanation: Generated<string>;
+  id: Generated<string>;
+  options: Json;
+  position: Generated<number>;
+  prompt: string;
+  removed_at: Timestamp | null;
+  training_id: string;
+}
+
+export interface TrainingReminders {
+  cycle: string;
+  kind: string;
+  residence_id: string;
+  sent_at: Generated<Timestamp>;
+  training_id: string;
+  user_id: string;
+}
+
+export interface Trainings {
+  archived_at: Timestamp | null;
+  category: Generated<string>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  description: Generated<string>;
+  estimated_minutes: number | null;
+  id: Generated<string>;
+  passing_score: Generated<number>;
+  published_at: Timestamp | null;
+  residence_id: string | null;
+  status: Generated<string>;
+  title: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  validity_months: number | null;
+}
+
 export interface UserFeatures {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -654,6 +761,14 @@ export interface DB {
   shift_offers: ShiftOffers;
   shift_types: ShiftTypes;
   shifts: Shifts;
+  training_assignments: TrainingAssignments;
+  training_attempts: TrainingAttempts;
+  training_completions: TrainingCompletions;
+  training_files: TrainingFiles;
+  training_progress: TrainingProgress;
+  training_questions: TrainingQuestions;
+  training_reminders: TrainingReminders;
+  trainings: Trainings;
   user_features: UserFeatures;
   users: Users;
   vacation_adjustments: VacationAdjustments;

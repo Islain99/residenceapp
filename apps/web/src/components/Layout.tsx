@@ -29,23 +29,25 @@ const LINKS: NavItem[] = [
   { to: '/medicaments', label: 'mar', icon: 'medicaments', end: false },
   { to: '/incidents', label: 'incidents', icon: 'incidents', end: false },
   { to: '/statistiques', label: 'statistics', icon: 'statistiques', end: false },
+  { to: '/formations', label: 'trainings', icon: 'formations', end: false },
 ];
 // Responsable : équipe, catégories, quarts, journal d'audit
 const ADMIN_LINK: NavItem = { to: '/administration', label: 'admin', icon: 'admin', end: false };
 
 // Ordinateur : à partir de quelle largeur un onglet tient dans la barre du
 // haut ; plus étroit, il passe dans le menu « Plus » (CSS seulement).
-type Bp = 'md' | 'lg' | 'xl' | '2xl';
+// 'more' : toujours dans « Plus » (l'en-tête ne s'élargit pas au-delà de 1280 px)
+type Bp = 'md' | 'lg' | 'xl' | '2xl' | 'more';
 const SHOW: Record<string, Bp> = {
   '/': 'md', '/journal': 'md', '/suivis': 'md', '/messages': 'md',
   '/agenda': 'lg', '/residents': 'lg', '/administration': 'lg',
   '/horaires': 'xl',
-  '/medicaments': 'xl', '/incidents': 'xl', '/statistiques': '2xl',
+  '/medicaments': 'xl', '/incidents': 'xl', '/statistiques': 'more', '/formations': 'more',
 };
-const BAR: Record<Bp, string> = { md: 'flex', lg: 'hidden lg:flex', xl: 'hidden xl:flex', '2xl': 'hidden 2xl:flex' };
-const IN_MORE: Record<Bp, string> = { md: 'hidden', lg: 'flex lg:hidden', xl: 'flex xl:hidden', '2xl': 'flex 2xl:hidden' };
-const MORE_BUTTON: Record<Bp, string> = { md: 'hidden', lg: 'md:flex lg:hidden', xl: 'md:flex xl:hidden', '2xl': 'md:flex 2xl:hidden' };
-const ORDER: Bp[] = ['md', 'lg', 'xl', '2xl'];
+const BAR: Record<Bp, string> = { md: 'flex', lg: 'hidden lg:flex', xl: 'hidden xl:flex', '2xl': 'hidden 2xl:flex', more: 'hidden' };
+const IN_MORE: Record<Bp, string> = { md: 'hidden', lg: 'flex lg:hidden', xl: 'flex xl:hidden', '2xl': 'flex 2xl:hidden', more: 'flex' };
+const MORE_BUTTON: Record<Bp, string> = { md: 'hidden', lg: 'md:flex lg:hidden', xl: 'md:flex xl:hidden', '2xl': 'md:flex 2xl:hidden', more: 'md:flex' };
+const ORDER: Bp[] = ['md', 'lg', 'xl', '2xl', 'more'];
 
 // Téléphone : les 5 écrans du quotidien en bas, le reste dans « Plus »
 const MOBILE_MAIN = ['/', '/journal', '/suivis', '/messages', '/residents'];

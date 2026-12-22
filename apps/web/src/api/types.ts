@@ -432,7 +432,7 @@ export interface PlatformResidence {
 // Fonctionnalités activables (API : lib/features.ts)
 export type FeatureKey = 'handover' | 'journal' | 'priority' | 'followUps' | 'messaging' | 'announcements'
   | 'agenda' | 'schedule' | 'residents' | 'stats' | 'dictation'
-  | 'health' | 'medications' | 'mar' | 'documents' | 'incidents' | 'absences';
+  | 'health' | 'medications' | 'mar' | 'documents' | 'incidents' | 'absences' | 'trainings';
 export type FeatureLevel = 'off' | 'read' | 'full';
 export type FeatureRole = 'prepose' | 'infirmiere' | 'responsable';
 export type FeatureFormula = 'complete' | 'essential' | 'nurseJournal' | 'custom';
@@ -593,6 +593,7 @@ export interface PushPreferences {
   followUps: boolean;
   incidents: boolean;
   absences: boolean;
+  trainings: boolean;
   devices: number;
 }
 
@@ -957,4 +958,131 @@ export interface SessionPolicySettings {
   limits: Record<keyof SessionPolicy, Limit>;
   updatedAt: string | null;
   updatedBy: { id: string; firstName: string; lastName: string } | null;
+}
+
+// Formations (routes/trainings.ts, training-editor.ts, platform-trainings.ts)
+export type TrainingCategory = 'safety' | 'care' | 'health' | 'regulation' | 'hygiene' | 'onboarding' | 'other';
+export type TrainingStatus = 'done' | 'expiring' | 'expired' | 'overdue' | 'in_progress' | 'todo' | 'available';
+export type TrainingFileKind = 'document' | 'audio' | 'video';
+
+export interface TrainingSummary {
+  id: string;
+  scope: 'residence' | 'platform';
+  title: string;
+  description: string;
+  category: TrainingCategory;
+  status: 'draft' | 'published' | 'archived';
+  validityMonths: number | null;
+  passingScore: number;
+  estimatedMinutes: number | null;
+  fileCount: number;
+  questionCount: number;
+  kinds: TrainingFileKind[];
+  updatedAt: string;
+  publishedAt: string | null;
+}
+
+export interface TrainingFile {
+  id: string;
+  position: number;
+  title: string;
+  kind: TrainingFileKind;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  inline: boolean;
+}
+
+export interface TrainingQuestion {
+  id: string;
+  prompt: string;
+  options: string[];
+  correctOption?: number;
+  explanation?: string;
+}
+
+export interface TrainingState {
+  status: TrainingStatus;
+  assigned: boolean;
+  dueAt: string | null;
+  completion: { id: string; completedAt: string; expiresAt: string | null; score: number | null; source: 'app' | 'external' } | null;
+  viewed: number;
+  files: number;
+  hasQuiz: boolean;
+  passed: boolean;
+  lastActivityAt: string | null;
+}
+
+export interface MyTraining extends TrainingSummary { state: TrainingState }
+
+export interface TrainingView extends TrainingSummary {
+  files: (TrainingFile & { viewed: boolean })[];
+  questions: TrainingQuestion[];
+  state: TrainingState;
+  lastAttempt: { score: number; passed: boolean; submittedAt: string } | null;
+  canManage: boolean;
+}
+
+export interface TrainingEdit extends TrainingSummary {
+  files: TrainingFile[];
+  questions: TrainingQuestion[];
+  createdBy: Person;
+  updatedBy: Person;
+}
+
+export interface TrainingInput {
+  title: string;
+  description?: string;
+  category?: TrainingCategory;
+  validityMonths?: number | null;
+  passingScore?: number;
+  estimatedMinutes?: number | null;
+}
+
+export interface TrainingQuestionInput {
+  prompt: string;
+  options: string[];
+  correctOption: number;
+  explanation?: string;
+}
+
+export interface TrainingCounts {
+  assigned: number; done: number; inProgress: number; todo: number; overdue: number; expiring: number; expired: number;
+}
+
+export interface TrainingCatalogItem extends TrainingSummary { counts: TrainingCounts }
+export interface PlatformTrainingItem extends TrainingSummary { usage: { residences: number; completions: number } }
+
+export interface TrainingPerson { id: string; firstName: string; lastName: string; role: Role }
+
+export interface TrainingTracking {
+  trainings: { id: string; title: string; validityMonths: number | null; scope: 'residence' | 'platform' }[];
+  people: {
+    person: TrainingPerson;
+    items: { trainingId: string; status: TrainingStatus; dueAt: string | null; expiresAt: string | null; completedAt: string | null }[];
+  }[];
+  totals: TrainingCounts;
+}
+
+export interface TrainingAssignment {
+  id: string;
+  user: TrainingPerson | null;
+  role: 'prepose' | 'infirmiere' | 'responsable' | null;
+  dueDays: number | null;
+  createdAt: string;
+  createdBy: Person;
+}
+
+export interface TrainingAttemptResult {
+  score: number;
+  passed: boolean;
+  passingScore: number;
+  results: { questionId: string; correct: boolean; correctOption?: number; explanation?: string }[];
+  completionId: string | null;
+  state: TrainingState;
+}
+
+export interface UploadTarget {
+  fileId: string;
+  upload: { method: 'PUT'; url: string; headers: Record<string, string>; expiresAt: string };
 }

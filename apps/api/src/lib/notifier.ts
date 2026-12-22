@@ -18,7 +18,7 @@ import { atLeast, type Feature, type FeatureRole, type FeatureStore, type Level 
 import { asLocale, pushIn, type Localized } from './locale.js';
 import { afterCommit } from './rls.js';
 
-export type NotificationKind = 'messages' | 'announcements' | 'priority_notes' | 'follow_ups' | 'incidents' | 'absences';
+export type NotificationKind = 'messages' | 'announcements' | 'priority_notes' | 'follow_ups' | 'incidents' | 'absences' | 'trainings';
 
 // Fonctionnalités activables : pas d'avis pour un module masqué pour la personne
 const KIND_FEATURE: Record<NotificationKind, [Feature, Level]> = {
@@ -28,6 +28,7 @@ const KIND_FEATURE: Record<NotificationKind, [Feature, Level]> = {
   follow_ups: ['followUps', 'read'],
   incidents: ['incidents', 'read'],
   absences: ['absences', 'read'],
+  trainings: ['trainings', 'read'],
 };
 
 // Contenu reçu par l'appareil (service worker)

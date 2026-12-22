@@ -15,6 +15,7 @@ import { TourHost, TourOffer } from './Tour';
 const LINKS = [
   { to: '/plateforme', label: 'residences', end: true },
   { to: '/plateforme/utilisation', label: 'usage', end: false },
+  { to: '/plateforme/formations', label: 'trainings', end: false },
   { to: '/plateforme/documentation', label: 'documentation', end: false },
   { to: '/plateforme/securite', label: 'security', end: false },
   { to: '/plateforme/journal', label: 'platformAudit', end: false },
@@ -27,9 +28,10 @@ export function PlatformLayout() {
   const user = useUser();
   const { logout, platformNotice, clearPlatformNotice } = useAuth();
 
-  const nav = (className: string) => (
+  // Barre du haut (inline) : sans « Mon profil », déjà au bout de l'en-tête (avatar)
+  const nav = (className: string, inline = false) => (
     <nav aria-label={t('shell.nav.platformRole')} className={className}>
-      {LINKS.map((link) => (
+      {LINKS.filter((link) => !inline || link.label !== 'profile').map((link) => (
         <NavLink
           key={link.to}
           to={link.to}
@@ -55,7 +57,7 @@ export function PlatformLayout() {
             <Logo className="size-10" />
             <span className="whitespace-nowrap">{t('shell.nav.platform')}</span>
           </span>
-          {nav('hidden gap-1 xl:flex')}
+          {nav('hidden gap-1 xl:flex', true)}
           <div className="ml-auto flex items-center gap-3 text-sm">
             <NavLink to="/plateforme/aide" data-tour="header-help" title={t('help.nav')} aria-label={t('help.nav')}
               className={({ isActive }) => cx('rounded-full p-2', isActive ? 'bg-info-soft text-primary' : 'text-muted hover:bg-sunken hover:text-ink')}>

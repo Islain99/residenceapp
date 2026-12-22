@@ -15,7 +15,7 @@ export const FEATURE_GROUPS: { key: Exclude<FeatureGroup, 'other'>; features: Fe
   { key: 'daily', features: ['handover', 'journal', 'priority', 'followUps', 'dictation'] },
   { key: 'communication', features: ['messaging', 'announcements', 'agenda'] },
   { key: 'care', features: ['residents', 'stats', 'health', 'medications', 'mar', 'documents', 'incidents'] },
-  { key: 'staff', features: ['schedule', 'absences'] },
+  { key: 'staff', features: ['schedule', 'absences', 'trainings'] },
 ];
 
 export function groupCatalogue(catalogue: FeatureDef[]): { key: FeatureGroup; defs: FeatureDef[] }[] {

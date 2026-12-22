@@ -177,7 +177,7 @@ export default {
       messaging: 'Messagerie', announcements: 'Annonces', agenda: 'Agenda', schedule: 'Horaires',
       residents: 'Résidents', stats: 'Statistiques', dictation: 'Dictée',
       health: 'Dossier de santé', medications: 'Médicaments', mar: 'Administration des médicaments',
-      documents: 'Documents', incidents: 'Incidents et accidents', absences: 'Absences et remplacements',
+      documents: 'Documents', incidents: 'Incidents et accidents', absences: 'Absences et remplacements', trainings: 'Formations',
     },
     moduleHints: {
       handover: 'Ce qui s’est passé depuis la dernière relève',
@@ -197,6 +197,7 @@ export default {
       documents: 'Ordonnances, résultats, lettres : consulter ; ajouter',
       incidents: 'Registre : consulter ; déclarer (analyse : infirmière, responsable)',
       absences: 'Ses absences et les quarts offerts : consulter ; demander, se dire disponible',
+      trainings: 'Suivre ses formations ; créer, assigner et suivre l’équipe (responsable)',
     },
     groups: { daily: 'Relève et journal', communication: 'Communication', care: 'Résidents et soins', staff: 'Personnel', other: 'Autres' },
     hideRow: 'Masquer partout',

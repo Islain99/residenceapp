@@ -75,6 +75,10 @@ export default {
         title: 'Absences et quarts offerts',
         body: 'Horaires › Mes absences › « Demander un congé » : vacances (préavis de 14 jours par défaut), congé personnel ou familial, formation. L’aperçu montre les quarts touchés et votre solde de vacances ; la responsable approuve ou refuse.\n« Je ne peux pas venir » : maladie ou imprévu, pour aujourd’hui ou demain. L’absence s’applique tout de suite et la responsable est avisée. N’écrivez pas de renseignement médical.\nUne demande en attente s’annule ; une absence approuvée : « Demander l’annulation ».\nHoraires › Quarts offerts : « Je suis disponible » pour un quart à combler de votre rôle. La responsable choisit ; sans choix une heure avant le quart, le premier disponible est confirmé automatiquement.',
       },
+      trainings: {
+        title: 'Formations',
+        body: 'Formations : vos formations à faire (la plus urgente en premier), facultatives et réussies. Ouvrez une formation et consultez chaque contenu : un document se confirme avec « J’ai lu ce document » ; une vidéo ou un audio compte une fois la lecture (presque) terminée.\nS’il y a un questionnaire, il s’ouvre quand tout est consulté ; réessayez autant de fois que nécessaire. Les bonnes réponses s’affichent après la réussite.\nUne fois réussie : « Télécharger l’attestation » (PDF). Une certification (RCR, PDSB…) est à renouveler dans les 30 jours avant son expiration ; un avis vous le rappelle.',
+      },
     },
     infirmiere: {
       intro: 'En plus du travail d’équipe : les consignes prioritaires, les corrections, la gestion des résidents.',
@@ -116,6 +120,10 @@ export default {
       absences: {
         title: 'Absences et remplacements',
         body: 'Horaires › Absences : demandes à traiter (préavis court, période bloquée, trop d’absents, solde dépassé), quarts à combler, absences à venir, historique, soldes de vacances.\nUn quart à combler : « Offrir à l’équipe » (seulement le même rôle) ou « Choisir un remplaçant » ; les heures de la semaine s’affichent, avec un avertissement au-delà du seuil (40 h par défaut).\nRappel si un quart n’est pas comblé 12 heures avant ; confirmation automatique du premier disponible une heure avant (couleur violette dans l’horaire).\nSoldes : inscrire le droit annuel de chaque employé (année du 1er mai) et les ajustements.\nAdministration › Absences : maladie appliquée d’office ou non, préavis, maximum d’absents, seuils, périodes bloquées.',
+      },
+      trainings: {
+        title: 'Formations de l’équipe',
+        body: 'Formations › Catalogue : vos formations et celles de la plateforme. « Nouvelle formation » : titre, puis le contenu (documents PDF, Word, PowerPoint, Excel ; audios ; vidéos jusqu’à 300 Mo), un questionnaire facultatif et sa note de passage, une validité en mois pour une certification à renouveler. Publiez quand c’est prêt ; « Retirer » la cache sans effacer les réussites.\n« Équipe » : assignez par rôle (y compris les personnes ajoutées plus tard) ou par personne, avec une échéance. Chaque personne y figure avec son état, sa note et son attestation. « Inscrire une formation suivie ailleurs » : une RCR donnée par un organisme, par exemple (la validité part de cette date). « Annuler » une réussite inscrite par erreur (motif au journal).\nFormations › Suivi de l’équipe : tout le personnel et chaque formation assignée, en retard ou à renouveler.\nLes employés reçoivent un avis à l’assignation, trois jours avant l’échéance, en retard, et 30 jours avant l’expiration d’une certification.',
       },
       team: {
         title: 'L’équipe',
@@ -167,6 +175,10 @@ export default {
       usage: {
         title: 'Utilisation',
         body: 'Menu Utilisation : toutes les résidences sur 30 ou 90 jours, comparées à la période d’avant. Employés actifs, notes et connexions jour par jour ; adoption par rôle (vus cette semaine, dans les 30 jours, jamais connectés) ; usage de chaque module par résidence (« masqué » : module non offert).\nFiche d’une résidence › onglet Utilisation : les mêmes chiffres pour elle seule.\nDes chiffres seulement : aucun contenu ni nom de résident.',
+      },
+      trainings: {
+        title: 'Formations de la plateforme',
+        body: 'Plateforme › Formations : un catalogue commun. Une formation publiée ici apparaît dans toutes les résidences, qui l’assignent à leur personnel et en gardent les résultats ; elles ne peuvent pas la modifier. Même éditeur que dans une résidence : contenu, questionnaire, validité. La liste indique combien de résidences l’ont assignée et le nombre de réussites.',
       },
       documentation: {
         title: 'Documentation',

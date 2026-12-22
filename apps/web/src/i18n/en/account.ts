@@ -93,6 +93,8 @@ export default {
       incidentsHint: 'A report is made in the residence.',
       absences: 'Absences and replacements',
       absencesHint: 'Requests, answers, offered shifts, replacements.',
+      trainings: 'Training',
+      trainingsHint: 'New training, upcoming due date, certification to renew.',
     },
   },
   mfa: {
