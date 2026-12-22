@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation } from 'react-router';
 import type { MfaChallenge, MfaSetup } from '../api/types';
 import { useAuth } from '../auth/session';
-import { dayPeriod } from '../lib/dayPeriod';
 import { IconField } from '../components/IconField';
 import { Marbles, type MarblesHandle } from '../components/Marbles';
 import { PublicScreen } from '../components/PublicScreen';
@@ -130,7 +129,7 @@ export function LoginPage() {
   }
 
   return (
-    <PublicScreen open={entering} title={t(`auth.login.greeting.${dayPeriod()}`)} intro={t('auth.login.subtitle')}>
+    <PublicScreen open={entering} title={t('common.appName')} intro={t('auth.login.subtitle')}>
         {notice && !state?.message && (
           <p role="status" className="mb-4 rounded-lg bg-info-soft px-3 py-2 text-sm text-primary">{notice}</p>
         )}

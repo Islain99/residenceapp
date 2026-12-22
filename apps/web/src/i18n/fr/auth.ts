@@ -2,7 +2,6 @@
 export default {
   login: {
     showPassword: 'Afficher le mot de passe',
-    greeting: { morning: 'Bonjour', day: 'Bonjour', evening: 'Bonsoir', night: 'Bonsoir' },
     subtitle: 'Connectez-vous avec votre compte de la résidence.',
     sharedDevice: 'Appareil partagé',
     sharedDeviceHint: 'se déconnecter à la fermeture du navigateur',
