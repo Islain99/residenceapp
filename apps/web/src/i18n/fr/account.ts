@@ -92,6 +92,8 @@ export default {
       incidentsHint: 'Une déclaration est faite dans la résidence.',
       absences: 'Absences et remplacements',
       absencesHint: 'Demandes, réponses, quarts offerts, remplacements.',
+      trainings: 'Formations',
+      trainingsHint: 'Nouvelle formation, échéance proche, certification à renouveler.',
     },
   },
   mfa: {

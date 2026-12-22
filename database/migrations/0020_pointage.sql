@@ -1,5 +1,5 @@
 -- =====================================================================
--- 0019_pointage.sql — Pointage, présences et feuilles de temps
+-- 0020_pointage.sql — Pointage, présences et feuilles de temps
 --
 -- Les employés (préposés, infirmières) pointent le début et la fin de leur
 -- quart et de leurs pauses ; la responsable supervise, corrige, valide les
@@ -25,7 +25,7 @@
 --     historique de leur traitement. Pas de texte stocké : un type et des
 --     paramètres (details), affichés en français ou en anglais.
 --
--- Isolation : RLS sur toutes les tables (même règle que residents, 0015).
+-- Isolation : RLS sur toutes les tables (même règle que residents, 0019).
 -- Droits : app_user par défaut (0002, sans DELETE) ; app_readonly : aucun
 -- (heures de travail et position : renseignements personnels).
 -- La version est enregistrée dans schema_migrations par 20-migrate.sh.
@@ -281,7 +281,7 @@ CREATE TABLE time_anomaly_events (
 CREATE INDEX time_anomaly_events_anomaly ON time_anomaly_events (anomaly_id, at);
 
 -- ---------------------------------------------------------------------
--- Isolation des résidences (RLS, comme residents dans 0015)
+-- Isolation des résidences (RLS, comme residents dans 0019)
 -- ---------------------------------------------------------------------
 DO $$
 DECLARE

@@ -1,4 +1,4 @@
-// Anomalies du pointage (migration 0019, table time_anomalies) : détection.
+// Anomalies du pointage (migration 0020, table time_anomalies) : détection.
 // Fonction pure, testée dans anomalies.test.ts ; l'enregistrement (une seule
 // fois par anomalie, grâce à dedupe_key) est fait par syncAnomalies.
 //

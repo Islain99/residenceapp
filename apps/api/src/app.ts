@@ -9,6 +9,8 @@ import { FeatureDisabled, routeKey, ruleFor } from './lib/feature-routes.js';
 import { HttpError } from './lib/errors.js';
 import { FeatureStore } from './lib/features.js';
 import { mailerFromConfig, type Mailer } from './lib/mailer.js';
+import { LocalStorage, storageFromConfig, type Storage } from './lib/storage.js';
+import { runTrainingJobs } from './lib/training-jobs.js';
 import { Notifier, webPushSender, type PushSender } from './lib/notifier.js';
 import { residenceTransactions } from './lib/rls.js';
 import agendaRoutes from './routes/agenda.js';
@@ -44,6 +46,9 @@ import statsRoutes from './routes/stats.js';
 import timeclockRoutes from './routes/timeclock.js';
 import timesheetRoutes from './routes/timesheets.js';
 import anomalyRoutes from './routes/anomalies.js';
+import { storageLocalRoutes } from './routes/storage-local.js';
+import { trainingRoutes } from './routes/trainings.js';
+import { platformTrainingRoutes } from './routes/platform-trainings.js';
 import userRoutes from './routes/users.js';
 
 declare module 'fastify' {
@@ -54,6 +59,7 @@ declare module 'fastify' {
     notifier: Notifier;
     features: FeatureStore;
     routeKeys: Set<string>;
+    storage: Storage;
   }
 }
 
@@ -62,6 +68,7 @@ export async function buildApp(
   db: Database,
   mailer: Mailer = mailerFromConfig(config),
   pushSender: PushSender | null = webPushSender(config),
+  storage: Storage = storageFromConfig(config),
 ) {
   const app = Fastify({
     // Les N proxys les plus proches sont de confiance (même règle que « trust proxy = N »)
@@ -89,6 +96,11 @@ export async function buildApp(
   const features = new FeatureStore(db);
   app.decorate('features', features);
   app.decorate('notifier', new Notifier(db, pushSender, app.log, features));
+  // Fichiers des formations (lib/storage.ts)
+  app.decorate('storage', storage);
+  if (storage.driver === 'local' && config.NODE_ENV === 'production') {
+    app.log.warn('STORAGE_DRIVER=local en production : les fichiers des formations passent par l’API et un disque non durable');
+  }
 
   // Rappels d'échéance des suivis (pas pendant les tests : ils l'appellent eux-mêmes)
   let reminders: NodeJS.Timeout | undefined;
@@ -111,9 +123,20 @@ export async function buildApp(
       absenceJobs.unref();
     });
   }
+  // Formations : échéance proche, en retard, certification qui expire
+  let trainingJobs: NodeJS.Timeout | undefined;
+  if (config.TRAINING_JOBS_INTERVAL_SECONDS > 0 && config.NODE_ENV !== 'test') {
+    app.addHook('onReady', async () => {
+      trainingJobs = setInterval(() => {
+        runTrainingJobs(app).catch((err: unknown) => app.log.error({ err }, 'formations : rappels'));
+      }, config.TRAINING_JOBS_INTERVAL_SECONDS * 1000);
+      trainingJobs.unref();
+    });
+  }
   app.addHook('onClose', async () => {
     clearInterval(reminders);
     clearInterval(absenceJobs);
+    clearInterval(trainingJobs);
     await app.notifier.flush();
     await db.destroy();
   });
@@ -227,6 +250,9 @@ export async function buildApp(
   await app.register(incidentRoutes);
   await app.register(absenceRoutes);
   await app.register(replacementRoutes);
+  await app.register(trainingRoutes(storage));
+  await app.register(platformTrainingRoutes(storage));
+  if (storage instanceof LocalStorage) await app.register(storageLocalRoutes(storage));
   checkRoutes = false;
 
   return app;

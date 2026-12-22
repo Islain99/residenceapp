@@ -16,6 +16,7 @@ export default {
     mar: 'Medications',
     incidents: 'Incidents',
     statistics: 'Statistics',
+    trainings: 'Training',
     usage: 'Usage',
     documentation: 'Documentation',
     admin: 'Admin',

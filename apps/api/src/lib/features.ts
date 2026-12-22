@@ -27,7 +27,7 @@ export type FeatureRole = (typeof FEATURE_ROLES)[number];
 export const FEATURE_KEYS = [
   'handover', 'journal', 'priority', 'followUps', 'messaging', 'announcements',
   'agenda', 'schedule', 'residents', 'stats', 'dictation',
-  'health', 'medications', 'mar', 'documents', 'incidents', 'absences', 'timeclock',
+  'health', 'medications', 'mar', 'documents', 'incidents', 'absences', 'timeclock', 'trainings',
 ] as const;
 export type Feature = (typeof FEATURE_KEYS)[number];
 export const isFeature = (key: string): key is Feature => (FEATURE_KEYS as readonly string[]).includes(key);
@@ -97,6 +97,9 @@ export const FEATURES: Record<Feature, FeatureDef> = {
   // (full). Responsable, qui ne pointe pas : présences, feuilles de temps,
   // anomalies (read) ; corriger, approuver, régler (full).
   timeclock: { levels: ['off', 'read', 'full'], ceiling: ALL_FULL },
+  // Formations : suivre ses formations (consultation) ; créer, assigner,
+  // suivre l'équipe, inscrire une formation suivie ailleurs (responsable)
+  trainings: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'read', responsable: 'full' } },
 };
 
 // Toujours actifs, jamais réglables : une résidence doit toujours pouvoir

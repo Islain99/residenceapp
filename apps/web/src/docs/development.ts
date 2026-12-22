@@ -499,4 +499,22 @@ export const STEPS: DevStep[] = [
     migrations: ['0017_session_policy'],
     commits: [],
   },
+  {
+    id: 'trainings', number: 28, title: 'Formations du personnel', dates: '2026-12-05',
+    prs: [], branches: ['feat/formations'], status: 'review', area: 'plateforme',
+    goal: 'Gérer les formations que les employés doivent suivre : contenu en documents, audios et vidéos, questionnaire, assignation, suivi de l’équipe, certifications à renouveler et attestations. Une formation se crée dans une résidence ou dans le catalogue commun de la plateforme.',
+    sections: [
+      { title: 'Ce qui a été fait', items: [
+        'Stockage objet compatible S3 pour les fichiers (jusqu’à 300 Mo) : le navigateur envoie et lit directement dans le bucket avec des adresses signées, sans passer par Vercel ; l’API vérifie la taille et le type réel de chaque fichier avant de le rendre visible. Stockage sur disque pour le développement.',
+        'Mes formations : à faire (la plus urgente en premier), facultatives, réussies. Lecteur PDF, audio et vidéo dans la page ; documents Office à télécharger. Une vidéo ou un audio compte à 90 % de la lecture.',
+        'Questionnaire à choix unique corrigé par l’API, note de passage réglable ; les bonnes réponses ne sont montrées qu’après la réussite. Réussite automatique et attestation PDF avec code de vérification.',
+        'Responsable : catalogue (résidence + plateforme), éditeur (contenu avec progression d’envoi, ordre, questionnaire, publication), assignation par rôle ou par personne avec échéance, état de chaque personne, formation suivie ailleurs, annulation d’une réussite, tableau de suivi de l’équipe.',
+        'Certifications : validité en mois, renouvellement ouvert 30 jours avant l’expiration ; avis push à l’assignation, 3 jours avant l’échéance, en retard et avant l’expiration.',
+        'Plateforme › Formations : catalogue commun publié dans toutes les résidences, avec son usage. Module « Formations » dans les fonctionnalités activables.',
+        'Correctif des tests d’absences qui échouaient la fin de semaine (données fictives placées dans la semaine utilisée par les tests).',
+      ] },
+    ],
+    migrations: ['0018_formations'],
+    commits: [],
+  },
 ];

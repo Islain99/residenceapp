@@ -40,4 +40,5 @@ export const PAGE_NEEDS: Record<string, Need[]> = {
   '/medicaments': [['mar']],
   '/incidents': [['incidents']],
   '/statistiques': [['stats'], ['incidents']],   // infirmière et responsable seulement (Layout)
+  '/formations': [['trainings']],
 };

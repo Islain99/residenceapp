@@ -18,8 +18,6 @@ const ConfigSchema = Type.Object({
   // Secret de signature des jetons d'accès (HS256) : 32 caractères minimum
   JWT_SECRET: Type.String({ minLength: 32 }),
   ACCESS_TOKEN_TTL_MINUTES: Type.Integer({ minimum: 1, maximum: 60, default: 15 }),
-  // Durée d'une session (jeton de rafraîchissement) : un quart de travail + marge.
-  // Avec « appareil partagé », le cookie disparaît en plus à la fermeture du navigateur.
   // Requêtes de connexion par minute et par adresse IP. Large : tout le
   // personnel d'une résidence partage souvent la même adresse (Wi-Fi).
   LOGIN_RATE_LIMIT_MAX: Type.Integer({ minimum: 1, default: 30 }),
@@ -55,6 +53,25 @@ const ConfigSchema = Type.Object({
   // Absences : offres expirées, confirmation automatique d'un remplaçant,
   // rappel « quart non comblé » ; vérification toutes les N secondes (0 : jamais)
   ABSENCE_JOBS_INTERVAL_SECONDS: Type.Integer({ minimum: 0, default: 60 }),
+  // Fichiers des formations (documents, audios, vidéos) : stockage objet.
+  //   s3    : bucket compatible S3 (AWS, Cloudflare R2, Railway Buckets,
+  //           MinIO…). Le navigateur envoie et lit les fichiers directement
+  //           dans le bucket (adresses signées) : rien ne passe par Vercel.
+  //           Le bucket doit accepter PUT et GET depuis l'adresse du site (CORS).
+  //   local : dossier STORAGE_LOCAL_DIR, servi par l'API (développement, tests).
+  STORAGE_DRIVER: Type.Union([Type.Literal('local'), Type.Literal('s3')], { default: 'local' }),
+  STORAGE_LOCAL_DIR: Type.String({ default: './storage' }),
+  S3_ENDPOINT: Type.Optional(Type.String()),          // vide : AWS
+  S3_REGION: Type.String({ default: 'auto' }),
+  S3_BUCKET: Type.Optional(Type.String()),
+  S3_ACCESS_KEY_ID: Type.Optional(Type.String()),
+  S3_SECRET_ACCESS_KEY: Type.Optional(Type.String()),
+  S3_FORCE_PATH_STYLE: Type.Boolean({ default: false }),   // MinIO et certains fournisseurs
+  // Taille maximale d'un fichier de formation, en Mo
+  TRAINING_FILE_MAX_MB: Type.Integer({ minimum: 1, maximum: 5000, default: 300 }),
+  // Rappels des formations (échéance proche, en retard, certification qui
+  // expire) : vérification toutes les N secondes (0 : jamais)
+  TRAINING_JOBS_INTERVAL_SECONDS: Type.Integer({ minimum: 0, default: 3600 }),
 });
 
 export type Config = Static<typeof ConfigSchema>;
@@ -71,6 +88,10 @@ export function loadConfig(overrides: Partial<Record<keyof Config, unknown>> = {
     const errors = [...Value.Errors(ConfigSchema, value)]
       .map((e) => `  ${e.instancePath.slice(1) || '(racine)'} : ${e.message}`);
     throw new Error(`Configuration invalide :\n${[...new Set(errors)].join('\n')}`);
+  }
+  if (value.STORAGE_DRIVER === 's3') {
+    const missing = (['S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const).filter((k) => !value[k]);
+    if (missing.length) throw new Error(`Configuration invalide :\n  STORAGE_DRIVER=s3 exige ${missing.join(', ')}`);
   }
   return value;
 }
