@@ -16,7 +16,7 @@ import type {
   Incident, IncidentDetail, IncidentInput, IncidentSummary, IncidentType, Mar, Medication, MedicationDetail,
   MedicationInput, ResidentDocument,
   Absence, AbsenceDetail, AbsenceInput, AbsencePreview, AbsenceSettings, AbsenceSettingsView, AbsenceStatus, AbsenceType,
-  Candidate, IncidentStats, PlatformUsage, ResidenceResidentsStats, ShiftCheck, ShiftOffer, UncoveredShift, VacationAdjustment, VacationBalance,
+  Candidate, IncidentStats, PlatformUsage, ResidenceResidentsStats, ShiftCheck, ShiftOffer, UncoveredShift, VacationAdjustment, VacationBalance, KioskCode, KioskDevice, KioskScreen, EmployeePin, PunchKind,
 } from './types';
 
 export interface NoteFilters {
@@ -1046,6 +1046,56 @@ export function useSaveBreakType(id?: string) {
     onSuccess: () => invalidate('timeclock'),
   });
 }
+// Tablettes et NIP (responsable), NIP de l'employé
+export const useKioskDevices = () =>
+  useQuery({ queryKey: ['timeclock', 'kiosks'], queryFn: () => api<KioskDevice[]>('/timeclock/kiosks'), refetchInterval: 15_000 });
+
+export function useCreateKioskCode() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: { name: string } | { id: string }) => ('id' in input
+      ? api<KioskCode>(`/timeclock/kiosks/${input.id}/code`, { method: 'POST' })
+      : api<KioskCode>('/timeclock/kiosks', { method: 'POST', body: input })),
+    onSuccess: () => invalidate('timeclock'),
+  });
+}
+
+export function useRevokeKiosk() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/timeclock/kiosks/${id}/revoke`, { method: 'POST' }),
+    onSuccess: () => invalidate('timeclock'),
+  });
+}
+
+export const useEmployeePins = () =>
+  useQuery({ queryKey: ['timeclock', 'pins'], queryFn: () => api<EmployeePin[]>('/timeclock/pins') });
+
+export function useResetPin() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (userId: string) => api<{ pin: string }>(`/timeclock/pins/${userId}/reset`, { method: 'POST' }),
+    onSuccess: () => invalidate('timeclock'),
+  });
+}
+
+export function useSaveMyPin() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (pin: string) => api<void>('/timeclock/me/pin', { method: 'PUT', body: { pin } }),
+    onSuccess: () => invalidate('timeclock'),
+  });
+}
+
+// Écran de la tablette (pages/KioskPage.tsx) : sans compte, cookie de la tablette
+export const useKioskScreen = () =>
+  useQuery({ queryKey: ['kiosk'], queryFn: () => api<KioskScreen>('/kiosk'), refetchInterval: 5 * 60_000 });
+export const activateKiosk = (code: string) => api<{ name: string }>('/kiosk/activate', { method: 'POST', body: { code } });
+export const kioskIdentify = (userId: string, pin: string) =>
+  api<TimeclockMe>('/kiosk/identify', { method: 'POST', body: { userId, pin } });
+export const kioskPunch = (input: { userId: string; pin: string; kind: PunchKind; breakTypeId?: string }) =>
+  api<TimeclockMe>('/kiosk/punch', { method: 'POST', body: input });
+
 // Présences (responsable) : relues toutes les 30 s
 export const usePresence = () =>
   useQuery({ queryKey: ['timeclock', 'presence'], queryFn: () => api<PresenceBoard>('/timeclock/presence'), refetchInterval: 30_000 });

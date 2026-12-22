@@ -1,4 +1,4 @@
-// Pointage (migration 0020).
+// Pointage (migrations 0020 et 0021). Tablette et NIP : routes/kiosk.ts.
 //
 //   Employé (préposé, infirmière) — la responsable ne pointe pas
 //     GET   /timeclock/me                   statut, heures du jour et de la semaine, quart prévu, pauses
@@ -26,6 +26,7 @@ import { authenticate, requireRole, residenceOf } from '../auth.js';
 import type { Db } from '../db/index.js';
 import { audit } from '../lib/audit.js';
 import { badRequest, forbidden, HttpError, notFound } from '../lib/errors.js';
+import type { FeatureStore } from '../lib/features.js';
 import { transaction } from '../lib/rls.js';
 import { DateOnly, IdParams, Nullable, Text, Uuid } from '../lib/schemas.js';
 import {
@@ -35,7 +36,7 @@ import {
 import {
   BREAK_TYPE_COLUMNS, breakRules, checkGeofence, lastShiftStart, loadBreakTypes, loadSettings, plannedShifts,
   plannedShiftsOfUsers, punchesBetweenDates, punchesOfUsers, punchesSince, residenceTimezone, shiftAt, toBreakType,
-  type BreakTypeRow, type PlannedShift, type TimeclockSettings,
+  type BreakTypeRow, type GeoInput, type PlannedShift, type TimeclockSettings,
 } from '../lib/timeclock.js';
 import { PRESENCE_STATUSES, presenceOf, type PresenceStatus } from '../lib/presence.js';
 
@@ -51,6 +52,8 @@ const BreakTypeBody = Type.Object({
 });
 
 const SettingsBody = Type.Object({
+  accountEnabled: Type.Boolean(),     // pointer depuis son compte
+  kioskEnabled: Type.Boolean(),       // pointer sur une tablette de la résidence (NIP)
   geofence: Type.Object({
     enabled: Type.Boolean(), lat: Nullable(Type.Number()), lng: Nullable(Type.Number()), radiusM: Type.Integer(),
   }),
@@ -92,7 +95,7 @@ export const shiftBody = (s: PlannedShift) => ({
   id: s.id, label: s.label, workDate: s.workDate, start: iso(s.start), end: iso(s.end), absence: s.absence,
 });
 
-const MeBody = Type.Object({
+export const MeBody = Type.Object({
   status: Type.Union([Type.Literal('off'), Type.Literal('working'), Type.Literal('on_break')]),
   sessionStart: Nullable(Type.String()),
   currentBreak: Nullable(Type.Object({
@@ -104,7 +107,9 @@ const MeBody = Type.Object({
   plannedShift: Nullable(PlannedShiftBody),
   breakTypes: Type.Array(BreakTypeBody),
   geofence: Type.Object({ enabled: Type.Boolean(), radiusM: Type.Integer() }),
-  canPunch: Type.Boolean(),
+  canPunch: Type.Boolean(),           // depuis son compte
+  modes: Type.Object({ account: Type.Boolean(), kiosk: Type.Boolean() }),
+  hasPin: Type.Boolean(),
   serverTime: Type.String(),
 });
 
@@ -175,11 +180,13 @@ export const minutes = (t: { workedSeconds: number; paidBreakSeconds: number; un
 });
 
 // ---------------------------------------------------------------------
-// État de l'employé connecté
+// État d'un employé : connecté à son compte, ou identifié par son NIP (kiosk.ts)
 // ---------------------------------------------------------------------
-async function myState(db: Db, request: FastifyRequest) {
-  const residenceId = residenceOf(request);
-  const userId = request.user.sub;
+export interface Puncher { residenceId: string; userId: string; role: string }
+const puncherOf = (request: FastifyRequest): Puncher =>
+  ({ residenceId: residenceOf(request), userId: request.user.sub, role: request.user.role });
+
+export async function punchState(db: Db, features: FeatureStore, { residenceId, userId, role }: Puncher) {
   const [settings, timeZone, types] = await Promise.all([
     loadSettings(db, residenceId), residenceTimezone(db, residenceId), loadBreakTypes(db, residenceId),
   ]);
@@ -209,7 +216,8 @@ async function myState(db: Db, request: FastifyRequest) {
   const planned = shiftAt(shifts, now, settings.earlyStartMinutes)
     ?? shifts.find((s) => s.workDate === today && s.start.getTime() > now.getTime()) ?? null;
   const breakType = state.openBreak ? types.find((t) => t.id === state.openBreak!.breakTypeId) : undefined;
-  const level = await request.server.features.level(residenceId, userId, request.user.role as 'prepose', 'timeclock');
+  const level = await features.level(residenceId, userId, role as 'prepose', 'timeclock');
+  const pin = await db.selectFrom('timeclock_pins').select('user_id').where('user_id', '=', userId).executeTakeFirst();
 
   return {
     settings,
@@ -232,12 +240,75 @@ async function myState(db: Db, request: FastifyRequest) {
       plannedShift: planned ? shiftBody(planned) : null,
       breakTypes: types.filter((t) => t.is_active).map(toBreakType),
       geofence: { enabled: settings.geofence.enabled, radiusM: settings.geofence.radiusM },
-      canPunch: level === 'full',
+      canPunch: level === 'full' && settings.accountEnabled,
+      modes: { account: settings.accountEnabled, kiosk: settings.kioskEnabled },
+      hasPin: pin !== undefined,
       serverTime: iso(now),
     },
     state,
     shifts,
   };
+}
+
+export interface PunchRequest {
+  kind: PunchKind; breakTypeId?: string; location?: GeoInput; locationError?: 'denied' | 'unavailable'; note?: string;
+}
+
+// Vérifie et enregistre un pointage. Tablette (kioskId) : elle est dans la
+// résidence, la zone géographique n'est pas vérifiée.
+export function recordPunch(db: Db, features: FeatureStore, who: Puncher, b: PunchRequest, kioskId: string | null = null) {
+  const { residenceId, userId } = who;
+  const { kind } = b;
+  return transaction(db, async (trx) => {
+    // Un pointage à la fois pour cette personne
+    await trx.selectFrom('users').select('id').where('id', '=', userId).forUpdate().executeTakeFirstOrThrow();
+    const { settings, state, shifts, body } = await punchState(trx, features, who);
+
+    switch (kind) {
+      case 'shift_start':
+        if (state.status !== 'off') throw new HttpError(409, 'already_on_shift', 'Votre quart est déjà commencé.');
+        break;
+      case 'break_start':
+        if (state.status === 'off') throw new HttpError(409, 'not_on_shift', 'Commencez d’abord votre quart.');
+        if (state.status === 'on_break') throw new HttpError(409, 'already_on_break', 'Une pause est déjà en cours.');
+        if (!b.breakTypeId || !body.breakTypes.some((t) => t.id === b.breakTypeId)) {
+          throw badRequest('invalid_break_type', 'Type de pause inconnu ou désactivé.');
+        }
+        break;
+      case 'break_end':
+        if (state.status !== 'on_break') throw new HttpError(409, 'not_on_break', 'Aucune pause en cours.');
+        break;
+      case 'shift_end':
+        if (state.status === 'off') throw new HttpError(409, 'not_on_shift', 'Aucun quart en cours.');
+        break;
+    }
+
+    const geoResult = kioskId ? null : checkGeofence(settings, b.location, b.locationError);
+    const now = new Date();
+    const base = {
+      residence_id: residenceId, user_id: userId, at: now, method: 'self' as const, recorded_by: userId,
+      geo_status: geoResult?.status ?? null, geo_distance_m: geoResult?.distanceM ?? null,
+      geo_accuracy_m: geoResult?.accuracyM ?? null, kiosk_id: kioskId,
+    };
+    // Départ pendant une pause : la pause se termine au même instant
+    if (kind === 'shift_end' && state.status === 'on_break') {
+      await trx.insertInto('time_punches').values({ ...base, kind: 'break_end' }).execute();
+    }
+    await trx.insertInto('time_punches').values({
+      ...base,
+      kind,
+      break_type_id: kind === 'break_start' ? b.breakTypeId! : null,
+      shift_id: kind === 'shift_start' ? shiftAt(shifts, now, settings.earlyStartMinutes)?.id ?? null : null,
+      note: b.note?.trim() || null,
+    }).execute();
+    return geoResult;
+  }).catch((err: unknown) => {
+    if (isUniqueViolation(err)) throw new HttpError(409, 'already_punched', 'Ce pointage vient déjà d’être enregistré.');
+    if (isCheckViolation(err) && String((err as Error).message).includes('verrouillée')) {
+      throw new HttpError(409, 'period_locked', 'Cette période est verrouillée : la responsable doit la rouvrir.');
+    }
+    throw err;
+  });
 }
 
 // Période de travail → réponse (pauses nommées, totaux)
@@ -268,7 +339,7 @@ const timeclockRoutes: FastifyPluginAsyncTypebox = async (app) => {
     schema: { response: { 200: MeBody } },
   }, async (request) => {
     assertEmployee(request);
-    return (await myState(request.db, request)).body;
+    return (await punchState(request.db, app.features, puncherOf(request))).body;
   });
 
   app.post('/timeclock/punch', {
@@ -286,63 +357,12 @@ const timeclockRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }, async (request, reply) => {
     assertEmployee(request);
     const { db } = request;
-    const residenceId = residenceOf(request);
-    const userId = request.user.sub;
-    const b = request.body;
-    const kind: PunchKind = b.kind;
-
-    const geo = await transaction(db, async (trx) => {
-      // Un pointage à la fois pour cette personne
-      await trx.selectFrom('users').select('id').where('id', '=', userId).forUpdate().executeTakeFirstOrThrow();
-      const { settings, state, shifts, body } = await myState(trx, request);
-
-      switch (kind) {
-        case 'shift_start':
-          if (state.status !== 'off') throw new HttpError(409, 'already_on_shift', 'Votre quart est déjà commencé.');
-          break;
-        case 'break_start':
-          if (state.status === 'off') throw new HttpError(409, 'not_on_shift', 'Commencez d’abord votre quart.');
-          if (state.status === 'on_break') throw new HttpError(409, 'already_on_break', 'Une pause est déjà en cours.');
-          if (!b.breakTypeId || !body.breakTypes.some((t) => t.id === b.breakTypeId)) {
-            throw badRequest('invalid_break_type', 'Type de pause inconnu ou désactivé.');
-          }
-          break;
-        case 'break_end':
-          if (state.status !== 'on_break') throw new HttpError(409, 'not_on_break', 'Aucune pause en cours.');
-          break;
-        case 'shift_end':
-          if (state.status === 'off') throw new HttpError(409, 'not_on_shift', 'Aucun quart en cours.');
-          break;
-      }
-
-      const geoResult = checkGeofence(settings, b.location, b.locationError);
-      const now = new Date();
-      const base = {
-        residence_id: residenceId, user_id: userId, at: now, method: 'self' as const, recorded_by: userId,
-        geo_status: geoResult?.status ?? null, geo_distance_m: geoResult?.distanceM ?? null,
-        geo_accuracy_m: geoResult?.accuracyM ?? null,
-      };
-      // Départ pendant une pause : la pause se termine au même instant
-      if (kind === 'shift_end' && state.status === 'on_break') {
-        await trx.insertInto('time_punches').values({ ...base, kind: 'break_end' }).execute();
-      }
-      await trx.insertInto('time_punches').values({
-        ...base,
-        kind,
-        break_type_id: kind === 'break_start' ? b.breakTypeId! : null,
-        shift_id: kind === 'shift_start' ? shiftAt(shifts, now, settings.earlyStartMinutes)?.id ?? null : null,
-        note: b.note?.trim() || null,
-      }).execute();
-      return geoResult;
-    }).catch((err: unknown) => {
-      if (isUniqueViolation(err)) throw new HttpError(409, 'already_punched', 'Ce pointage vient déjà d’être enregistré.');
-      if (isCheckViolation(err) && String((err as Error).message).includes('verrouillée')) {
-        throw new HttpError(409, 'period_locked', 'Cette période est verrouillée : la responsable doit la rouvrir.');
-      }
-      throw err;
-    });
-
-    const { body } = await myState(db, request);
+    const who = puncherOf(request);
+    if (!(await loadSettings(db, who.residenceId)).accountEnabled) {
+      throw new HttpError(403, 'account_punch_disabled', 'Dans votre résidence, le pointage se fait sur la tablette.');
+    }
+    const geo = await recordPunch(db, app.features, who, request.body);
+    const { body } = await punchState(db, app.features, who);
     return reply.code(201).send({ ...body, geo: geo ? { status: geo.status, distanceM: geo.distanceM } : null });
   });
 
@@ -475,6 +495,8 @@ const timeclockRoutes: FastifyPluginAsyncTypebox = async (app) => {
     preHandler: requireRole('responsable'),
     schema: {
       body: Type.Object({
+        accountEnabled: Type.Optional(Type.Boolean()),
+        kioskEnabled: Type.Optional(Type.Boolean()),
         geofence: Type.Optional(Type.Object({
           enabled: Type.Optional(Type.Boolean()),
           lat: Type.Optional(Nullable(Type.Number({ minimum: -90, maximum: 90 }))),
@@ -502,6 +524,9 @@ const timeclockRoutes: FastifyPluginAsyncTypebox = async (app) => {
       ...Object.fromEntries(Object.entries(b).filter(([k]) => k !== 'geofence')),
       geofence: { ...current.geofence, ...b.geofence },
     } as TimeclockSettings;
+    if (!next.accountEnabled && !next.kioskEnabled) {
+      throw badRequest('punch_mode_required', 'Gardez au moins une façon de pointer.');
+    }
     // Semaine qui commence un autre jour : la période de paie commence au
     // premier jour de semaine le plus proche (un aller-retour redonne la même
     // période : dimanche 4 → lundi 5 → dimanche 4)
@@ -516,6 +541,8 @@ const timeclockRoutes: FastifyPluginAsyncTypebox = async (app) => {
       throw badRequest('geofence_center_required', 'Indiquez la position de la résidence pour activer la zone.');
     }
     const row = {
+      account_enabled: next.accountEnabled,
+      kiosk_enabled: next.kioskEnabled,
       geofence_enabled: next.geofence.enabled,
       geofence_lat: next.geofence.lat === null ? null : String(next.geofence.lat),
       geofence_lng: next.geofence.lng === null ? null : String(next.geofence.lng),

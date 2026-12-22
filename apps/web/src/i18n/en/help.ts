@@ -209,7 +209,7 @@ export default {
       followUps: { title: 'Follow-ups', body: 'Actions to take that come from notes. “I’ll take it” to take one, “Mark done” when it is settled.' },
       messages: { title: 'Messages', body: 'Private messages, groups, the team thread and management announcements to confirm.' },
       agenda: { title: 'Agenda and schedule', body: 'Residents’ appointments and your work shifts. On a phone: in the “More” menu.' },
-      presence: { title: 'Attendance', body: 'Who is on duty, on break, late or absent, right now. Time clock settings (breaks, overtime, zone) are in Admin › Time clock.' },
+      presence: { title: 'Attendance', body: 'Who is on duty, on break, late or absent, right now. Time clock settings (account or tablet with PIN, breaks, overtime, zone) are in Admin › Time clock.' },
       timeclock: { title: 'Time clock', body: 'Start and end your shift and your breaks here. You also see your hours for today, this week and your last 14 days.' },
       residents: { title: 'Residents', body: 'Each resident’s file: room, emergency contact, special instructions and their notes.' },
       residentsSupervisor: { title: 'Manage residents', body: 'Add a resident, edit a file, read restricted notes and see statistics (trends by month or by year).' },

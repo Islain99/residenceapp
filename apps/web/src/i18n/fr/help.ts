@@ -208,7 +208,7 @@ export default {
       followUps: { title: 'Les suivis', body: 'Les actions à faire issues des notes. « Je m’en occupe » pour en prendre un, « Marquer fait » quand c’est réglé.' },
       messages: { title: 'Les messages', body: 'Messages privés, groupes, fil de l’équipe et annonces de la direction à confirmer.' },
       agenda: { title: 'Agenda et horaires', body: 'Rendez-vous des résidents et vos quarts de travail. Sur téléphone : dans le menu « Plus ».' },
-      presence: { title: 'Présences', body: 'Qui est en service, en pause, en retard ou absent, en ce moment. Les réglages du pointage (pauses, heures supplémentaires, zone) sont dans Admin › Pointage.' },
+      presence: { title: 'Présences', body: 'Qui est en service, en pause, en retard ou absent, en ce moment. Les réglages du pointage (compte ou tablette avec NIP, pauses, heures supplémentaires, zone) sont dans Admin › Pointage.' },
       timeclock: { title: 'Pointage', body: 'Commencez et terminez votre quart et vos pauses ici. Vous y voyez aussi vos heures du jour, de la semaine et de vos 14 derniers jours.' },
       residents: { title: 'Les résidents', body: 'La fiche de chaque résident : chambre, contact d’urgence, consignes particulières et ses notes.' },
       residentsSupervisor: { title: 'Gérer les résidents', body: 'Ajouter un résident, modifier une fiche, lire les notes réservées et voir les statistiques (tendances par mois ou par année).' },

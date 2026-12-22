@@ -124,6 +124,10 @@ export default {
     },
     unknownEmail: 'Unknown email',
     actions: {
+      activate: 'activated',
+      new_code: 'created a new code for',
+      set_pin: 'changed',
+      pin_locked: 'too many mistakes on the tablet, temporarily locked:',
       view: 'viewed',
       create: 'created',
       update: 'changed',
@@ -177,6 +181,10 @@ export default {
       revoke: 'cancelled',
     },
     entities: {
+      timeclock_kiosk: 'a time clock tablet',
+      timeclock_pin: 'a time clock PIN',
+      timeclock_settings: 'the time clock settings',
+      break_type: 'a break',
       resident: 'a resident’s file',
       note: 'a note',
       follow_up: 'a follow-up',

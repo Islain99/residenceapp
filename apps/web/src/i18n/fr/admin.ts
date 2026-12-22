@@ -123,6 +123,10 @@ export default {
     unknownEmail: 'Courriel inconnu',
     // Phrases : « {acteur} a créé une note », etc.
     actions: {
+      activate: 'a activé',
+      new_code: 'a créé un nouveau code pour',
+      set_pin: 'a changé',
+      pin_locked: 'trop d’erreurs sur la tablette, blocage temporaire :',
       view: 'a consulté',
       create: 'a créé',
       update: 'a modifié',
@@ -176,6 +180,10 @@ export default {
       revoke: 'a annulé',
     },
     entities: {
+      timeclock_kiosk: 'une tablette de pointage',
+      timeclock_pin: 'un NIP de pointage',
+      timeclock_settings: 'les réglages du pointage',
+      break_type: 'une pause',
       resident: 'le dossier d’un résident',
       note: 'une note',
       follow_up: 'un suivi',

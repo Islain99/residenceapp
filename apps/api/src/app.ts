@@ -44,6 +44,7 @@ import { platformUsageRoutes } from './routes/platform-usage.js';
 import { residenceStatsRoutes } from './routes/residence-stats.js';
 import statsRoutes from './routes/stats.js';
 import timeclockRoutes from './routes/timeclock.js';
+import kioskRoutes from './routes/kiosk.js';
 import timesheetRoutes from './routes/timesheets.js';
 import anomalyRoutes from './routes/anomalies.js';
 import { storageLocalRoutes } from './routes/storage-local.js';
@@ -235,6 +236,7 @@ export async function buildApp(
   await app.register(statsRoutes);
   await app.register(residenceStatsRoutes);
   await app.register(timeclockRoutes);
+  await app.register(kioskRoutes);
   await app.register(timesheetRoutes);
   await app.register(anomalyRoutes);
   await app.register(assistanceRoutes);

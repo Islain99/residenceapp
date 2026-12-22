@@ -991,7 +991,9 @@ export interface TimeclockMe {
   plannedShift: PlannedShiftRef | null;
   breakTypes: BreakType[];
   geofence: { enabled: boolean; radiusM: number };
-  canPunch: boolean;
+  canPunch: boolean;                              // depuis son compte
+  modes: { account: boolean; kiosk: boolean };    // façons de pointer de la résidence
+  hasPin: boolean;
   serverTime: string;
 }
 
@@ -1022,7 +1024,18 @@ export interface TimeclockHistory {
   totals: WorkTotals & { regularMinutes: number; overtimeMinutes: number };
 }
 
+// Tablettes de pointage et NIP (API : routes/kiosk.ts)
+export interface KioskDevice {
+  id: string; name: string; createdAt: string; activatedAt: string | null; lastSeenAt: string | null; codeExpiresAt: string | null;
+}
+export interface KioskCode { id: string; code: string; expiresAt: string }
+export interface EmployeePin { user: { id: string; firstName: string; lastName: string }; hasPin: boolean; locked: boolean }
+export interface KioskEmployee { id: string; firstName: string; lastName: string; avatar: string | null; avatarColor: string | null }
+export interface KioskScreen { name: string; residence: string; serverTime: string; timeZone: string; employees: KioskEmployee[] }
+
 export interface TimeclockSettings {
+  accountEnabled: boolean;
+  kioskEnabled: boolean;
   geofence: { enabled: boolean; lat: number | null; lng: number | null; radiusM: number };
   weeklyOvertimeHours: number;
   dailyOvertimeHours: number | null;

@@ -38,6 +38,7 @@ import { PresencePage } from './pages/PresencePage';
 import { AnomaliesPage } from './pages/AnomaliesPage';
 import { TimesheetDetailPage } from './pages/TimesheetDetailPage';
 import { PresenceLayout, TimesheetsPage } from './pages/TimesheetsPage';
+import { KioskPage } from './pages/KioskPage';
 import { TimeClockPage } from './pages/TimeClockPage';
 import { TimeClockSettingsPage } from './pages/TimeClockSettingsPage';
 import { PlatformAdminsPage } from './pages/platform/PlatformAdminsPage';
@@ -102,6 +103,7 @@ const router = createBrowserRouter([
   { path: '/connexion', element: <LoginPage /> },
   { path: '/mot-de-passe-oublie', element: <ForgotPasswordPage /> },
   { path: '/mot-de-passe', element: <SetPasswordPage /> },
+  { path: '/borne', element: <KioskPage /> },   // tablette de pointage : sans compte
   {
     element: <RequireAuth />,
     children: [{

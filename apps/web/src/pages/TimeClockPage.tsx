@@ -7,6 +7,7 @@
 // la distance, jamais gardée (ni ici, ni par l'API).
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MyPinCard } from '../components/MyPin';
 import { usePunch, useTimeclockHistory, useTimeclockMe } from '../api/hooks';
 import type { PunchInput, PunchKind, PunchResult, TimeclockMe, WorkSession } from '../api/types';
 import { Badge, Button, Card, Dialog, EmptyState, ErrorMessage, Loading, PageHeader } from '../components/ui';
@@ -54,6 +55,7 @@ export function TimeClockPage() {
       {me.isPending ? <Loading /> : me.isError ? <ErrorMessage error={me.error} /> : (
         <div className="flex flex-col gap-6">
           <StatusCard me={me.data} fetchedAt={me.dataUpdatedAt} />
+          {me.data.modes.kiosk && <MyPinCard hasPin={me.data.hasPin} />}
           <History today={me.data.today.date} />
         </div>
       )}
@@ -119,7 +121,7 @@ function StatusCard({ me, fetchedAt }: { me: TimeclockMe; fetchedAt: number }) {
             : <span className="text-muted">{t('timeclock.noPlanned')}</span>}
         </p>
 
-        {!me.canPunch ? <p className="rounded-lg bg-sunken px-3 py-2 text-sm text-muted">{t('timeclock.readOnly')}</p> : (
+        {!me.canPunch ? <p className="rounded-lg bg-sunken px-3 py-2 text-sm text-muted">{t(me.modes.account ? 'timeclock.readOnly' : 'timeclock.kioskOnly')}</p> : (
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {me.status === 'off' && (
               <BigButton variant="primary" busy={busy} onClick={() => void send('shift_start')}>{t('timeclock.actions.start')}</BigButton>

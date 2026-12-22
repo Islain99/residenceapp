@@ -596,13 +596,40 @@ export interface TimeAnomalyEvents {
   residence_id: string;
 }
 
+export interface TimeclockKiosks {
+  activated_at: Timestamp | null;
+  activation_code_hash: string | null;
+  activation_expires_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  last_seen_at: Timestamp | null;
+  name: string;
+  residence_id: string;
+  revoked_at: Timestamp | null;
+  revoked_by: string | null;
+  token_hash: string | null;
+}
+
+export interface TimeclockPins {
+  failed_count: Generated<number>;
+  locked_until: Timestamp | null;
+  pin_hash: string;
+  residence_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+  user_id: string;
+}
+
 export interface TimeclockSettings {
+  account_enabled: Generated<boolean>;
   daily_overtime_hours: Numeric | null;
   early_start_minutes: Generated<number>;
   geofence_enabled: Generated<boolean>;
   geofence_lat: Numeric | null;
   geofence_lng: Numeric | null;
   geofence_radius_m: Generated<number>;
+  kiosk_enabled: Generated<boolean>;
   late_grace_minutes: Generated<number>;
   max_shift_hours: Generated<number>;
   pay_period_anchor: Generated<string>;
@@ -622,6 +649,7 @@ export interface TimePunches {
   geo_status: string | null;
   id: Generated<string>;
   kind: string;
+  kiosk_id: string | null;
   method: string;
   note: string | null;
   reason: string | null;
@@ -877,6 +905,8 @@ export interface DB {
   time_anomalies: TimeAnomalies;
   time_anomaly_events: TimeAnomalyEvents;
   time_punches: TimePunches;
+  timeclock_kiosks: TimeclockKiosks;
+  timeclock_pins: TimeclockPins;
   timeclock_settings: TimeclockSettings;
   timesheet_events: TimesheetEvents;
   timesheets: Timesheets;

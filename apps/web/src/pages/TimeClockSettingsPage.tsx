@@ -1,10 +1,12 @@
 // Réglages du pointage (responsable, Administration › Pointage) : pauses,
-// heures supplémentaires et période de paie, zone géographique.
+// heures supplémentaires et période de paie, zone géographique ; façons de
+// pointer, tablettes et NIP (components/KioskSettings.tsx).
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBreakTypes, useSaveBreakType, useSaveTimeclockSettings, useTimeclockSettings } from '../api/hooks';
 import type { BreakType, TimeclockSettings } from '../api/types';
 import { Badge, Button, Card, Checkbox, EmptyState, ErrorMessage, Loading, PageHeader, SelectField, TextField } from '../components/ui';
+import { PunchModesSection } from '../components/KioskSettings';
 import { formatDuration } from '../lib/schedule';
 
 // 0 = dimanche (comme l'API)
@@ -17,6 +19,7 @@ export function TimeClockSettingsPage() {
     <>
       <PageHeader title={t('timeclock.settings.title')} subtitle={t('timeclock.settings.subtitle')} />
       <div className="flex flex-col gap-8">
+        {settings.data && <PunchModesSection settings={settings.data} />}
         <BreakTypesSection />
         {settings.isPending ? <Loading /> : settings.isError ? <ErrorMessage error={settings.error} /> : (
           <>

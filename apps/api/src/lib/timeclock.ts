@@ -10,6 +10,9 @@ import type { BreakRule, CalcPunch, PunchKind } from './time-calc.js';
 // mêmes que la migration 0020)
 // ---------------------------------------------------------------------
 export interface TimeclockSettings {
+  // Façons de pointer (au moins une) : compte de l'employé, tablette avec NIP
+  accountEnabled: boolean;
+  kioskEnabled: boolean;
   geofence: { enabled: boolean; lat: number | null; lng: number | null; radiusM: number };
   weeklyOvertimeHours: number;
   dailyOvertimeHours: number | null;
@@ -22,6 +25,8 @@ export interface TimeclockSettings {
 }
 
 export const DEFAULT_SETTINGS: TimeclockSettings = {
+  accountEnabled: true,
+  kioskEnabled: false,
   geofence: { enabled: false, lat: null, lng: null, radiusM: 150 },
   weeklyOvertimeHours: 40,
   dailyOvertimeHours: null,
@@ -40,6 +45,8 @@ export async function loadSettings(db: Db, residenceId: string): Promise<Timeclo
     .where('residence_id', '=', residenceId).executeTakeFirst();
   if (!row) return DEFAULT_SETTINGS;
   return {
+    accountEnabled: row.account_enabled,
+    kioskEnabled: row.kiosk_enabled,
     geofence: { enabled: row.geofence_enabled, lat: num(row.geofence_lat), lng: num(row.geofence_lng), radiusM: row.geofence_radius_m },
     weeklyOvertimeHours: Number(row.weekly_overtime_hours),
     dailyOvertimeHours: num(row.daily_overtime_hours),

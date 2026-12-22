@@ -355,6 +355,10 @@ Une absence n'est jamais supprimée : refusée ou annulée, elle reste dans l'hi
 
 Tâches périodiques (toutes les `ABSENCE_JOBS_INTERVAL_SECONDS`, 60 s ; 0 : désactivées) : offres des quarts commencés fermées ; `autoConfirmMinutes` avant le quart, le premier disponible est confirmé automatiquement (`autoConfirmed` dans l'horaire) et la responsable est avisée ; `uncoveredReminderHours` avant, un rappel (une fois) si le quart n'est pas comblé. Écritures dans `audit_log` (`entity` : `absence`, `absence_settings`, `absence_blackout`, `vacation`, `shift_offer`, `shift`).
 
+## Pointage sur tablette (NIP)
+
+Migration 0021, `routes/kiosk.ts`. Chaque résidence choisit ses façons de pointer (Administration › Pointage) : depuis le compte de l'employé, sur une tablette commune avec un NIP à 4 chiffres, ou les deux ; au moins une reste active. La responsable crée un code d'activation (30 minutes, une seule fois), saisi sur la tablette à l'adresse `/borne`. La tablette garde un jeton en cookie httpOnly ; le NIP est vérifié à chaque action, et 5 erreurs de suite bloquent la personne 5 minutes sur les tablettes. La zone géographique n'est pas vérifiée sur une tablette.
+
 ## Formations
 
 Migration 0018. Formations du personnel : contenu (documents, audios, vidéos), questionnaire facultatif, assignation, suivi, certifications à renouveler, attestation PDF. Module `trainings` (fonctionnalités activables) : consultation pour tout le personnel (suivre ses formations), complet pour la responsable (créer, assigner, suivre l'équipe).
