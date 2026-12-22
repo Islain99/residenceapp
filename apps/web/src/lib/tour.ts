@@ -41,17 +41,21 @@ const COMMON_END: TourStep[] = [
 ];
 
 export const TOURS: Record<TourId, TourStep[]> = {
+  // Employés qui pointent : sur téléphone, Pointage remplace Résidents dans
+  // la barre du bas (Résidents passe dans « Plus »)
   prepose: [
     ...COMMON_START,
     ...COMMON_MIDDLE,
-    { key: 'residents', route: '/residents', targets: ['nav-residents'], needs: [['residents']] },
+    { key: 'timeclock', route: '/pointage', targets: ['nav-timeclock'], needs: [['timeclock']] },
+    { key: 'residents', route: '/residents', targets: ['nav-residents', 'nav-more'], needs: [['residents']] },
     ...COMMON_END,
   ],
   infirmiere: [
     ...COMMON_START,
     { key: 'priority', route: '/journal', targets: ['journal-new', 'nav-journal'], needs: [['priority', 'full']] },
     ...COMMON_MIDDLE,
-    { key: 'residentsSupervisor', route: '/residents', targets: ['residents-add', 'nav-residents'], needs: [['residents', 'full']] },
+    { key: 'timeclock', route: '/pointage', targets: ['nav-timeclock'], needs: [['timeclock']] },
+    { key: 'residentsSupervisor', route: '/residents', targets: ['residents-add', 'nav-residents', 'nav-more'], needs: [['residents', 'full']] },
     ...COMMON_END,
   ],
   responsable: [
@@ -59,6 +63,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { key: 'priority', route: '/journal', targets: ['journal-new', 'nav-journal'], needs: [['priority', 'full']] },
     ...COMMON_MIDDLE,
     { key: 'residentsSupervisor', route: '/residents', targets: ['residents-add', 'nav-residents'], needs: [['residents', 'full']] },
+    { key: 'presence', route: '/presences', targets: ['nav-presence', 'nav-more'], needs: [['timeclock']] },
     { key: 'admin', route: '/administration/equipe', targets: ['nav-admin', 'nav-more'] },
     { key: 'teamInvite', route: '/administration/equipe', targets: ['team-invite'] },
     { key: 'assistance', route: '/administration/equipe', targets: ['admin-tab-assistance'] },

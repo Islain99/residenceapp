@@ -11,6 +11,7 @@ const TABS = [
   { to: 'categories', label: 'categories', needs: [['journal']] },
   { to: 'quarts', label: 'shifts', needs: [['schedule', 'full']] },
   { to: 'absences', label: 'absences', needs: [['absences']] },
+  { to: 'pointage', label: 'timeclock', needs: [['timeclock', 'full']] },
   { to: 'messagerie', label: 'messaging', needs: null },
   { to: 'fonctionnalites', label: 'features', needs: null },
   { to: 'assistance', label: 'assistance', needs: null },

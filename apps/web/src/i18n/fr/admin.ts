@@ -6,6 +6,7 @@ export default {
     categories: 'Catégories',
     shifts: 'Quarts',
     absences: 'Absences',
+    timeclock: 'Pointage',
     messaging: 'Messagerie',
     features: 'Fonctionnalités',
     assistance: 'Assistance',

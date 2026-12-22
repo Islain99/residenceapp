@@ -146,6 +146,17 @@ export interface AuditLog {
   user_id: string | null;
 }
 
+export interface BreakTypes {
+  expected_minutes: number;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  label: string;
+  max_minutes: number | null;
+  paid: boolean;
+  residence_id: string;
+  sort_order: Generated<number>;
+}
+
 export interface ConversationMembers {
   added_by: string | null;
   conversation_id: string;
@@ -556,6 +567,107 @@ export interface ShiftTypes {
   start_time: string;
 }
 
+export interface TimeAnomalies {
+  dedupe_key: string;
+  details: Generated<Json>;
+  detected_at: Generated<Timestamp>;
+  id: Generated<string>;
+  kind: string;
+  punch_id: string | null;
+  residence_id: string;
+  resolution: string | null;
+  resolution_note: string | null;
+  resolved_at: Timestamp | null;
+  resolved_by: string | null;
+  severity: string;
+  shift_id: string | null;
+  status: Generated<string>;
+  user_id: string;
+  work_date: string;
+}
+
+export interface TimeAnomalyEvents {
+  action: string;
+  actor_id: string | null;
+  anomaly_id: string;
+  at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  note: string | null;
+  residence_id: string;
+}
+
+export interface TimeclockSettings {
+  daily_overtime_hours: Numeric | null;
+  early_start_minutes: Generated<number>;
+  geofence_enabled: Generated<boolean>;
+  geofence_lat: Numeric | null;
+  geofence_lng: Numeric | null;
+  geofence_radius_m: Generated<number>;
+  late_grace_minutes: Generated<number>;
+  max_shift_hours: Generated<number>;
+  pay_period_anchor: Generated<string>;
+  pay_period_weeks: Generated<number>;
+  residence_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  week_starts_on: Generated<number>;
+  weekly_overtime_hours: Generated<Numeric>;
+}
+
+export interface TimePunches {
+  at: Timestamp;
+  break_type_id: string | null;
+  geo_accuracy_m: number | null;
+  geo_distance_m: number | null;
+  geo_status: string | null;
+  id: Generated<string>;
+  kind: string;
+  method: string;
+  note: string | null;
+  reason: string | null;
+  recorded_at: Generated<Timestamp>;
+  recorded_by: string;
+  replaces_id: string | null;
+  residence_id: string;
+  shift_id: string | null;
+  user_id: string;
+  void_reason: string | null;
+  voided_at: Timestamp | null;
+  voided_by: string | null;
+}
+
+export interface TimesheetEvents {
+  action: string;
+  actor_id: string;
+  at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  reason: string | null;
+  residence_id: string;
+  timesheet_id: string;
+}
+
+export interface Timesheets {
+  absence_minutes: number | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  locked_at: Timestamp | null;
+  locked_by: string | null;
+  overtime_minutes: number | null;
+  paid_break_minutes: number | null;
+  period_end: string;
+  period_start: string;
+  regular_minutes: number | null;
+  residence_id: string;
+  review_reason: string | null;
+  reviewed_at: Timestamp | null;
+  reviewed_by: string | null;
+  status: Generated<string>;
+  unpaid_break_minutes: number | null;
+  updated_at: Generated<Timestamp>;
+  user_id: string;
+  worked_minutes: number | null;
+}
+
 export interface TrainingAssignments {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -728,6 +840,7 @@ export interface DB {
   appointments: Appointments;
   assistance_grants: AssistanceGrants;
   audit_log: AuditLog;
+  break_types: BreakTypes;
   conversation_members: ConversationMembers;
   conversation_reads: ConversationReads;
   conversations: Conversations;
@@ -761,6 +874,12 @@ export interface DB {
   shift_offers: ShiftOffers;
   shift_types: ShiftTypes;
   shifts: Shifts;
+  time_anomalies: TimeAnomalies;
+  time_anomaly_events: TimeAnomalyEvents;
+  time_punches: TimePunches;
+  timeclock_settings: TimeclockSettings;
+  timesheet_events: TimesheetEvents;
+  timesheets: Timesheets;
   training_assignments: TrainingAssignments;
   training_attempts: TrainingAttempts;
   training_completions: TrainingCompletions;

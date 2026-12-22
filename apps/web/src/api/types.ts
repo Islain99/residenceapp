@@ -432,7 +432,7 @@ export interface PlatformResidence {
 // Fonctionnalités activables (API : lib/features.ts)
 export type FeatureKey = 'handover' | 'journal' | 'priority' | 'followUps' | 'messaging' | 'announcements'
   | 'agenda' | 'schedule' | 'residents' | 'stats' | 'dictation'
-  | 'health' | 'medications' | 'mar' | 'documents' | 'incidents' | 'absences' | 'trainings';
+  | 'health' | 'medications' | 'mar' | 'documents' | 'incidents' | 'absences' | 'timeclock' | 'trainings';
 export type FeatureLevel = 'off' | 'read' | 'full';
 export type FeatureRole = 'prepose' | 'infirmiere' | 'responsable';
 export type FeatureFormula = 'complete' | 'essential' | 'nurseJournal' | 'custom';
@@ -959,6 +959,185 @@ export interface SessionPolicySettings {
   updatedAt: string | null;
   updatedBy: { id: string; firstName: string; lastName: string } | null;
 }
+
+// ---------------------------------------------------------------------
+// Pointage (API : routes/timeclock.ts)
+// ---------------------------------------------------------------------
+export type PunchKind = 'shift_start' | 'shift_end' | 'break_start' | 'break_end';
+export type ClockStatus = 'off' | 'working' | 'on_break';
+
+export interface BreakType {
+  id: string;
+  label: string;
+  paid: boolean;
+  expectedMinutes: number;
+  maxMinutes: number | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface WorkTotals {
+  workedMinutes: number;
+  paidBreakMinutes: number;
+  unpaidBreakMinutes: number;
+}
+
+export interface TimeclockMe {
+  status: ClockStatus;
+  sessionStart: string | null;
+  currentBreak: { breakTypeId: string; label: string; paid: boolean; start: string; expectedMinutes: number; maxMinutes: number | null } | null;
+  today: WorkTotals & { date: string };
+  week: { start: string; workedMinutes: number; overtimeMinutes: number };
+  plannedShift: PlannedShiftRef | null;
+  breakTypes: BreakType[];
+  geofence: { enabled: boolean; radiusM: number };
+  canPunch: boolean;
+  serverTime: string;
+}
+
+export interface PunchResult extends TimeclockMe {
+  geo: { status: 'inside' | 'outside' | 'unavailable' | 'denied'; distanceM: number | null } | null;
+}
+
+export interface PunchInput {
+  kind: PunchKind;
+  breakTypeId?: string;
+  location?: { lat: number; lng: number; accuracy: number };
+  locationError?: 'denied' | 'unavailable';
+}
+
+export interface WorkSession extends WorkTotals {
+  start: string;
+  end: string | null;
+  abandoned: boolean;
+  manual: boolean;
+  outsideZone: boolean;
+  breaks: { breakTypeId: string; label: string; paid: boolean; start: string; end: string | null }[];
+}
+
+export interface TimeclockHistory {
+  from: string;
+  to: string;
+  days: (WorkTotals & { date: string; regularMinutes: number; overtimeMinutes: number; sessions: WorkSession[] })[];
+  totals: WorkTotals & { regularMinutes: number; overtimeMinutes: number };
+}
+
+export interface TimeclockSettings {
+  geofence: { enabled: boolean; lat: number | null; lng: number | null; radiusM: number };
+  weeklyOvertimeHours: number;
+  dailyOvertimeHours: number | null;
+  weekStartsOn: number;
+  payPeriodWeeks: number;
+  payPeriodAnchor: string;
+  lateGraceMinutes: number;
+  earlyStartMinutes: number;
+  maxShiftHours: number;
+}
+// Quart prévu ; absence : type de l'absence approuvée qui le couvre (module Absences)
+export interface PlannedShiftRef { id: string; label: string; workDate: string; start: string; end: string; absence: AbsenceType | null }
+
+export type PresenceStatus = 'incomplete' | 'late' | 'absent' | 'on_break' | 'working' | 'done' | 'upcoming' | 'away' | 'off';
+
+export interface PresenceRow {
+  user: { id: string; firstName: string; lastName: string; role: Role; avatar: string | null; avatarColor: string | null };
+  status: PresenceStatus;
+  since: string | null;
+  plannedShift: PlannedShiftRef | null;
+  workedTodayMinutes: number;
+  lateMinutes: number | null;
+  currentBreak: { label: string; start: string; overMax: boolean } | null;
+  outsideZone: boolean;
+}
+
+export interface PresenceBoard {
+  date: string;
+  generatedAt: string;
+  counts: Record<PresenceStatus, number>;
+  employees: PresenceRow[];
+}
+// Feuilles de temps (API : routes/timesheets.ts)
+export type TimesheetStatus = 'pending' | 'approved' | 'rejected' | 'correction_requested';
+
+export interface TimesheetTotals {
+  plannedMinutes: number;
+  workedMinutes: number;
+  regularMinutes: number;
+  overtimeMinutes: number;
+  paidBreakMinutes: number;
+  unpaidBreakMinutes: number;
+  absenceMinutes: number;
+}
+
+export interface PayPeriod { start: string; end: string; previous: string; next: string; current: boolean }
+
+export interface TimesheetRow {
+  user: { id: string; firstName: string; lastName: string; role: Role; isActive: boolean; avatar: string | null; avatarColor: string | null };
+  status: TimesheetStatus;
+  frozen: boolean;
+  locked: boolean;
+  totals: TimesheetTotals;
+  daysWorked: number;
+  openSessions: number;
+  manualPunches: number;
+  outsideZonePunches: number;
+  openAnomalies: number;
+}
+
+export interface TimesheetList { period: PayPeriod; rows: TimesheetRow[]; totals: TimesheetTotals }
+
+export interface TimesheetDetail extends TimesheetRow {
+  period: PayPeriod;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+  reviewReason: string | null;
+  days: (TimesheetTotals & {
+    date: string;
+    shifts: (PlannedShiftRef & { missed: boolean })[];
+    sessions: WorkSession[];
+  })[];
+  events: { action: string; reason: string | null; actor: string; at: string }[];
+}
+
+// Anomalies du pointage (API : routes/anomalies.ts, lib/anomalies.ts)
+export type AnomalyKind = 'double_punch' | 'missing_end' | 'open_break' | 'over_scheduled' | 'overtime' | 'overlap'
+  | 'break_outside_shift' | 'manual_edit' | 'unexplained_absence' | 'rule_violation';
+export type AnomalyRule = 'late' | 'left_early' | 'outside_zone' | 'break_too_long' | 'shift_too_long';
+export type AnomalySeverity = 'low' | 'medium' | 'high';
+export type AnomalyStatus = 'open' | 'resolved' | 'dismissed';
+
+export interface Anomaly {
+  id: string;
+  user: { id: string; firstName: string; lastName: string };
+  kind: AnomalyKind;
+  severity: AnomalySeverity;
+  workDate: string;
+  // Paramètres de la description (instants ISO, minutes, type de pointage…)
+  details: {
+    at?: string; punch?: PunchKind; rule?: AnomalyRule; minutes?: number; maxMinutes?: number;
+    label?: string; start?: string; end?: string; absence?: AbsenceType;
+    plannedMinutes?: number; workedMinutes?: number; overtimeMinutes?: number;
+  };
+  status: AnomalyStatus;
+  resolution: 'justified' | 'accepted' | 'corrected' | null;
+  resolutionNote: string | null;
+  resolvedBy: string | null;
+  resolvedAt: string | null;
+  detectedAt: string;
+}
+
+export interface AnomalyDetail extends Anomaly {
+  events: { action: 'detected' | 'resolved' | 'dismissed' | 'reopened' | 'note'; note: string | null; actor: string | null; at: string }[];
+}
+
+export interface AnomalyList {
+  period: PayPeriod;
+  counts: { open: number; high: number; closed: number };
+  anomalies: Anomaly[];
+}
+
+export type AnomalyDecision =
+  | { action: 'resolve'; resolution: 'justified' | 'accepted'; note?: string }
+  | { action: 'dismiss' | 'reopen'; note?: string };
 
 // Formations (routes/trainings.ts, training-editor.ts, platform-trainings.ts)
 export type TrainingCategory = 'safety' | 'care' | 'health' | 'regulation' | 'hygiene' | 'onboarding' | 'other';

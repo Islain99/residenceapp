@@ -143,6 +143,7 @@ async function authenticateAssistance(request: FastifyRequest, grantId: string):
     .where('residence_id', '=', grant.residence_id)
     .where('user_id', '=', request.user.sub)
     .where('action', '=', 'assistance_view')
+    .where('entity_id', '=', grantId)          // même accès : un nouvel accès journalise ses propres pages
     .where('at', '>', sql<Date>`now() - interval '5 minutes'`)
     .where(sql<boolean>`details->>'route' = ${route} AND details->'params' = ${JSON.stringify(params)}::jsonb`)
     .limit(1)

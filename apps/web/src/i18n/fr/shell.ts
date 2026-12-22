@@ -8,6 +8,8 @@ export default {
     messages: 'Messages',
     agenda: 'Agenda',
     schedule: 'Horaires',
+    timeclock: 'Pointage',
+    presence: 'Présences',
     residents: 'Résidents',
     mar: 'Médicaments',
     incidents: 'Incidents',

@@ -43,6 +43,11 @@ INSERT INTO shift_types (residence_id, label, start_time, end_time, sort_order) 
   ('00000000-0000-4000-8000-000000000001', 'Soir', '15:00', '23:00', 2),
   ('00000000-0000-4000-8000-000000000001', 'Nuit', '23:00', '07:00', 3);
 
+-- Pauses du pointage (sur une base neuve, la migration 0016 passe avant la résidence)
+INSERT INTO break_types (residence_id, label, paid, expected_minutes, max_minutes, sort_order) VALUES
+  ('00000000-0000-4000-8000-000000000001', 'Pause', true,  15, 20, 1),
+  ('00000000-0000-4000-8000-000000000001', 'Repas', false, 30, 60, 2);
+
 -- Horaire de démonstration : semaine en cours et suivante. Chaque préposé
 -- a un quart fixe, 5 jours sur 7 (rotation des congés) ; l'infirmière est
 -- de jour en semaine.
@@ -280,6 +285,10 @@ INSERT INTO shift_types (residence_id, label, start_time, end_time, sort_order) 
   ('00000000-0000-4000-8000-000000000002', 'Jour', '07:00', '15:00', 1),
   ('00000000-0000-4000-8000-000000000002', 'Soir', '15:00', '23:00', 2),
   ('00000000-0000-4000-8000-000000000002', 'Nuit', '23:00', '07:00', 3);
+
+INSERT INTO break_types (residence_id, label, paid, expected_minutes, max_minutes, sort_order) VALUES
+  ('00000000-0000-4000-8000-000000000002', 'Pause', true,  15, 20, 1),
+  ('00000000-0000-4000-8000-000000000002', 'Repas', false, 30, 60, 2);
 
 INSERT INTO conversations (residence_id, kind, title) VALUES
   ('00000000-0000-4000-8000-000000000002', 'team', 'Toute l''équipe'),

@@ -34,6 +34,8 @@ export const PAGE_NEEDS: Record<string, Need[]> = {
   '/messages': [['messaging', 'full'], ['announcements']],
   '/agenda': [['agenda']],
   '/horaires': [['schedule']],
+  '/pointage': [['timeclock']],
+  '/presences': [['timeclock']],
   '/residents': [['residents']],
   '/medicaments': [['mar']],
   '/incidents': [['incidents']],

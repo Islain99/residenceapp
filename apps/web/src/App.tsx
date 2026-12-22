@@ -34,6 +34,12 @@ import { MyAbsencesPage } from './pages/MyAbsencesPage';
 import { ShiftOffersPage } from './pages/ShiftOffersPage';
 import { ShiftTypesPage } from './pages/ShiftTypesPage';
 import { TeamPage } from './pages/TeamPage';
+import { PresencePage } from './pages/PresencePage';
+import { AnomaliesPage } from './pages/AnomaliesPage';
+import { TimesheetDetailPage } from './pages/TimesheetDetailPage';
+import { PresenceLayout, TimesheetsPage } from './pages/TimesheetsPage';
+import { TimeClockPage } from './pages/TimeClockPage';
+import { TimeClockSettingsPage } from './pages/TimeClockSettingsPage';
 import { PlatformAdminsPage } from './pages/platform/PlatformAdminsPage';
 import { PlatformAuditPage } from './pages/platform/PlatformAuditPage';
 import { PlatformHomePage } from './pages/platform/PlatformHomePage';
@@ -136,6 +142,7 @@ const router = createBrowserRouter([
           { path: 'horaires', element: <FeatureGate needs={PAGE_NEEDS['/horaires']!}><SchedulePage /></FeatureGate> },
           { path: 'horaires/mes-absences', element: <FeatureGate needs={[['absences']]}><MyAbsencesPage /></FeatureGate> },
           { path: 'horaires/quarts-offerts', element: <FeatureGate needs={[['absences']]}><ShiftOffersPage /></FeatureGate> },
+          { path: 'pointage', element: <FeatureGate needs={PAGE_NEEDS['/pointage']!}><TimeClockPage /></FeatureGate> },
           { path: 'residents', element: <FeatureGate needs={PAGE_NEEDS['/residents']!}><ResidentsPage /></FeatureGate> },
           { path: 'residents/:id', element: <FeatureGate needs={PAGE_NEEDS['/residents']!}><ResidentPage /></FeatureGate> },
           { path: 'residents/:id/statistiques', element: <FeatureGate needs={[['stats']]}><ResidentStatsPage /></FeatureGate> },
@@ -160,10 +167,21 @@ const router = createBrowserRouter([
                   { path: 'categories', element: <FeatureGate needs={[['journal']]}><CategoriesPage /></FeatureGate> },
                   { path: 'quarts', element: <FeatureGate needs={[['schedule', 'full']]}><ShiftTypesPage /></FeatureGate> },
                   { path: 'absences', element: <FeatureGate needs={[['absences']]}><AbsenceSettingsPage /></FeatureGate> },
+                  { path: 'pointage', element: <FeatureGate needs={[['timeclock', 'full']]}><TimeClockSettingsPage /></FeatureGate> },
                   { path: 'messagerie', element: <AdminMessagesPage /> },
                   { path: 'fonctionnalites', element: <ResidenceFeaturesPage /> },
                   { path: 'assistance', element: <AssistancePage /> },
                   { path: 'audit', element: <AuditPage /> },
+                ],
+              },
+              {
+                path: 'presences',
+                element: <FeatureGate needs={PAGE_NEEDS['/presences']!}><PresenceLayout /></FeatureGate>,
+                children: [
+                  { index: true, element: <PresencePage /> },
+                  { path: 'feuilles', element: <TimesheetsPage /> },
+                  { path: 'feuilles/:userId', element: <TimesheetDetailPage /> },
+                  { path: 'anomalies', element: <AnomaliesPage /> },
                 ],
               },
               { path: 'equipe', element: <Navigate to="/administration/equipe" replace /> },

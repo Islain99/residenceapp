@@ -11,7 +11,7 @@ import type {
   NotePage, Resident, ResidentInput, ResidentSummary, StaffMember,
   AssistanceGrant, NewResidenceInput, OpenAssistanceGrant, PlatformAccount, PlatformAuditPage, PlatformResidence,
   PlatformResidenceDetail, PlatformSecurity, MfaStatus, PushConfig, PushPreferences,
-  ProfileInput, User, FeatureChange, FeatureKey, FeatureLevel, FeatureSettings, PlatformFeatures, ResidenceFeatures,
+  ProfileInput, User, FeatureChange, AnomalyDecision, AnomalyDetail, AnomalyList, BreakType, PresenceBoard, TimesheetDetail, TimesheetList, PunchInput, PunchResult, TimeclockHistory, TimeclockMe, TimeclockSettings, FeatureKey, FeatureLevel, FeatureSettings, PlatformFeatures, ResidenceFeatures,
   Administration, AdministrationInput, DocumentCategory, HealthAlerts, HealthFields, HealthProfile, HealthVersion,
   Incident, IncidentDetail, IncidentInput, IncidentSummary, IncidentType, Mar, Medication, MedicationDetail,
   MedicationInput, ResidentDocument,
@@ -995,3 +995,101 @@ export const usePlatformUsage = (days: 30 | 90, residenceId?: string) =>
     queryFn: () => api<PlatformUsage>('/platform/usage', { query: { days, residenceId } }),
     placeholderData: (previous) => previous,
   });
+
+// ---------------------------------------------------------------------
+// Pointage. L'état est relu chaque minute (et au retour sur l'onglet) :
+// un pointage fait sur un autre appareil apparaît vite.
+// ---------------------------------------------------------------------
+export const useTimeclockMe = (enabled = true) =>
+  useQuery({ queryKey: ['timeclock', 'me'], queryFn: () => api<TimeclockMe>('/timeclock/me'), refetchInterval: 60_000, enabled });
+
+export const useTimeclockHistory = (from: string, to: string) =>
+  useQuery({
+    queryKey: ['timeclock', 'history', from, to],
+    queryFn: () => api<TimeclockHistory>('/timeclock/me/history', { query: { from, to } }),
+    placeholderData: (previous) => previous,
+  });
+
+export function usePunch() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: PunchInput) => api<PunchResult>('/timeclock/punch', { method: 'POST', body: input }),
+    onSuccess: (result) => {
+      client.setQueryData(['timeclock', 'me'], result);
+      void client.invalidateQueries({ queryKey: ['timeclock', 'history'] });
+    },
+  });
+}
+
+export const useTimeclockSettings = () =>
+  useQuery({ queryKey: ['timeclock', 'settings'], queryFn: () => api<TimeclockSettings>('/timeclock/settings') });
+
+export function useSaveTimeclockSettings() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: Partial<Omit<TimeclockSettings, 'geofence'>> & { geofence?: Partial<TimeclockSettings['geofence']> }) =>
+      api<TimeclockSettings>('/timeclock/settings', { method: 'PATCH', body: input }),
+    onSuccess: () => invalidate('timeclock'),
+  });
+}
+
+export const useBreakTypes = (all = false) =>
+  useQuery({ queryKey: ['timeclock', 'break-types', all], queryFn: () => api<BreakType[]>('/timeclock/break-types', { query: { all } }) });
+
+export function useSaveBreakType(id?: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: Partial<Omit<BreakType, 'id'>>) =>
+      id
+        ? api<BreakType>(`/timeclock/break-types/${id}`, { method: 'PATCH', body: input })
+        : api<BreakType>('/timeclock/break-types', { method: 'POST', body: input }),
+    onSuccess: () => invalidate('timeclock'),
+  });
+}
+// Présences (responsable) : relues toutes les 30 s
+export const usePresence = () =>
+  useQuery({ queryKey: ['timeclock', 'presence'], queryFn: () => api<PresenceBoard>('/timeclock/presence'), refetchInterval: 30_000 });
+// Feuilles de temps (responsable)
+export const useTimesheets = (period?: string) =>
+  useQuery({
+    queryKey: ['timeclock', 'timesheets', period],
+    queryFn: () => api<TimesheetList>('/timesheets', { query: { period } }),
+    placeholderData: (previous) => previous,
+  });
+
+export const useTimesheet = (userId: string, period?: string) =>
+  useQuery({
+    queryKey: ['timeclock', 'timesheet', userId, period],
+    queryFn: () => api<TimesheetDetail>(`/timesheets/${userId}`, { query: { period } }),
+  });
+
+// Anomalies (responsable) : détectées par l'API à chaque lecture
+export const useAnomalies = (period: string | undefined, status: 'open' | 'closed' | 'all', userId?: string) =>
+  useQuery({
+    queryKey: ['timeclock', 'anomalies', period, status, userId],
+    queryFn: () => api<AnomalyList>('/timeclock/anomalies', { query: { period, status, userId } }),
+    placeholderData: (previous) => previous,
+  });
+
+export const useAnomaly = (id: string | null) =>
+  useQuery({
+    queryKey: ['timeclock', 'anomaly', id],
+    queryFn: () => api<AnomalyDetail>(`/timeclock/anomalies/${id}`),
+    enabled: Boolean(id),
+  });
+
+export function useDecideAnomaly() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: AnomalyDecision }) => {
+      const { action, ...body } = decision;
+      return api<AnomalyDetail>(`/timeclock/anomalies/${id}/${action}`, { method: 'POST', body });
+    },
+    onSuccess: (result) => {
+      client.setQueryData(['timeclock', 'anomaly', result.id], result);
+      void client.invalidateQueries({ queryKey: ['timeclock', 'anomalies'] });
+      void client.invalidateQueries({ queryKey: ['timeclock', 'timesheets'] });
+      void client.invalidateQueries({ queryKey: ['timeclock', 'timesheet'] });
+    },
+  });
+}

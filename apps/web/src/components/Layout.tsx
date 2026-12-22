@@ -16,7 +16,9 @@ import { OfflineBanner } from './OfflineBanner';
 import { TourHost, TourOffer } from './Tour';
 
 type NavLabel = keyof typeof shellFr.nav;
-interface NavItem { to: string; label: NavLabel; icon: NavIconName; end: boolean }
+// employeesOnly : pas pour la responsable (le pointage : elle ne pointe pas)
+// managerOnly : la responsable seulement (présences)
+interface NavItem { to: string; label: NavLabel; icon: NavIconName; end: boolean; employeesOnly?: boolean; managerOnly?: boolean }
 
 const LINKS: NavItem[] = [
   { to: '/', label: 'handover', icon: 'releve', end: true },
@@ -25,6 +27,8 @@ const LINKS: NavItem[] = [
   { to: '/messages', label: 'messages', icon: 'messages', end: false },
   { to: '/agenda', label: 'agenda', icon: 'agenda', end: false },
   { to: '/horaires', label: 'schedule', icon: 'horaires', end: false },
+  { to: '/pointage', label: 'timeclock', icon: 'pointage', end: false, employeesOnly: true },
+  { to: '/presences', label: 'presence', icon: 'pointage', end: false, managerOnly: true },
   { to: '/residents', label: 'residents', icon: 'residents', end: false },
   { to: '/medicaments', label: 'mar', icon: 'medicaments', end: false },
   { to: '/incidents', label: 'incidents', icon: 'incidents', end: false },
@@ -164,12 +168,17 @@ export function Layout() {
   // Modules masqués pour cette personne (fonctionnalités activables) ; en
   // assistance, la messagerie reste privée (l'API la refuse aussi)
   const base = LINKS.filter((l) => canAny(PAGE_NEEDS[l.to]!) && !(assistance && l.to === '/messages')
+    && !(l.employeesOnly && user.role === 'responsable') && !(l.managerOnly && user.role !== 'responsable')
     && (l.to !== '/statistiques' || isSupervisor(user.role)));
   const links = user.role === 'responsable' ? [...base, ADMIN_LINK] : base;
-  const mobileMain = links.filter((l) => MOBILE_MAIN.includes(l.to));
+  // Employé qui pointe : Pointage (tous les jours) prend la place de Résidents,
+  // qui passe dans « Plus »
+  const mainPaths = links.some((l) => l.to === '/pointage')
+    ? [...MOBILE_MAIN.filter((to) => to !== '/residents'), '/pointage'] : MOBILE_MAIN;
+  const mobileMain = links.filter((l) => mainPaths.includes(l.to));
   // « Mon profil » : rond avec les initiales en haut, et aussi dans « Plus » sur téléphone
   const mobileMore: { to: string; label: string; icon: NavIconName; tour: string }[] = [
-    ...links.filter((l) => !MOBILE_MAIN.includes(l.to)).map((l) => ({ to: l.to, label: t(`shell.nav.${l.label}`), icon: l.icon, tour: `nav-${l.label}` })),
+    ...links.filter((l) => !mainPaths.includes(l.to)).map((l) => ({ to: l.to, label: t(`shell.nav.${l.label}`), icon: l.icon, tour: `nav-${l.label}` })),
     ...(assistance ? [] : [{ to: '/compte', label: t('shell.nav.profile'), icon: 'profil' as const, tour: 'nav-profile' }]),
     { to: '/aide', label: t('help.nav'), icon: 'aide', tour: 'nav-help' },
   ];

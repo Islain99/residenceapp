@@ -14,6 +14,7 @@ import platform from './platform';
 import residents from './residents';
 import schedule from './schedule';
 import shell from './shell';
+import timeclock from './timeclock';
 import trainings from './trainings';
 
-export default { common, auth, shell, journal, residents, agenda, schedule, messages, admin, account, platform, help, health, absences, stats, trainings };
+export default { common, auth, shell, journal, residents, agenda, schedule, messages, admin, account, platform, help, health, absences, stats, timeclock, trainings };

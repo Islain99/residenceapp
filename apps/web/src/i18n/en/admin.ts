@@ -8,6 +8,7 @@ export default {
     categories: 'Categories',
     shifts: 'Shifts',
     absences: 'Absences',
+    timeclock: 'Time clock',
     messaging: 'Messaging',
     features: 'Features',
     assistance: 'Support',
