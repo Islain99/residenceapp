@@ -32,7 +32,7 @@ export default {
   clickDay: 'Click a day to open its week.',
   dayOff: 'Day off',
   openWeek: '{{day}}: open the week',
-  today: ' — today',
+  today: ', today',
   nextDay: ' (next day)',
   noStaff: 'No staff.',
   employee: 'Employee',

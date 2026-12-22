@@ -56,7 +56,7 @@ export function TrainingTeamPage() {
 
       <section className="mb-8" aria-labelledby="assignments">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="assignments" className="text-lg font-semibold">{t('trainings.team.assignments')}</h2>
+          <h2 id="assignments" className="text-xl font-bold">{t('trainings.team.assignments')}</h2>
           {tr.status === 'published' && <Button variant="primary" onClick={() => setAssigning(true)}>{t('trainings.team.assign')}</Button>}
         </div>
         <ErrorMessage error={assignments.error} />
@@ -84,7 +84,7 @@ export function TrainingTeamPage() {
 
       <section aria-labelledby="people">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="people" className="text-lg font-semibold">{t('trainings.team.people')}</h2>
+          <h2 id="people" className="text-xl font-bold">{t('trainings.team.people')}</h2>
           {tr.status === 'published' && <Button onClick={() => setRecording('pick')}>{t('trainings.team.record')}</Button>}
         </div>
         <ErrorMessage error={people.error ?? error} />
@@ -111,14 +111,14 @@ export function TrainingTeamPage() {
                 <div className="flex shrink-0 flex-wrap gap-2">
                   {state.completion && (
                     <>
-                      <Button className="min-h-9 text-xs" onClick={() => { setError(null); downloadCertificate(state.completion!.id, tr.title).catch(setError); }}>
+                      <Button className="min-h-10 text-xs" onClick={() => { setError(null); downloadCertificate(state.completion!.id, tr.title).catch(setError); }}>
                         {t('trainings.team.certificate')}
                       </Button>
-                      <Button className="min-h-9 text-xs" onClick={() => setRevoking({ person, state })}>{t('trainings.team.revoke')}</Button>
+                      <Button className="min-h-10 text-xs" onClick={() => setRevoking({ person, state })}>{t('trainings.team.revoke')}</Button>
                     </>
                   )}
                   {tr.validityMonths && state.status !== 'done' && (
-                    <Button className="min-h-9 text-xs" onClick={() => setRecording(person)}>{t('trainings.record.submit')}</Button>
+                    <Button className="min-h-10 text-xs" onClick={() => setRecording(person)}>{t('trainings.record.submit')}</Button>
                   )}
                 </div>
               </Card>
@@ -239,7 +239,7 @@ function RevokeDialog({ completionId, person, onClose }: { completionId: string;
   const revoke = useRevokeCompletion();
   const [reason, setReason] = useState('');
   return (
-    <Dialog open onClose={onClose} title={`${t('trainings.team.revokeTitle')} — ${fullName(person)}`}>
+    <Dialog open onClose={onClose} title={`${t('trainings.team.revokeTitle')}, ${fullName(person)}`}>
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); revoke.mutate({ id: completionId, reason }, { onSuccess: onClose }); }}>
         <p className="text-sm text-muted">{t('trainings.team.revokeHint')}</p>
         <TextArea label={t('trainings.team.reason')} required maxLength={500} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />

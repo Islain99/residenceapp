@@ -65,7 +65,7 @@ export function TrainingPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[18rem_1fr]">
         <section aria-labelledby="content-title">
-          <h2 id="content-title" className="mb-2 text-lg font-semibold">{t('trainings.view.content')}</h2>
+          <h2 id="content-title" className="mb-2 text-xl font-bold">{t('trainings.view.content')}</h2>
           {training.files.length === 0 && <p className="text-sm text-muted">{t('trainings.view.noContent')}</p>}
           <ol className="flex flex-col gap-1">
             {training.files.map((f, i) => (
@@ -212,7 +212,7 @@ function Quiz({ training, unlocked, counted }: { training: TrainingView; unlocke
 
   return (
     <section id="quiz" aria-labelledby="quiz-title" className="mt-8">
-      <h2 id="quiz-title" className="text-lg font-semibold">{t('trainings.quiz.title')}</h2>
+      <h2 id="quiz-title" className="text-xl font-bold">{t('trainings.quiz.title')}</h2>
       <p className="mb-3 text-sm text-muted">
         {t('trainings.quiz.intro', { count: training.questions.length, score: training.passingScore })}
         {training.lastAttempt && !result && ` · ${t('trainings.quiz.lastAttempt', { score: training.lastAttempt.score })}`}

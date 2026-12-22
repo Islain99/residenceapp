@@ -21,7 +21,7 @@ export function AdminMessagesPage() {
       />
       {conversations.isPending ? <Loading /> : conversations.isError ? <ErrorMessage error={conversations.error} /> :
         conversations.data.length === 0 ? <EmptyState>{t('messages.admin.empty')}</EmptyState> : (
-          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+          <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
             {conversations.data.map((c) => (
               <li key={c.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">

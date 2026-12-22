@@ -30,7 +30,7 @@ export default {
   clickDay: 'Cliquez sur un jour pour ouvrir sa semaine.',
   dayOff: 'Congé',
   openWeek: '{{day}} : ouvrir la semaine',
-  today: ' — aujourd’hui',
+  today: ', aujourd’hui',
   nextDay: ' (lendemain)',
   noStaff: 'Aucun employé.',
   employee: 'Employé',

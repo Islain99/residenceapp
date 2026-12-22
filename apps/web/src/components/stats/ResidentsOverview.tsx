@@ -66,7 +66,7 @@ function Overview({ stats: s }: { stats: ResidenceResidentsStats }) {
       <Watch rows={s.residents} />
 
       <Card className="p-5">
-        <h2 className="mb-2 text-lg font-semibold">{unit === 'month' ? t('stats.residents.byDay') : t('stats.residents.byMonth')}</h2>
+        <h2 className="mb-2 text-xl font-bold">{unit === 'month' ? t('stats.residents.byDay') : t('stats.residents.byMonth')}</h2>
         <PreviousLegend
           currentLabel={unit === 'month' ? t('residents.stats.currentMonth') : t('residents.stats.currentYear')}
           previousLabel={unit === 'month' ? t('residents.stats.lastMonth') : t('residents.stats.lastYear')} />
@@ -78,7 +78,7 @@ function Overview({ stats: s }: { stats: ResidenceResidentsStats }) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-5">
-          <h2 className="mb-4 text-lg font-semibold">{t('stats.residents.byCategory')}</h2>
+          <h2 className="mb-4 text-xl font-bold">{t('stats.residents.byCategory')}</h2>
           <CompareBars
             rows={s.categories.map((c) => ({ key: c.id, label: c.label, current: c.count, previous: c.previousCount }))}
             currentLabel={unit === 'month' ? t('residents.stats.currentMonth') : t('residents.stats.currentYear')}
@@ -86,7 +86,7 @@ function Overview({ stats: s }: { stats: ResidenceResidentsStats }) {
         </Card>
         <Card className="flex flex-col gap-5 p-5">
           <div>
-            <h2 className="text-lg font-semibold">{t('stats.residents.occupation')}</h2>
+            <h2 className="text-xl font-bold">{t('stats.residents.occupation')}</h2>
             <p className="text-sm text-muted">{t('stats.residents.occupationHint')}</p>
           </div>
           <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -188,7 +188,7 @@ function ResidentTable({ rows }: { rows: Row[] }) {
   if (rows.length === 0) return <EmptyState>{t('stats.residents.empty')}</EmptyState>;
   return (
     <Card className="p-5">
-      <h2 className="text-lg font-semibold">{t('stats.residents.table')}</h2>
+      <h2 className="text-xl font-bold">{t('stats.residents.table')}</h2>
       <p className="mb-3 text-sm text-muted">{t('stats.residents.tableHint')}</p>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[34rem] text-sm">

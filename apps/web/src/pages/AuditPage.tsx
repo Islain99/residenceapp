@@ -83,7 +83,7 @@ export function AuditPage() {
       {audit.isPending ? <Loading /> : audit.isError ? <ErrorMessage error={audit.error} /> :
         items.length === 0 ? <EmptyState>{t('admin.audit.empty')}</EmptyState> : (
           <>
-            <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+            <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
               {items.map((entry) => (
                 <li key={entry.id} className="flex flex-col gap-1 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-4">
                   <time dateTime={entry.at} className="shrink-0 text-xs text-muted sm:w-44">{formatFull(entry.at)}</time>

@@ -145,7 +145,7 @@ export function TourHost() {
         <p className="text-xs font-medium text-muted" aria-live="polite">
           {t('help.tour.progress', { n: tour.step + 1, total: steps.length })}
         </p>
-        <h2 className="mt-1 text-lg font-semibold">{t(`help.tour.steps.${step.key}.title`)}</h2>
+        <h2 className="mt-1 text-xl font-bold">{t(`help.tour.steps.${step.key}.title`)}</h2>
         <p className="mt-1 text-sm">{t(`help.tour.steps.${step.key}.body`)}</p>
         {/* Avancement : un trait par étape */}
         <div aria-hidden className="mt-3 flex gap-1">

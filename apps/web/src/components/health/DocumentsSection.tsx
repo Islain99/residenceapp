@@ -28,8 +28,8 @@ export function DocumentsSection({ residentId, active }: { residentId: string; a
   return (
     <section className="mt-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{t('health.documents.title')}</h2>
-        {manage && active && <Button className="min-h-9" onClick={() => setDialog({ kind: 'add' })}>{t('health.documents.add')}</Button>}
+        <h2 className="text-xl font-bold">{t('health.documents.title')}</h2>
+        {manage && active && <Button className="min-h-10" onClick={() => setDialog({ kind: 'add' })}>{t('health.documents.add')}</Button>}
       </div>
       {docs.isPending ? <Loading /> : docs.isError ? <ErrorMessage error={docs.error} /> : !docs.data.length
         ? <EmptyState>{t('health.documents.none')}</EmptyState> : (
@@ -68,7 +68,7 @@ function DocumentItem({ doc: d, manage, onArchive }: { doc: ResidentDocument; ma
     }
   }
   return (
-    <li className={cx('rounded-xl border border-line bg-surface p-4', archived && 'opacity-70')}>
+    <li className={cx('row', archived && 'opacity-70')}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className={cx('font-semibold', archived && 'line-through')}>{d.title}</p>
@@ -85,8 +85,8 @@ function DocumentItem({ doc: d, manage, onArchive }: { doc: ResidentDocument; ma
           <ErrorMessage error={error} />
         </div>
         <div className="flex gap-2 sm:shrink-0">
-          <Button className="min-h-9" busy={busy} onClick={download}>{t('health.documents.download')}</Button>
-          {manage && !archived && <Button variant="ghost" className="min-h-9" onClick={onArchive}>{t('health.documents.archive')}</Button>}
+          <Button className="min-h-10" busy={busy} onClick={download}>{t('health.documents.download')}</Button>
+          {manage && !archived && <Button variant="ghost" className="min-h-10" onClick={onArchive}>{t('health.documents.archive')}</Button>}
         </div>
       </div>
     </li>

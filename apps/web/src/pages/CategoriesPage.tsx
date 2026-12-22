@@ -84,7 +84,7 @@ function CategoryRow({ category, previous, next }: {
   }
 
   return (
-    <li className="rounded-xl border border-line bg-surface p-3">
+    <li className="row">
       {editing ? (
         <form onSubmit={rename} className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="flex-1">
@@ -108,7 +108,7 @@ function CategoryRow({ category, previous, next }: {
               <Button variant="ghost" aria-label={t('admin.categories.down', { label: category.label })} disabled={!next || update.isPending}
                 onClick={() => next && swap(next, 1)}>↓</Button>
               <Button variant="ghost" onClick={() => setEditing(true)}>{t('admin.categories.rename')}</Button>
-              <Button variant="ghost" className="text-danger" busy={update.isPending}
+              <Button variant="ghost" className="text-danger!" busy={update.isPending}
                 onClick={() => update.mutate({ id: category.id, isActive: false })}>{t('admin.categories.disable')}</Button>
             </>
           )}

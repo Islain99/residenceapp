@@ -26,8 +26,8 @@ export function StatisticsPage({ tab }: { tab: 'residents' | 'incidents' }) {
         <nav aria-label={t('stats.tabs.label')} className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
           {tabs.map((x) => (
             <NavLink key={x.key} to={x.to} end
-              className={({ isActive }) => cx('-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium',
-                isActive ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink')}>
+              className={({ isActive }) => cx('-mb-px whitespace-nowrap border-b-3 px-3 py-3 font-medium',
+                isActive ? 'border-primary text-ink' : 'border-transparent text-muted hover:text-ink')}>
               {x.label}
             </NavLink>
           ))}

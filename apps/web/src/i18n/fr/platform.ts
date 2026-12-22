@@ -1,8 +1,8 @@
 // Administration de la plateforme (rôle admin)
 export default {
   types: {
-    RPA: 'RPA — résidence privée pour aînés',
-    RI: 'RI — ressource intermédiaire',
+    RPA: 'RPA : résidence privée pour aînés',
+    RI: 'RI : ressource intermédiaire',
   },
   timezones: {
     'America/Toronto': 'Heure de l’Est (Québec, Ontario)',
@@ -213,13 +213,13 @@ export default {
     previewRead: '{{module}} (consultation)',
     changes_one: '{{count}} changement à enregistrer',
     changes_other: '{{count}} changements à enregistrer',
-    change: '{{role}} — {{module}} : {{from}} → {{to}}',
+    change: '{{role}}, {{module}} : {{from}} → {{to}}',
     noChanges: 'Aucun changement.',
     save: 'Enregistrer',
     reset: 'Annuler les changements',
     confirmTitle: 'Conséquences des dépendances',
     confirmIntro: 'Ces modules seront aussi masqués, car ils dépendent d’un module que vous retirez :',
-    confirmItem: '{{role}} — {{module}} (dépend de {{blockers}})',
+    confirmItem: '{{role}}, {{module}} (dépend de {{blockers}})',
     confirm: 'Enregistrer quand même',
     saved_one: 'Fonctionnalités enregistrées. {{count}} responsable prévenue par courriel.',
     saved_other: 'Fonctionnalités enregistrées. {{count}} responsables prévenues par courriel.',

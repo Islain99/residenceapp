@@ -13,8 +13,8 @@ import { isSupervisor, useUser } from '../auth/session';
 import { AppointmentItem } from '../components/Appointments';
 import { FollowUpItem } from '../components/FollowUps';
 import { NoteCard } from '../components/NoteCard';
-import { Badge, Button, EmptyState, ErrorMessage, Loading, PageHeader } from '../components/ui';
-import { formatDate, formatWhen, fullName } from '../lib/format';
+import { Badge, Button, EmptyState, ErrorMessage, Loading } from '../components/ui';
+import { formatDate, formatDayHeading, formatWhen, fullName } from '../lib/format';
 import { formatShiftTimes } from '../lib/schedule';
 
 export function HandoverPage() {
@@ -24,6 +24,7 @@ export function HandoverPage() {
   const ack = useAcknowledgeHandover();
   const { can } = useAccess();   // sections des modules masqués : absentes
   const [done, setDone] = useState(false);
+  const [today] = useState(() => new Date());
 
   if (handover.isPending) return <Loading />;
   if (handover.isError) return <ErrorMessage error={handover.error} />;
@@ -33,6 +34,16 @@ export function HandoverPage() {
   const others = h.notes.filter((n) => !n.isPriority);
   const pending = priority.filter((n) => !n.readByMe).length;   // consignes à confirmer d'abord
 
+  // Ce qui s'est passé, en une phrase ; ce qui est à zéro n'est pas dit
+  const overdue = h.followUps.some((f) => f.isOverdue);
+  const summary = [
+    { text: t('journal.handover.notes', { count: h.counts.notes }), className: 'font-semibold' },
+    ...(h.counts.priority ? [{ text: t('journal.handover.priority', { count: h.counts.priority }), className: 'font-semibold text-priority' }] : []),
+    ...(h.counts.unread ? [{ text: t('journal.handover.unread', { count: h.counts.unread }), className: 'font-semibold' }] : []),
+    ...(can('followUps') && h.followUps.length
+      ? [{ text: t('journal.handover.followUps', { count: h.followUps.length }), className: overdue ? 'font-semibold text-danger' : 'font-semibold' }] : []),
+  ];
+
   async function acknowledge() {
     await ack.mutateAsync(h.generatedAt);
     setDone(true);
@@ -41,87 +52,88 @@ export function HandoverPage() {
 
   return (
     <>
-      <PageHeader
-        title={t('journal.handover.hello', { name: user.firstName })}
-        subtitle={h.lastHandoverAt
-          ? t('journal.handover.since', { when: formatWhen(h.since) })
-          : t('journal.handover.first')}
-      />
+      <header className="mb-8">
+        <p className="text-muted first-letter:uppercase">{formatDayHeading(today)}</p>
+        <h1 className="mt-1 text-3xl font-bold tracking-tight md:text-5xl">{t('journal.handover.hello', { name: user.firstName })}</h1>
+        <p className="mt-4 text-lg">
+          {summary.map((part, i) => <span key={part.text}>{i > 0 && ', '}<span className={part.className}>{part.text}</span></span>)}
+          {'. '}
+          <span className="text-muted">
+            {h.lastHandoverAt ? t('journal.handover.since', { when: formatWhen(h.since) }) : t('journal.handover.first')}
+          </span>
+        </p>
+      </header>
 
       {done && (
-        <p role="status" className="mb-4 rounded-lg bg-positive-soft px-4 py-3 text-sm font-medium text-positive">
+        <p role="status" className="mb-6 rounded-lg bg-positive-soft px-4 py-3 font-medium text-positive">
           {t('journal.handover.confirmed')}
         </p>
       )}
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        <Badge tone="info">{t('journal.handover.notes', { count: h.counts.notes })}</Badge>
-        <Badge tone="priority">{t('journal.handover.priority', { count: h.counts.priority })}</Badge>
-        <Badge>{t('journal.handover.unread', { count: h.counts.unread })}</Badge>
-        {can('followUps') && (
-          <Badge tone={h.followUps.some((f) => f.isOverdue) ? 'danger' : 'neutral'}>
-            {t('journal.handover.followUps', { count: h.followUps.length })}
-          </Badge>
-        )}
-      </div>
-
       <PushPrompt />
       <AnnouncementsToConfirm />
-      {can('absences') && isSupervisor(user.role) && <ShiftsToFill />}
 
       {priority.length > 0 && (
-        <section className="mb-8">
-          <h2 className="mb-1 text-lg font-semibold text-priority">{t('journal.handover.priorityTitle')}</h2>
-          <p className="mb-3 text-sm text-muted">
+        <section className="mb-10">
+          <h2 className="text-2xl font-bold text-priority">{t('journal.handover.priorityTitle')}</h2>
+          <p className="mt-1 mb-3 text-muted">
             {pending > 0
               ? t('journal.handover.priorityPending', { count: pending })
               : t('journal.handover.priorityAllRead')}
           </p>
-          <div className="flex flex-col gap-3">{priority.map((n) => <NoteCard key={n.id} note={n} />)}</div>
+          <div>{priority.map((n) => <NoteCard key={n.id} note={n} />)}</div>
         </section>
       )}
 
-      {h.appointments.length > 0 && (
-        <section className="mb-8">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">{t('journal.handover.appointments')}</h2>
-            {can('agenda') && <Link to="/agenda" className="text-sm text-primary hover:underline">{t('journal.handover.agendaLink')}</Link>}
-          </div>
-          <ul className="flex flex-col gap-2">{h.appointments.map((a) => <AppointmentItem key={a.id} appointment={a} showDate />)}</ul>
-        </section>
-      )}
+      {/* Grand écran : ce qui est à faire à droite, à côté des notes. Ailleurs,
+          ce qui est à faire passe avant les notes. */}
+      <div className="grid gap-x-12 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="xl:order-2">
+          {can('absences') && isSupervisor(user.role) && <ShiftsToFill />}
 
-      {can('followUps') && (
-        <section className="mb-8">
-          <h2 className="mb-3 text-lg font-semibold">{t('journal.handover.followUpsTitle')}</h2>
-          {h.followUps.length === 0
-            ? <EmptyState>{t('journal.handover.noFollowUps')}</EmptyState>
-            : <ul className="flex flex-col gap-3">{h.followUps.map((f) => <FollowUpItem key={f.id} followUp={f} />)}</ul>}
-        </section>
-      )}
+          {can('followUps') && (
+            <section className="mb-10">
+              <h2 className="mb-3 text-xl font-bold">{t('journal.handover.followUpsTitle')}</h2>
+              {h.followUps.length === 0
+                ? <EmptyState>{t('journal.handover.noFollowUps')}</EmptyState>
+                : <ul>{h.followUps.map((f) => <FollowUpItem key={f.id} followUp={f} />)}</ul>}
+            </section>
+          )}
 
-      <section className="mb-8">
-        <h2 className="mb-3 text-lg font-semibold">{t('journal.handover.newNotes')}</h2>
-        {others.length === 0
-          ? <EmptyState>{t('journal.handover.noNewNotes')}</EmptyState>
-          : <div className="flex flex-col gap-3">{others.map((n) => <NoteCard key={n.id} note={n} />)}</div>}
-        {h.truncated && (
-          <p className="mt-3 text-sm text-muted">
-            {t('journal.handover.truncated')} <Link to="/journal" className="text-primary underline">{t('journal.handover.seeJournal')}</Link>
-          </p>
-        )}
-      </section>
+          {h.appointments.length > 0 && (
+            <section className="mb-10">
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h2 className="text-xl font-bold">{t('journal.handover.appointments')}</h2>
+                {can('agenda') && <Link to="/agenda" className="shrink-0 text-primary hover:underline">{t('journal.handover.agendaLink')}</Link>}
+              </div>
+              <ul>{h.appointments.map((a) => <AppointmentItem key={a.id} appointment={a} showDate />)}</ul>
+            </section>
+          )}
+        </div>
+
+        <section className="mb-10">
+          <h2 className="mb-3 text-xl font-bold">{t('journal.handover.newNotes')}</h2>
+          {others.length === 0
+            ? <EmptyState>{t('journal.handover.noNewNotes')}</EmptyState>
+            : <div>{others.map((n) => <NoteCard key={n.id} note={n} />)}</div>}
+          {h.truncated && (
+            <p className="mt-3 text-muted">
+              {t('journal.handover.truncated')} <Link to="/journal" className="text-primary underline">{t('journal.handover.seeJournal')}</Link>
+            </p>
+          )}
+        </section>
+      </div>
 
       {/* Téléphone : espace réservé sous la dernière note, que la barre fixe ne cache pas */}
       <div aria-hidden className="h-24 md:hidden" />
       {/* Barre de confirmation. Téléphone : fixée juste au-dessus de la barre du
-          bas (--nav-h), même quand la relève est courte. Ordinateur : carte
+          bas (--nav-h), même quand la relève est courte. Ordinateur : bande
           collée au bas de l'écran en défilant. */}
-      <div className="fixed inset-x-0 bottom-[var(--nav-h)] z-[5] flex flex-col items-center gap-1 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:sticky md:inset-x-auto md:bottom-4 md:rounded-xl md:border md:shadow-lg">
-        <Button data-tour="handover-ack" variant="primary" className="w-full sm:w-auto" busy={ack.isPending} disabled={pending > 0} onClick={acknowledge}>
+      <div className="fixed inset-x-0 bottom-[var(--nav-h)] z-[5] flex flex-col items-center gap-x-5 gap-y-1 border-t border-line bg-surface px-4 py-3 md:sticky md:inset-x-auto md:bottom-0 md:-mx-8 md:flex-row md:px-8 md:py-4">
+        <Button data-tour="handover-ack" variant="primary" className="min-h-12 w-full shrink-0 px-6 text-base whitespace-nowrap sm:w-auto" busy={ack.isPending} disabled={pending > 0} onClick={acknowledge}>
           {t('journal.handover.acknowledge')}
         </Button>
-        <p className="text-center text-xs text-muted">
+        <p className="text-center text-sm text-muted md:text-left">
           {pending > 0
             ? t('journal.handover.confirmFirst', { count: pending })
             : t('journal.handover.willMarkRead')}
@@ -142,17 +154,17 @@ function AnnouncementsToConfirm() {
   const pending = summary.data?.announcements ?? [];
   if (pending.length === 0) return null;
   return (
-    <section className="mb-8">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-priority">{t('journal.handover.announcementsTitle')}</h2>
-        {can('messaging', 'full') && <Link to={`/messages/${pending[0]!.conversationId}`} className="text-sm text-primary hover:underline">{t('journal.handover.announcementsLink')}</Link>}
+    <section className="mb-10">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="text-2xl font-bold text-priority">{t('journal.handover.announcementsTitle')}</h2>
+        {can('messaging', 'full') && <Link to={`/messages/${pending[0]!.conversationId}`} className="shrink-0 text-primary hover:underline">{t('journal.handover.announcementsLink')}</Link>}
       </div>
-      <ul className="flex flex-col gap-3">
+      <ul>
         {pending.map((m) => (
-          <li key={m.id} className="rounded-xl border border-l-4 border-priority/60 bg-surface p-4">
-            <p className="mb-1 text-sm"><span className="font-semibold">{fullName(m.author)}</span> <span className="text-muted">{formatWhen(m.createdAt)}</span></p>
-            <p className="whitespace-pre-wrap break-words">{m.body}</p>
-            <Button variant="primary" className="mt-3 min-h-9" busy={ack.isPending && ack.variables === m.id} onClick={() => ack.mutate(m.id)}>
+          <li key={m.id} className="row">
+            <p className="mb-1"><span className="font-semibold">{fullName(m.author)}</span> <span className="text-muted">{formatWhen(m.createdAt)}</span></p>
+            <p className="max-w-[72ch] text-lg whitespace-pre-wrap break-words">{m.body}</p>
+            <Button variant="primary" className="mt-3" busy={ack.isPending && ack.variables === m.id} onClick={() => ack.mutate(m.id)}>
               {t('journal.handover.announcementRead')}
             </Button>
           </li>
@@ -173,16 +185,16 @@ function ShiftsToFill() {
   const soon = uncovered.data?.filter((s) => new Date(s.startsAt).getTime() - now < 24 * 3_600_000) ?? [];
   if (soon.length === 0) return null;
   return (
-    <section className="mb-8">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-danger">{t('absences.handover.title')}</h2>
+    <section className="mb-10">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="text-xl font-bold text-danger">{t('absences.handover.title')}</h2>
         {user.role === 'responsable' && (
-          <Link to="/horaires/absences?section=uncovered" className="text-sm text-primary hover:underline">{t('absences.handover.manage')}</Link>
+          <Link to="/horaires/absences?section=uncovered" className="shrink-0 text-primary hover:underline">{t('absences.handover.manage')}</Link>
         )}
       </div>
-      <ul className="flex flex-col gap-2">
+      <ul>
         {soon.map((s) => (
-          <li key={s.shiftId} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+          <li key={s.shiftId} className="row flex flex-wrap items-center gap-2">
             <span className="first-letter:uppercase">
               {t('absences.handover.item', { date: formatDate(s.workDate), times: formatShiftTimes(s.startTime, s.endTime), type: s.shiftType, name: fullName(s.absentUser) })}
             </span>

@@ -9,6 +9,7 @@ import { useUser } from '../auth/session';
 import {
   ConversationAvatar, ConversationListItem, GroupDialog, NewConversationDialog, Thread,
 } from '../components/messaging';
+import { NavIcon } from '../components/NavIcon';
 import { Button, ErrorMessage, Loading } from '../components/ui';
 import { cx } from '../lib/cx';
 import { conversationSubtitle, conversationTitle } from '../lib/messaging';
@@ -21,11 +22,11 @@ export function MessagesPage() {
   const [creating, setCreating] = useState(false);
 
   return (
-    // Hauteur fixe : seul le fil défile (en-tête 56 px, barre du bas 64 px sur téléphone)
-    <div className="-my-6 flex h-[calc(100dvh-3.5rem-var(--nav-h))] gap-4 py-3 md:h-[calc(100dvh-3.5rem)] md:py-6">
-      <aside className={cx('flex min-h-0 w-full flex-col md:w-80 md:shrink-0', id && 'hidden md:flex')}>
+    // Hauteur fixe : seul le fil défile (en-tête 56 px sur téléphone, barre du bas 64 px sur téléphone)
+    <div className="-my-6 flex h-[calc(100dvh-3.5rem-var(--nav-h))] gap-6 py-3 md:-my-9 md:h-dvh md:py-0">
+      <aside className={cx('flex min-h-0 w-full flex-col md:w-72 md:shrink-0 md:py-9 xl:w-88', id && 'hidden md:flex')}>
         <div className="mb-3 flex items-center justify-between">
-          <h1 className="text-2xl font-bold">{t('messages.title')}</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('messages.title')}</h1>
           {can('messaging', 'full') && <Button data-tour="messages-new" variant="primary" className="min-h-10" onClick={() => setCreating(true)}>{t('messages.new')}</Button>}
         </div>
         {conversations.isPending ? <Loading /> : conversations.isError ? <ErrorMessage error={conversations.error} /> : (
@@ -35,7 +36,7 @@ export function MessagesPage() {
         )}
       </aside>
 
-      <section className={cx('min-h-0 flex-1 flex-col rounded-2xl border-line md:flex md:border md:bg-surface md:px-3', id ? 'flex' : 'hidden')}>
+      <section className={cx('min-h-0 flex-1 flex-col border-line md:flex md:border-l md:py-6 md:pl-6', id ? 'flex' : 'hidden')}>
         {id ? <ConversationView key={id} id={id} /> : (
           <div className="m-auto max-w-sm text-center text-muted">
             <p className="mb-3">{t('messages.choose')}</p>
@@ -66,13 +67,13 @@ function ConversationView({ id }: { id: string }) {
   return (
     <>
       <header className="flex items-center gap-3 border-b border-line py-3">
-        <Link to="/messages" className="rounded-lg px-2 py-1 text-xl text-primary md:hidden" aria-label={t('messages.backToList')}>←</Link>
+        <Link to="/messages" className="-ml-2 flex size-11 items-center justify-center text-primary md:hidden" aria-label={t('messages.backToList')}><NavIcon name="gauche" /></Link>
         <ConversationAvatar conversation={conversation} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-semibold">{conversationTitle(conversation)}</h2>
           <p className="truncate text-xs text-muted">{conversationSubtitle(conversation, me.id)}</p>
         </div>
-        {conversation.kind === 'group' && <Button className="min-h-9" onClick={() => setGroupOpen(true)}>{t('messages.group')}</Button>}
+        {conversation.kind === 'group' && <Button className="min-h-10" onClick={() => setGroupOpen(true)}>{t('messages.group')}</Button>}
       </header>
       {conversation.kind === 'announcements' && conversation.pendingAcks > 0 && (
         <p className="mt-2 rounded-lg bg-priority-soft px-3 py-2 text-sm text-priority">

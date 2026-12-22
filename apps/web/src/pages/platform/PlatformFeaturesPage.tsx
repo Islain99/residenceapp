@@ -96,7 +96,7 @@ function FeaturesEditor({ data, notice, setNotice }: {
 
       {/* Formule */}
       <section className="mb-6">
-        <h2 className="mb-2 flex flex-wrap items-center gap-2 text-lg font-semibold">
+        <h2 className="mb-2 flex flex-wrap items-center gap-2 text-xl font-bold">
           {t('platform.features.formula')}
           <Badge tone={formula === 'custom' ? 'priority' : 'info'}>{t(`platform.features.formulas.${formula}`)}</Badge>
         </h2>
@@ -120,7 +120,7 @@ function FeaturesEditor({ data, notice, setNotice }: {
           <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t(`platform.features.groups.${group.key}`)}</h3>
           <ul className="flex flex-col gap-3">
           {group.defs.map((def) => (
-            <li key={def.key} className="rounded-xl border border-line bg-surface p-4 text-sm">
+            <li key={def.key} className="row text-sm">
               <p className="font-medium">{label.module(def.key)}</p>
               <p className="mb-2 text-xs text-muted">{t(`platform.features.moduleHints.${def.key}`)}</p>
               <div className="mb-3"><RowActions def={def} roles={editable(def)} draft={draft} onRow={setRow} /></div>
@@ -182,7 +182,7 @@ function FeaturesEditor({ data, notice, setNotice }: {
 
       {/* Aperçu : un rôle, ou une personne avec ses exceptions */}
       <section className="mb-6">
-        <h2 className="mb-2 text-lg font-semibold">{t('platform.features.preview')}</h2>
+        <h2 className="mb-2 text-xl font-bold">{t('platform.features.preview')}</h2>
         <div role="tablist" className="mb-3 flex flex-wrap gap-2">
           {[...FEATURE_ROLES.map((role) => ({ key: role, role, userId: undefined as string | undefined, text: label.role(role) })),
             ...withExceptions.map((u) => ({ key: u.id, role: u.role, userId: u.id as string | undefined, text: fullName(u) }))].map((chip) => {
@@ -296,10 +296,10 @@ function Cell({ def, role, requested, effective, saved, label, onChange, excepti
   const changed = actual !== saved;
   return (
     <div className="flex flex-col gap-1">
-      <select aria-label={`${label.module(def.key)} — ${label.role(role)}`} value={requested}
+      <select aria-label={`${label.module(def.key)}, ${label.role(role)}`} value={requested}
         onChange={(e) => onChange(e.target.value as FeatureLevel)}
         className={cx('min-h-10 w-full rounded-lg border bg-surface px-2 text-sm',
-          changed ? 'border-primary ring-1 ring-primary' : 'border-line',
+          changed ? 'border-primary ring-1 ring-primary' : 'border-muted/45',
           actual === 'off' && 'text-muted')}>
         {options.map((l) => <option key={l} value={l}>{label.level(l)}</option>)}
       </select>
@@ -349,12 +349,12 @@ function Exceptions({ data, label, onNotice }: { data: PlatformFeatures; label: 
   return (
     <section className="mb-6">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{t('platform.features.exceptions')}</h2>
+        <h2 className="text-xl font-bold">{t('platform.features.exceptions')}</h2>
         <Button data-tour="platform-exception-add" onClick={() => { onNotice(null); setAdding(true); }}>{t('platform.features.addException')}</Button>
       </div>
       <p className="mb-3 text-sm text-muted">{t('platform.features.exceptionsHint')}</p>
       {data.exceptions.length === 0 ? <EmptyState>{t('platform.features.noExceptions')}</EmptyState> : (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+        <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
           {data.exceptions.map((e: FeatureException) => (
             <li key={e.id} className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-4">
               <div className="min-w-0 flex-1">
@@ -419,7 +419,7 @@ function ExceptionForm({ data, label, onDone }: { data: PlatformFeatures; label:
         { onSuccess: (res) => onDone(res.notified) });
     }}>
       <SelectField label={t('platform.features.person')} value={userId} onChange={(e) => setUserId(e.target.value)}>
-        {data.staff.map((u) => <option key={u.id} value={u.id}>{fullName(u)} — {label.role(u.role)}</option>)}
+        {data.staff.map((u) => <option key={u.id} value={u.id}>{fullName(u)}, {label.role(u.role)}</option>)}
       </SelectField>
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField label={t('platform.features.module')} value={feature} onChange={(e) => { setFeature(e.target.value as FeatureKey); setLevel(''); }}>

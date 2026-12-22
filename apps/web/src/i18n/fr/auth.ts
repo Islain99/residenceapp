@@ -1,6 +1,7 @@
 // Connexion, double authentification, mot de passe oublié / choisi
 export default {
   login: {
+    greeting: { morning: 'Bonjour', day: 'Bonjour', evening: 'Bonsoir', night: 'Bonsoir' },
     subtitle: 'Connectez-vous avec votre compte de la résidence.',
     sharedDevice: 'Appareil partagé',
     sharedDeviceHint: 'se déconnecter à la fermeture du navigateur',
@@ -30,7 +31,7 @@ export default {
     backupIntro: 'Si vous perdez votre téléphone, ces codes vous permettront de vous connecter.',
     backupKeep: 'Notez-les ou imprimez-les',
     backupKeepEnd: 'et gardez-les en lieu sûr : ils ne seront plus affichés.',
-    backupFileTitle: 'Havria — codes de secours (chacun ne sert qu’une fois)',
+    backupFileTitle: 'Havria : codes de secours (chacun ne sert qu’une fois)',
     backupFileName: 'havria-codes-de-secours.txt',
     copy: 'Copier',
     copied: 'Copiés ✓',

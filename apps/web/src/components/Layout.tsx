@@ -1,4 +1,5 @@
-// Cadre des pages connectées : barre du haut (ordinateur) et barre du bas (téléphone).
+// Cadre des pages connectées : barre latérale (tablette, ordinateur) ou barre du
+// haut et barre du bas (téléphone).
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -10,44 +11,36 @@ import { formatWhen, fullName } from '../lib/format';
 import { cx } from '../lib/cx';
 import { Avatar } from './Avatar';
 import { IdleLogout } from './IdleLogout';
-import { Logo } from './Logo';
 import { NavIcon, type NavIconName } from './NavIcon';
 import { OfflineBanner } from './OfflineBanner';
+import { Sidebar } from './Sidebar';
 import { TourHost, TourOffer } from './Tour';
 
 type NavLabel = keyof typeof shellFr.nav;
-interface NavItem { to: string; label: NavLabel; icon: NavIconName; end: boolean }
+interface NavItem { to: string; label: NavLabel; icon: NavIconName }
 
-const LINKS: NavItem[] = [
-  { to: '/', label: 'handover', icon: 'releve', end: true },
-  { to: '/journal', label: 'journal', icon: 'journal', end: false },
-  { to: '/suivis', label: 'followUps', icon: 'suivis', end: false },
-  { to: '/messages', label: 'messages', icon: 'messages', end: false },
-  { to: '/agenda', label: 'agenda', icon: 'agenda', end: false },
-  { to: '/horaires', label: 'schedule', icon: 'horaires', end: false },
-  { to: '/residents', label: 'residents', icon: 'residents', end: false },
-  { to: '/medicaments', label: 'mar', icon: 'medicaments', end: false },
-  { to: '/incidents', label: 'incidents', icon: 'incidents', end: false },
-  { to: '/statistiques', label: 'statistics', icon: 'statistiques', end: false },
-  { to: '/formations', label: 'trainings', icon: 'formations', end: false },
+// Regroupées par usage : ce qu'on ouvre à chaque quart, les résidents, l'équipe
+const GROUPS: { title: 'groupShift' | 'groupResidents' | 'groupTeam'; items: NavItem[] }[] = [
+  { title: 'groupShift', items: [
+    { to: '/', label: 'handover', icon: 'releve' },
+    { to: '/journal', label: 'journal', icon: 'journal' },
+    { to: '/suivis', label: 'followUps', icon: 'suivis' },
+    { to: '/messages', label: 'messages', icon: 'messages' },
+  ] },
+  { title: 'groupResidents', items: [
+    { to: '/residents', label: 'residents', icon: 'residents' },
+    { to: '/medicaments', label: 'mar', icon: 'medicaments' },
+    { to: '/agenda', label: 'agenda', icon: 'agenda' },
+    { to: '/incidents', label: 'incidents', icon: 'incidents' },
+  ] },
+  { title: 'groupTeam', items: [
+    { to: '/horaires', label: 'schedule', icon: 'horaires' },
+    { to: '/formations', label: 'trainings', icon: 'formations' },
+    { to: '/statistiques', label: 'statistics', icon: 'statistiques' },
+    // Responsable : équipe, catégories, quarts, journal d'audit
+    { to: '/administration', label: 'admin', icon: 'admin' },
+  ] },
 ];
-// Responsable : équipe, catégories, quarts, journal d'audit
-const ADMIN_LINK: NavItem = { to: '/administration', label: 'admin', icon: 'admin', end: false };
-
-// Ordinateur : à partir de quelle largeur un onglet tient dans la barre du
-// haut ; plus étroit, il passe dans le menu « Plus » (CSS seulement).
-// 'more' : toujours dans « Plus » (l'en-tête ne s'élargit pas au-delà de 1280 px)
-type Bp = 'md' | 'lg' | 'xl' | '2xl' | 'more';
-const SHOW: Record<string, Bp> = {
-  '/': 'md', '/journal': 'md', '/suivis': 'md', '/messages': 'md',
-  '/agenda': 'lg', '/residents': 'lg', '/administration': 'lg',
-  '/horaires': 'xl',
-  '/medicaments': 'xl', '/incidents': 'xl', '/statistiques': 'more', '/formations': 'more',
-};
-const BAR: Record<Bp, string> = { md: 'flex', lg: 'hidden lg:flex', xl: 'hidden xl:flex', '2xl': 'hidden 2xl:flex', more: 'hidden' };
-const IN_MORE: Record<Bp, string> = { md: 'hidden', lg: 'flex lg:hidden', xl: 'flex xl:hidden', '2xl': 'flex 2xl:hidden', more: 'flex' };
-const MORE_BUTTON: Record<Bp, string> = { md: 'hidden', lg: 'md:flex lg:hidden', xl: 'md:flex xl:hidden', '2xl': 'md:flex 2xl:hidden', more: 'md:flex' };
-const ORDER: Bp[] = ['md', 'lg', 'xl', '2xl', 'more'];
 
 // Téléphone : les 5 écrans du quotidien en bas, le reste dans « Plus »
 const MOBILE_MAIN = ['/', '/journal', '/suivis', '/messages', '/residents'];
@@ -66,7 +59,7 @@ function MessagesBadge() {
   const count = (summary.data?.unread ?? 0) + (summary.data?.announcements.length ?? 0);
   if (!count) return null;
   return (
-    <span className="ml-1 rounded-full bg-primary px-1.5 text-xs font-bold text-on-primary" aria-label={t('shell.badges.messages', { count })}>
+    <span className="block min-w-5 rounded-full bg-[#0b8377] px-1.5 text-center text-xs leading-5 font-bold text-white" aria-label={t('shell.badges.messages', { count })}>
       {count > 99 ? '99+' : count}
     </span>
   );
@@ -79,7 +72,7 @@ function HandoverBadge() {
   const unread = handover.data?.counts.unread ?? 0;
   if (!unread) return null;
   return (
-    <span className="ml-1 rounded-full bg-priority px-1.5 text-xs font-bold text-white" aria-label={t('shell.badges.unread', { count: unread })}>
+    <span className="block min-w-5 rounded-full bg-window px-1.5 text-center text-xs leading-5 font-bold text-[#12294a]" aria-label={t('shell.badges.unread', { count: unread })}>
       {unread > 99 ? '99+' : unread}
     </span>
   );
@@ -143,13 +136,13 @@ function AssistanceBanner() {
 // de compteur sur l'icône, libellé dessous
 function MobileTab({ icon, label, active, badge }: { icon: NavIconName; label: string; active: boolean; badge?: ReactNode }) {
   return (
-    <span className={cx('flex h-16 flex-col items-center justify-center gap-1 text-[11px]',
+    <span className={cx('flex h-16 flex-col items-center justify-center gap-1 text-xs',
       active ? 'font-semibold text-primary' : 'font-medium text-muted')}>
       <span className={cx('relative flex h-8 w-14 items-center justify-center rounded-full transition-colors',
         active && 'bg-info-soft')}>
         <NavIcon name={icon} />
         {/* Pastille sur l'icône : le libellé garde toute la largeur */}
-        <span className="absolute -top-1 left-8 text-[11px] leading-4">{badge}</span>
+        <span className="absolute -top-1 left-8">{badge}</span>
       </span>
       <span className="max-w-full truncate px-0.5">{label}</span>
     </span>
@@ -163,9 +156,11 @@ export function Layout() {
   const { canAny } = useAccess();
   // Modules masqués pour cette personne (fonctionnalités activables) ; en
   // assistance, la messagerie reste privée (l'API la refuse aussi)
-  const base = LINKS.filter((l) => canAny(PAGE_NEEDS[l.to]!) && !(assistance && l.to === '/messages')
-    && (l.to !== '/statistiques' || isSupervisor(user.role)));
-  const links = user.role === 'responsable' ? [...base, ADMIN_LINK] : base;
+  const shown = (l: NavItem) => (l.to === '/administration' ? user.role === 'responsable'
+    : canAny(PAGE_NEEDS[l.to]!) && !(assistance && l.to === '/messages')
+      && (l.to !== '/statistiques' || isSupervisor(user.role)));
+  const groups = GROUPS.map((g) => ({ title: g.title, items: g.items.filter(shown) }));
+  const links = groups.flatMap((g) => g.items);
   const mobileMain = links.filter((l) => MOBILE_MAIN.includes(l.to));
   // « Mon profil » : rond avec les initiales en haut, et aussi dans « Plus » sur téléphone
   const mobileMore: { to: string; label: string; icon: NavIconName; tour: string }[] = [
@@ -179,92 +174,45 @@ export function Layout() {
   const moreOpen = moreOpenOn === location.pathname;
   const setMoreOpen = (open: boolean) => setMoreOpenOn(open ? location.pathname : null);
   const inMore = mobileMore.some((l) => location.pathname.startsWith(l.to));
-  // Ordinateur : onglets repliés dans « Plus » selon la largeur
-  const bp = (to: string) => SHOW[to] ?? '2xl';
-  const widest = links.reduce<Bp>((m, l) => (ORDER.indexOf(bp(l.to)) > ORDER.indexOf(m) ? bp(l.to) : m), 'md');
-  const [deskMoreOn, setDeskMoreOn] = useState<string | null>(null);
-  const deskMoreOpen = deskMoreOn === location.pathname;
-  const folded = links.filter((l) => bp(l.to) !== 'md');
-  const foldedActive = folded.find((l) => location.pathname.startsWith(l.to) && l.to !== '/');
-
   return (
-    <div className="min-h-dvh pb-[var(--nav-h)] md:pb-0">
+    <div className="min-h-dvh pb-[var(--nav-h)] md:grid md:grid-cols-[6.5rem_minmax(0,1fr)] md:pb-0 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
       <IdleLogout />
-      <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur">
-        <OfflineBanner />
-        <AssistanceBanner />
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 lg:gap-6">
-          <span className="flex shrink-0 items-center gap-2 font-bold">
-            <Logo className="size-10" />
-            {/* Ordinateur : le nom laisse la place aux onglets, sauf sur grand écran */}
-            <span className="whitespace-nowrap md:hidden min-[1700px]:inline">{t('common.appName')}</span>
-          </span>
-          <nav aria-label={t('shell.nav.main')} className="hidden min-w-0 gap-1 md:flex">
-            {links.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                end={link.end}
-                data-tour={`nav-${link.label}`}
-                className={({ isActive }) => cx(
-                  BAR[bp(link.to)], 'items-center whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium',
-                  isActive ? 'bg-info-soft text-primary' : 'text-muted hover:bg-sunken hover:text-ink',
-                )}
-              >
-                {t(`shell.nav.${link.label}`)}
-                <NavBadge to={link.to} />
-              </NavLink>
-            ))}
-            {widest !== 'md' && (
-              <div className={cx('relative hidden', MORE_BUTTON[widest])}>
-                <button type="button" aria-expanded={deskMoreOpen} aria-controls="menu-plus-bureau"
-                  onClick={() => setDeskMoreOn(deskMoreOpen ? null : location.pathname)}
-                  className={cx('flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium',
-                    foldedActive || deskMoreOpen ? 'bg-info-soft text-primary' : 'text-muted hover:bg-sunken hover:text-ink')}>
-                  {t('shell.nav.more')} <span aria-hidden>▾</span>
-                </button>
-                {deskMoreOpen && (
-                  <>
-                    <button type="button" aria-label={t('shell.nav.closeMenu')} className="fixed inset-0 z-10 cursor-default" onClick={() => setDeskMoreOn(null)} />
-                    <div id="menu-plus-bureau" className="absolute left-0 top-full z-20 mt-1 flex min-w-48 flex-col rounded-xl border border-line bg-surface p-1.5 shadow-lg">
-                      {folded.map((link) => (
-                        <NavLink key={link.to} to={link.to} end={link.end}
-                          className={({ isActive }) => cx(IN_MORE[bp(link.to)], 'items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium',
-                            isActive ? 'bg-info-soft text-primary' : 'text-ink hover:bg-sunken')}>
-                          <NavIcon name={link.icon} className="size-5" />
-                          {t(`shell.nav.${link.label}`)}
-                        </NavLink>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-          </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <NavLink to="/aide" data-tour="header-help" title={t('help.nav')} aria-label={t('help.nav')}
-              className={({ isActive }) => cx('hidden rounded-full p-2 md:block', isActive ? 'bg-info-soft text-primary' : 'text-muted hover:bg-sunken hover:text-ink')}>
-              <NavIcon name="aide" className="size-6" />
+      <Sidebar
+        label={t('shell.nav.main')}
+        groups={groups.map((g) => ({
+          title: t(`shell.nav.${g.title}`),
+          items: g.items.map((l) => ({
+            to: l.to, icon: l.icon, end: l.to === '/', label: t(`shell.nav.${l.label}`), tour: `nav-${l.label}`,
+            badge: l.to === '/' || l.to === '/messages' ? <NavBadge to={l.to} /> : undefined,
+          })),
+        }))}
+        help="/aide" profile="/compte"
+        role={assistance ? t('shell.assistance.role') : t(`common.roles.${user.role}`)}
+      />
+
+      <div className="min-w-0">
+        <header className="sticky top-0 z-10">
+          <OfflineBanner />
+          <AssistanceBanner />
+          {/* Téléphone : le nom, le profil et la sortie ; les pages sont en bas */}
+          <div className="flex h-14 items-center gap-1 bg-side px-4 text-side-text md:hidden">
+            <img src="/logo-dark.png" alt="" className="size-9 object-contain" />
+            <span className="ml-1.5 text-xl font-bold tracking-tight text-white">{t('common.appName')}</span>
+            <NavLink to="/compte" data-tour="header-profile" title={t('shell.nav.profile')}
+              aria-label={t('shell.nav.profileOf', { name: fullName(user) })} className="ml-auto flex size-11 items-center justify-center">
+              <Avatar person={user} size="sm" />
             </NavLink>
-            {/* Rond avec les initiales, puis le nom (le nom seul disparaît quand la place manque) */}
-            <NavLink to="/compte" data-tour="header-profile" title={t('shell.nav.profile')} aria-label={t('shell.nav.profileOf', { name: fullName(user) })}
-              className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 hover:bg-sunken min-[1700px]:rounded-lg min-[1700px]:pr-2">
-              <Avatar person={user} />
-              <span className="hidden text-left leading-tight sm:block md:hidden min-[1700px]:block">
-                <span className="block whitespace-nowrap font-medium">{fullName(user)}</span>
-                <span className="block text-xs text-muted">{assistance ? t('shell.assistance.role') : t(`common.roles.${user.role}`)}</span>
-              </span>
-            </NavLink>
-            <button type="button" onClick={() => void logout()} className="whitespace-nowrap rounded-lg px-3 py-2 text-muted hover:bg-sunken hover:text-ink">
-              {t('common.logout')}
+            <button type="button" onClick={() => void logout()} aria-label={t('common.logout')} title={t('common.logout')}
+              className="-mr-2 flex size-11 items-center justify-center rounded-lg hover:text-white">
+              <NavIcon name="sortie" />
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6">
-        <Outlet />
-      </main>
+        <main className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-9">
+          <Outlet />
+        </main>
+      </div>
       <TourOffer />
       <TourHost />
 
@@ -299,10 +247,10 @@ export function Layout() {
       {/* Téléphone : barre du bas, au-dessus de la barre d'accueil de l'iPhone
           (--nav-h, index.css). Onglet actif : icône dans une pastille colorée. */}
       <nav aria-label={t('shell.nav.main')}
-        className="fixed inset-x-0 bottom-0 z-20 grid h-[var(--nav-h)] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(0_0_0/0.06)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid h-[var(--nav-h)] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
         style={{ gridTemplateColumns: `repeat(${mobileMain.length + 1}, minmax(0, 1fr))` }}>
         {mobileMain.map((link) => (
-          <NavLink key={link.to} to={link.to} end={link.end} className="min-w-0" data-tour={`nav-${link.label}`}>
+          <NavLink key={link.to} to={link.to} end={link.to === '/'} className="min-w-0" data-tour={`nav-${link.label}`}>
             {({ isActive }) => <MobileTab icon={link.icon} label={t(`shell.nav.${link.label}`)} active={isActive && !moreOpen} badge={<NavBadge to={link.to} />} />}
           </NavLink>
         ))}

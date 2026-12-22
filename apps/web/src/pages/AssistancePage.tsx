@@ -42,9 +42,9 @@ export function AssistancePage() {
           {active ? <ActiveGrant grant={active} readOnly={!!assistance} />
             : !assistance && <GrantForm />}
 
-          <h2 className="mb-3 mt-8 text-lg font-semibold">{t('admin.assistance.history')}</h2>
+          <h2 className="mb-3 mt-8 text-xl font-bold">{t('admin.assistance.history')}</h2>
           {grants.data.length === 0 ? <EmptyState>{t('admin.assistance.noHistory')}</EmptyState> : (
-            <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+            <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
               {grants.data.map((g) => <GrantRow key={g.id} grant={g} />)}
             </ul>
           )}

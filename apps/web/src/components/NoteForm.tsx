@@ -72,7 +72,7 @@ export function NoteForm({ note, defaultResidentId, onSubmit, onCancel, submitLa
         <SelectField label={t('journal.form.resident')} value={residentId} onChange={(e) => setResidentId(e.target.value)}>
           <option value="">{t('journal.form.general')}</option>
           {residentOptions.map((r) => (
-            <option key={r.id} value={r.id}>{fullName(r)}{r.room ? ` — ${t('journal.note.room', { room: r.room })}` : ''}</option>
+            <option key={r.id} value={r.id}>{fullName(r)}{r.room ? `, ${t('journal.note.room', { room: r.room })}` : ''}</option>
           ))}
         </SelectField>
         <SelectField label={t('journal.form.category')} required value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
@@ -111,7 +111,7 @@ export function NoteForm({ note, defaultResidentId, onSubmit, onCancel, submitLa
 
       <div className="flex flex-wrap gap-x-6">
         {canMarkPriority && (
-          <Checkbox label={<span><strong>{t('journal.form.priority')}</strong> — {t('journal.form.priorityHint')}</span>}
+          <Checkbox label={<span><strong>{t('journal.form.priority')}</strong> : {t('journal.form.priorityHint')}</span>}
             checked={isPriority} onChange={(e) => setPriority(e.target.checked)} />
         )}
         <Checkbox label={t('journal.form.positive')} checked={isPositive} onChange={(e) => setPositive(e.target.checked)} />

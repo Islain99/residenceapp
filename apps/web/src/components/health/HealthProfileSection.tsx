@@ -22,17 +22,17 @@ export function HealthProfileSection({ residentId }: { residentId: string }) {
   return (
     <section className="mt-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-xl font-bold">
           {t('health.profile.title')} <span className="text-sm font-normal text-muted">{t('health.profile.who')}</span>
         </h2>
         <div className="flex gap-2">
           {!!profile.data?.versionCount && (
-            <Button variant="ghost" className="min-h-9" onClick={() => setDialog('history')}>
+            <Button variant="ghost" className="min-h-10" onClick={() => setDialog('history')}>
               {t('health.profile.history', { count: profile.data.versionCount })}
             </Button>
           )}
           {canEdit && profile.data && (
-            <Button className="min-h-9" onClick={() => setDialog('edit')}>
+            <Button className="min-h-10" onClick={() => setDialog('edit')}>
               {profile.data.version === 0 ? t('health.profile.create') : t('health.profile.edit')}
             </Button>
           )}

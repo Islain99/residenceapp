@@ -21,9 +21,9 @@ export function IncidentItem({ incident: i, showResident = true }: { incident: I
   const { t } = useTranslation();
   const cancelled = i.status === 'cancelled';
   return (
-    <li>
+    <li className="row">
       <Link to={`/incidents/${i.id}`}
-        className={cx('block rounded-xl border border-line bg-surface p-4 hover:bg-sunken', cancelled && 'opacity-70')}>
+        className={cx('block hover:underline hover:decoration-line hover:underline-offset-4', cancelled && 'opacity-70')}>
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-sm text-muted">{i.reference}</span>
           <span className={cx('font-semibold', cancelled && 'line-through')}>{t(`health.incidents.types.${i.type}`)}</span>
@@ -163,10 +163,10 @@ export function ResidentIncidents({ resident }: { resident: { id: string; firstN
   return (
     <section className="mt-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{t('health.incidents.recent')}</h2>
+        <h2 className="text-xl font-bold">{t('health.incidents.recent')}</h2>
         <div className="flex gap-2">
           {supervisor && <Link to="/incidents" className="self-center text-sm text-primary hover:underline">{t('health.incidents.seeAll')}</Link>}
-          {can('incidents', 'full') && <Button className="min-h-9" onClick={() => setOpen(true)}>{t('health.incidents.declare')}</Button>}
+          {can('incidents', 'full') && <Button className="min-h-10" onClick={() => setOpen(true)}>{t('health.incidents.declare')}</Button>}
         </div>
       </div>
       {supervisor && (incidents.isPending ? <Loading /> : !incidents.data?.length

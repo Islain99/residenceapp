@@ -3,6 +3,7 @@ import type { Translation } from '../types';
 
 export default {
   login: {
+    greeting: { morning: 'Good morning', day: 'Hello', evening: 'Good evening', night: 'Good evening' },
     subtitle: 'Sign in with your residence account.',
     sharedDevice: 'Shared device',
     sharedDeviceHint: 'sign out when the browser closes',
@@ -32,7 +33,7 @@ export default {
     backupIntro: 'If you lose your phone, these codes will let you sign in.',
     backupKeep: 'Write them down or print them',
     backupKeepEnd: 'and keep them somewhere safe: they won’t be shown again.',
-    backupFileTitle: 'Havria — backup codes (each works only once)',
+    backupFileTitle: 'Havria: backup codes (each works only once)',
     backupFileName: 'havria-backup-codes.txt',
     copy: 'Copy',
     copied: 'Copied ✓',

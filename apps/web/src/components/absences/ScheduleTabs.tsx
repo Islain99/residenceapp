@@ -27,8 +27,8 @@ export function ScheduleTabs() {
     <nav aria-label={t('absences.tabs.label')} className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end={'end' in tab}
-          className={({ isActive }) => cx('-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium',
-            isActive ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink')}>
+          className={({ isActive }) => cx('-mb-px flex items-center gap-2 whitespace-nowrap border-b-3 px-3 py-3 font-medium',
+            isActive ? 'border-primary text-ink' : 'border-transparent text-muted hover:text-ink')}>
           {tab.label}
           {'count' in tab && (tab.count ?? 0) > 0 && (
             <span className="rounded-full bg-primary px-1.5 text-xs text-on-primary">{tab.count}</span>

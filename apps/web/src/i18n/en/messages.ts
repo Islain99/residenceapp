@@ -42,7 +42,7 @@ export default {
     edited: '· edited',
     editedAnnouncement: 'edited',
     announcementRetracted: 'Announcement withdrawn',
-    readByMissing: 'Read by {{count}} — see who’s missing',
+    readByMissing: 'Read by {{count}}, see who’s missing',
     readBy: 'Read by {{count}}',
     confirmed: 'Reading confirmed',
     confirm: 'I’ve read this announcement',

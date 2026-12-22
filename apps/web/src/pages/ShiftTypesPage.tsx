@@ -63,7 +63,7 @@ function ShiftTypeRow({ type }: { type: ShiftType }) {
   const save = useSaveShiftType(type.id);
   const [editing, setEditing] = useState(false);
   return (
-    <li className="rounded-xl border border-line bg-surface p-3">
+    <li className="row">
       {editing ? <ShiftTypeForm type={type} onDone={() => setEditing(false)} /> : (
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
           <span className="flex-1">
@@ -76,7 +76,7 @@ function ShiftTypeRow({ type }: { type: ShiftType }) {
             {type.isActive ? (
               <>
                 <Button variant="ghost" onClick={() => setEditing(true)}>{t('common.edit')}</Button>
-                <Button variant="ghost" className="text-danger" busy={save.isPending}
+                <Button variant="ghost" className="text-danger!" busy={save.isPending}
                   onClick={() => save.mutate({ isActive: false })}>{t('schedule.types.disable')}</Button>
               </>
             ) : <Button busy={save.isPending} onClick={() => save.mutate({ isActive: true })}>{t('schedule.types.enable')}</Button>}

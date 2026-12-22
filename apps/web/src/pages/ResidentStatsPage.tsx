@@ -114,7 +114,7 @@ function StatsView({ stats: s }: { stats: ResidentStats }) {
 
       <Card className="p-5">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">{unit === 'month' ? t('residents.stats.byDay') : t('residents.stats.byMonth')}</h2>
+          <h2 className="text-xl font-bold">{unit === 'month' ? t('residents.stats.byDay') : t('residents.stats.byMonth')}</h2>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('residents.stats.shownCategory')}>
             <Chip active={categoryId === null} onClick={() => setCategoryId(null)}>{t('residents.stats.all')}</Chip>
             {active.map((c) => <Chip key={c.id} active={categoryId === c.id} onClick={() => setCategoryId(c.id)}>{c.label}</Chip>)}
@@ -126,7 +126,7 @@ function StatsView({ stats: s }: { stats: ResidentStats }) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-5">
-          <h2 className="mb-4 text-lg font-semibold">{t('residents.stats.byCategory')}</h2>
+          <h2 className="mb-4 text-xl font-bold">{t('residents.stats.byCategory')}</h2>
           <CompareBars
             rows={s.categories.map((c) => ({ key: c.id, label: c.label, current: c.count, previous: c.previousCount }))}
             currentLabel={unit === 'month' ? t('residents.stats.currentMonth') : t('residents.stats.currentYear')}
@@ -134,7 +134,7 @@ function StatsView({ stats: s }: { stats: ResidentStats }) {
           />
         </Card>
         <Card className="p-5">
-          <h2 className="mb-1 text-lg font-semibold">{t('residents.stats.timeOfDay')}</h2>
+          <h2 className="mb-1 text-xl font-bold">{t('residents.stats.timeOfDay')}</h2>
           <p className="mb-4 text-sm text-muted">{t('residents.stats.timeOfDayHint')}</p>
           <ul className="flex flex-col gap-3">
             {s.timeOfDay.map((x) => (
@@ -162,7 +162,7 @@ function Health({ stats: s, previousLabel }: { stats: ResidentStats; previousLab
   const notGiven = d ? d.refused + d.held + d.missed : 0;
   return (
     <section aria-label={t('stats.health.title')}>
-      <h2 className="mb-3 text-lg font-semibold">{t('stats.health.title')}</h2>
+      <h2 className="mb-3 text-xl font-bold">{t('stats.health.title')}</h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {d && <>
           <StatTile label={t('stats.health.given')} value={d.given} previous={d.previousGiven} previousLabel={previousLabel}

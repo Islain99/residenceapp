@@ -36,7 +36,7 @@ function IncidentView({ incident: i }: { incident: IncidentDetail }) {
     [t('health.incidents.fields.location'), i.location ?? '—'],
     [t('health.incidents.fields.witnesses'), i.witnesses ?? '—'],
     [t('health.incidents.fields.familyNotifiedAt'), i.familyNotifiedAt
-      ? `${formatFull(i.familyNotifiedAt)}${i.familyNotifiedWhom ? ` — ${i.familyNotifiedWhom}` : ''}` : none],
+      ? `${formatFull(i.familyNotifiedAt)}${i.familyNotifiedWhom ? `, ${i.familyNotifiedWhom}` : ''}` : none],
     [t('health.incidents.fields.physicianNotifiedAt'), i.physicianNotifiedAt ? formatFull(i.physicianNotifiedAt) : none],
   ];
 
@@ -69,7 +69,7 @@ function IncidentView({ incident: i }: { incident: IncidentDetail }) {
                 </Button>
               )}
               {i.canReview && i.status === 'closed' && <Button onClick={() => setDialog('reopen')}>{t('health.incidents.detail.reopen')}</Button>}
-              {i.canEdit && <Button variant="ghost" className="text-danger" onClick={() => setDialog('cancel')}>{t('health.incidents.detail.cancel')}</Button>}
+              {i.canEdit && <Button variant="ghost" className="text-danger!" onClick={() => setDialog('cancel')}>{t('health.incidents.detail.cancel')}</Button>}
             </div>
           )}
         </div>
@@ -96,7 +96,7 @@ function IncidentView({ incident: i }: { incident: IncidentDetail }) {
       </Card>
 
       <section className="mt-6">
-        <h2 className="mb-3 text-lg font-semibold">{t('health.incidents.detail.review')}</h2>
+        <h2 className="mb-3 text-xl font-bold">{t('health.incidents.detail.review')}</h2>
         <Card className="p-4 text-sm">
           {!i.analysis && !i.preventiveMeasures ? <p className="text-muted">{t('health.incidents.detail.reviewEmpty')}</p> : (
             <>

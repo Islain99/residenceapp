@@ -12,6 +12,7 @@ import { useUser } from '../auth/session';
 import { cx } from '../lib/cx';
 import { formatDayHeading, formatTime, formatWhen, fullName } from '../lib/format';
 import { conversationTitle } from '../lib/messaging';
+import { NavIcon } from './NavIcon';
 import { Badge, Button, Checkbox, Dialog, EmptyState, ErrorMessage, Loading, TextField } from './ui';
 
 const initials = (p: Pick<Person, 'firstName' | 'lastName'>) =>
@@ -21,8 +22,9 @@ const initials = (p: Pick<Person, 'firstName' | 'lastName'>) =>
 export function ConversationAvatar({ conversation }: { conversation: Conversation }) {
   const me = useUser();
   const other = conversation.members.find((m) => m.id !== me.id);
-  const symbol = conversation.kind === 'announcements' ? '📣' : conversation.kind === 'team' ? '★'
-    : conversation.kind === 'group' ? '👥' : other ? initials(other) : '?';
+  const symbol = conversation.kind === 'announcements' ? <NavIcon name="annonce" className="size-5" />
+    : conversation.kind === 'team' ? <NavIcon name="residence" className="size-5" />
+      : conversation.kind === 'group' ? <NavIcon name="equipe" className="size-5" /> : other ? initials(other) : '?';
   return (
     <span
       aria-hidden
@@ -54,7 +56,7 @@ export function ConversationListItem({ conversation, active }: { conversation: C
         to={`/messages/${conversation.id}`}
         aria-current={active ? 'page' : undefined}
         className={cx(
-          'flex items-center gap-3 rounded-xl px-3 py-3',
+          'flex items-center gap-3 rounded-lg px-3 py-3',
           active ? 'bg-info-soft' : 'hover:bg-sunken',
         )}
       >
@@ -135,7 +137,7 @@ export function Thread({ conversation }: { conversation: Conversation }) {
       <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto px-1 py-3" aria-live="polite">
         {messages.hasNextPage && (
           <div className="mb-3 flex justify-center">
-            <Button className="min-h-9 text-xs" busy={messages.isFetchingNextPage}
+            <Button className="min-h-10 text-xs" busy={messages.isFetchingNextPage}
               onClick={() => { stickToBottom.current = false; void messages.fetchNextPage(); }}>
               {t('messages.thread.older')}
             </Button>
@@ -218,7 +220,7 @@ function Bubble({ message, showAuthor, onEdit }: { message: Message; showAuthor:
       >
         {retracted ? t('messages.thread.retracted') : message.body}
       </div>
-      <span className="mt-0.5 flex items-center gap-2 px-1 text-[11px] text-muted">
+      <span className="mt-0.5 flex items-center gap-2 px-1 text-xs text-muted">
         <time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
         {message.editedAt && !retracted && <span>{t('messages.thread.edited')}</span>}
         {message.mine && <OwnActions message={message} onEdit={onEdit} />}
@@ -234,7 +236,7 @@ function AnnouncementItem({ message, canSeeAcks, onShowAcks, onEdit }: {
   const ack = useAckAnnouncement();
   const retracted = message.body === null;
   return (
-    <article className={cx('rounded-xl border bg-surface p-4', !message.ack?.ackedByMe && !retracted ? 'border-l-4 border-priority/60' : 'border-line')}>
+    <article className={cx('rounded-lg p-4', !message.ack?.ackedByMe && !retracted ? 'bg-priority-soft' : 'bg-sunken')}>
       <header className="mb-1 flex flex-wrap items-center gap-x-3 text-sm">
         <span className="font-semibold">{fullName(message.author)}</span>
         <time dateTime={message.createdAt} className="text-muted">{formatWhen(message.createdAt)}</time>
@@ -252,7 +254,7 @@ function AnnouncementItem({ message, canSeeAcks, onShowAcks, onEdit }: {
           ) : message.ack?.ackedByMe ? (
             <Badge tone="positive">{t('messages.thread.confirmed')}</Badge>
           ) : (
-            <Button variant="primary" className="min-h-9" busy={ack.isPending} onClick={() => ack.mutate(message.id)}>
+            <Button variant="primary" className="min-h-10" busy={ack.isPending} onClick={() => ack.mutate(message.id)}>
               {t('messages.thread.confirm')}
             </Button>
           )}
@@ -358,7 +360,7 @@ function Composer({ conversation, editing, onDone }: { conversation: Conversatio
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder={conversation.kind === 'announcements' ? t('messages.composer.announcementPlaceholder') : t('messages.composer.placeholder')}
-          className="min-h-11 flex-1 resize-none rounded-xl border border-line bg-surface px-3 py-2.5 text-base focus:border-primary focus:outline-none"
+          className="min-h-11 flex-1 resize-none rounded-xl border border-muted/45 bg-surface px-3 py-2.5 text-base focus:border-primary focus:outline-none"
         />
         <Button type="submit" variant="primary" className="min-h-11" busy={busy} disabled={!text.trim()}>
           {editing ? t('common.save') : t('messages.composer.send')}
@@ -503,7 +505,7 @@ export function GroupDialog({ conversation, open, onClose }: { conversation: Con
         )}
 
         <div className="border-t border-line pt-4">
-          <Button variant="ghost" className="text-danger" busy={leave.isPending}
+          <Button variant="ghost" className="text-danger!" busy={leave.isPending}
             onClick={() => {
               if (window.confirm(t('messages.groupDialog.leaveConfirm'))) {
                 leave.mutate(conversation.id, { onSuccess: () => { onClose(); navigate('/messages'); } });

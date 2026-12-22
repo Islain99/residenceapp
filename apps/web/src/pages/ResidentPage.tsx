@@ -13,10 +13,11 @@ import { HealthProfileSection } from '../components/health/HealthProfileSection'
 import { ResidentIncidents } from '../components/health/Incidents';
 import { MedicationsSection } from '../components/health/MedicationsSection';
 import { FollowUpItem } from '../components/FollowUps';
+import { DoorPlate } from '../components/DoorPlate';
 import { NoteCard } from '../components/NoteCard';
 import { NoteForm } from '../components/NoteForm';
 import { ResidentForm } from '../components/ResidentForm';
-import { Badge, Button, Card, Dialog, EmptyState, ErrorMessage, Loading, TextField } from '../components/ui';
+import { Badge, Button, Dialog, EmptyState, ErrorMessage, Loading, TextField } from '../components/ui';
 import { addDays, ageFrom, formatDate, fullName, startOfDay } from '../lib/format';
 
 export function ResidentPage() {
@@ -69,22 +70,24 @@ function ResidentView({ resident }: { resident: Resident }) {
     <>
       <Link to="/residents" className="mb-4 inline-block text-sm text-primary hover:underline">{t('residents.detail.back')}</Link>
 
-      <Card className="p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold">{fullName(resident)}</h1>
-            <p className="mt-1 flex flex-wrap gap-2 text-sm text-muted">
-              {resident.room && <Badge>{t('residents.detail.room', { room: resident.room })}</Badge>}
+      <div>
+        <div className="flex flex-col gap-5">
+          <div className="flex items-center gap-5">
+            <DoorPlate room={resident.room} large />
+            <div className="min-w-0">
+            <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{fullName(resident)}</h1>
+            <p className="mt-1.5 flex flex-wrap gap-2 text-muted">
               {resident.status === 'parti' && <Badge tone="danger">{resident.leftAt ? t('residents.detail.leftOn', { date: formatDate(resident.leftAt) }) : t('residents.detail.left')}</Badge>}
               {resident.birthDate && <span>{t('residents.detail.age', { age: ageFrom(resident.birthDate), date: formatDate(resident.birthDate) })}</span>}
             </p>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {can('journal', 'full') && <Button variant="primary" onClick={() => setDialog('note')}>{t('residents.detail.addNote')}</Button>}
             {can('agenda', 'full') && <Button onClick={() => setDialog('appointment')}>{t('residents.detail.addAppointment')}</Button>}
             {supervisor && can('stats') && (
               <Link to={`/residents/${resident.id}/statistiques`}
-                className="inline-flex min-h-11 items-center rounded-lg border border-line bg-surface px-4 text-sm font-medium hover:bg-sunken">
+                className="inline-flex min-h-11 items-center rounded-lg border border-muted/45 bg-surface px-4 text-sm font-semibold hover:border-ink/60 hover:bg-sunken">
                 {t('residents.detail.stats')}
               </Link>
             )}
@@ -104,26 +107,26 @@ function ResidentView({ resident }: { resident: Resident }) {
         <ErrorMessage error={exportError} />
 
         {resident.specialInstructions && (
-          <div className="mt-4 rounded-lg bg-priority-soft p-3">
-            <p className="text-sm font-semibold text-priority">{t('residents.detail.specialInstructions')}</p>
-            <p className="whitespace-pre-line">{resident.specialInstructions}</p>
+          <div className="mt-6 rounded-lg bg-priority-soft px-5 py-4">
+            <p className="font-semibold text-priority">{t('residents.detail.specialInstructions')}</p>
+            <p className="text-lg whitespace-pre-line">{resident.specialInstructions}</p>
           </div>
         )}
 
         {can('health') && <ResidentAlerts residentId={resident.id} />}
 
-        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+        <dl className="mt-6 grid gap-4 sm:grid-cols-2">
           <div><dt className="text-muted">{t('residents.detail.emergencyContact')}</dt><dd>{resident.emergencyContact ?? '—'}</dd></div>
           <div><dt className="text-muted">{t('residents.detail.admission')}</dt><dd>{resident.admittedAt ? formatDate(resident.admittedAt) : '—'}</dd></div>
         </dl>
 
         {resident.restrictedNotes !== undefined && (
-          <div className="mt-4 rounded-lg border border-dashed border-line p-3">
-            <p className="text-sm font-semibold">{t('residents.detail.restrictedNotes')} <span className="font-normal text-muted">{t('residents.detail.restrictedNotesWho')}</span></p>
-            <p className="whitespace-pre-line text-sm">{resident.restrictedNotes ?? '—'}</p>
+          <div className="mt-4">
+            <p className="font-semibold">{t('residents.detail.restrictedNotes')} <span className="font-normal text-muted">{t('residents.detail.restrictedNotesWho')}</span></p>
+            <p className="whitespace-pre-line">{resident.restrictedNotes ?? '—'}</p>
           </div>
         )}
-      </Card>
+      </div>
 
       {/* Dossier de santé : profil (infirmière, responsable), médicaments, documents, incidents */}
       {supervisor && can('health') && <HealthProfileSection residentId={resident.id} />}
@@ -133,7 +136,7 @@ function ResidentView({ resident }: { resident: Resident }) {
 
       {can('agenda') && <section className="mt-8">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{t('residents.detail.upcoming')}</h2>
+          <h2 className="text-xl font-bold">{t('residents.detail.upcoming')}</h2>
           <Link to={`/agenda?residentId=${resident.id}`} className="text-sm text-primary hover:underline">{t('residents.detail.seeInAgenda')}</Link>
         </div>
         {appointments.isPending ? <Loading /> : !appointments.data?.length ? <EmptyState>{t('residents.detail.noAppointments')}</EmptyState> : (
@@ -142,7 +145,7 @@ function ResidentView({ resident }: { resident: Resident }) {
       </section>}
 
       {can('followUps') && <section className="mt-8">
-        <h2 className="mb-3 text-lg font-semibold">{t('residents.detail.openFollowUps')}</h2>
+        <h2 className="mb-3 text-xl font-bold">{t('residents.detail.openFollowUps')}</h2>
         {followUps.isPending ? <Loading /> : !followUps.data?.length ? <EmptyState>{t('residents.detail.noOpenFollowUps')}</EmptyState> : (
           <ul className="flex flex-col gap-3">{followUps.data.map((f) => <FollowUpItem key={f.id} followUp={f} />)}</ul>
         )}
@@ -150,7 +153,7 @@ function ResidentView({ resident }: { resident: Resident }) {
 
       {!!doneFollowUps.data?.length && (
         <section className="mt-8">
-          <h2 className="mb-3 text-lg font-semibold">{t('residents.detail.doneFollowUps')}</h2>
+          <h2 className="mb-3 text-xl font-bold">{t('residents.detail.doneFollowUps')}</h2>
           <ul className="flex flex-col gap-3">
             {doneFollowUps.data.slice(0, 5).map((f) => <FollowUpItem key={f.id} followUp={f} />)}
           </ul>
@@ -159,7 +162,7 @@ function ResidentView({ resident }: { resident: Resident }) {
 
       {can('journal') && <section className="mt-8">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{t('residents.detail.recentNotes')}</h2>
+          <h2 className="text-xl font-bold">{t('residents.detail.recentNotes')}</h2>
           <Link to={`/journal?residentId=${resident.id}`} className="text-sm text-primary hover:underline">{t('residents.detail.allNotes')}</Link>
         </div>
         {notes.isPending ? <Loading /> : items.length === 0 ? <EmptyState>{t('residents.detail.noNotes')}</EmptyState> : (

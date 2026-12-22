@@ -19,14 +19,17 @@ const dayMonth = () => fmt('dayMonth', { day: 'numeric', month: 'short' });
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-// « aujourd'hui 14 h 05 », « hier 22 h 10 », « 3 oct. 08 h 15 » (ou en anglais)
-export function formatWhen(iso: string): string {
+// « aujourd'hui », « hier », « 3 oct. »
+export function formatDay(iso: string): string {
   const date = new Date(iso);
   const days = Math.round((startOfDay(new Date()).getTime() - startOfDay(date).getTime()) / 86_400_000);
-  const day = days === 0 ? i18n.t('common.when.today') : days === 1 ? i18n.t('common.when.yesterday')
+  return days === 0 ? i18n.t('common.when.today') : days === 1 ? i18n.t('common.when.yesterday')
     : days === -1 ? i18n.t('common.when.tomorrow') : dayMonth().format(date);
-  return i18n.t('common.when.at', { day, time: time().format(date) });
 }
+
+// « aujourd'hui 14 h 05 », « hier 22 h 10 », « 3 oct. 08 h 15 » (ou en anglais)
+export const formatWhen = (iso: string) =>
+  i18n.t('common.when.at', { day: formatDay(iso), time: time().format(new Date(iso)) });
 
 export const formatFull = (iso: string) => fmt('full', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(iso));
 

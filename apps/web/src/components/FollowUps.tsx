@@ -21,10 +21,10 @@ export function FollowUpItem({ followUp, showNote = true }: { followUp: FollowUp
   const closed = followUp.closedAt !== null;
   const mine = followUp.assignedTo?.id === me.id;
   return (
-    <li className={cx('rounded-xl border bg-surface p-4', followUp.isOverdue ? 'border-danger/60 border-l-4' : 'border-line')}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 sm:flex-1">
-          <p className={cx('font-medium', closed && 'text-muted line-through')}>{followUp.description}</p>
+    <li className="row @container">
+      <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-start @2xl:justify-between">
+        <div className="min-w-0 @2xl:flex-1">
+          <p className={cx('text-lg leading-snug font-semibold', closed && 'text-muted line-through')}>{followUp.description}</p>
           <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
             {followUp.resident && (
               <ResidentLink id={followUp.resident.id} className="font-medium text-ink hover:underline">
@@ -34,34 +34,33 @@ export function FollowUpItem({ followUp, showNote = true }: { followUp: FollowUp
             <span className={cx(mine && !closed && 'font-medium text-primary')}>
               {mine ? t('journal.followUp.forMe') : followUp.assignedTo ? t('journal.followUp.forPerson', { name: fullName(followUp.assignedTo) }) : t('journal.followUp.forTeam')}
             </span>
-            {followUp.dueAt && <span>{t('journal.followUp.due', { when: formatWhen(followUp.dueAt) })}</span>}
+            {followUp.dueAt && <span className={cx(followUp.isOverdue && 'font-semibold text-danger')}>{followUp.isOverdue && `${t('journal.followUp.overdue')} · `}{t('journal.followUp.due', { when: formatWhen(followUp.dueAt) })}</span>}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-          {followUp.isOverdue && <Badge tone="danger">{t('journal.followUp.overdue')}</Badge>}
+        <div className="flex flex-wrap items-center gap-2 @2xl:flex-nowrap">
           {closed ? <Badge tone="positive">{t('journal.followUp.done')}</Badge> : canAct && (
             <>
               {!mine && (
-                <Button data-tour="followup-take" className="min-h-9 whitespace-nowrap" busy={take.isPending}
+                <Button data-tour="followup-take" variant="ghost" className="whitespace-nowrap px-3 @max-2xl:order-last" busy={take.isPending}
                   onClick={() => take.mutate({ id: followUp.id, userId: me.id })}>
                   {t('journal.followUp.take')}
                 </Button>
               )}
-              <Button variant="primary" className="min-h-9 whitespace-nowrap" onClick={() => setClosing(true)}>{t('journal.followUp.markDone')}</Button>
+              <Button className="whitespace-nowrap" onClick={() => setClosing(true)}>{t('journal.followUp.markDone')}</Button>
             </>
           )}
         </div>
       </div>
 
       {showNote && can('journal') && (
-        <Link to={`/notes/${followUp.note.id}`} className="mt-2 block rounded-md bg-sunken px-3 py-2 text-sm text-muted hover:underline">
+        <Link to={`/notes/${followUp.note.id}`} className="mt-1.5 block max-w-[72ch] text-sm text-muted hover:text-ink hover:underline">
           {t('journal.followUp.noteOf', { when: formatWhen(followUp.note.occurredAt), excerpt: followUp.note.excerpt })}
         </Link>
       )}
       {closed && (
         <p className="mt-2 text-sm text-muted">
           {t('journal.followUp.doneBy', { name: followUp.closedBy ? fullName(followUp.closedBy) : '—', when: formatWhen(followUp.closedAt!) })}
-          {followUp.closingNote && <> — « {followUp.closingNote} »</>}
+          {followUp.closingNote && <> : « {followUp.closingNote} »</>}
         </p>
       )}
 

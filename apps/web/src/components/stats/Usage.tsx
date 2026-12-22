@@ -72,7 +72,7 @@ function View({ u, single }: { u: PlatformUsage; single: boolean }) {
       </section>
 
       <Card className="p-5">
-        <h2 className="mb-4 text-lg font-semibold">{t('stats.usage.perDay')}</h2>
+        <h2 className="mb-4 text-xl font-bold">{t('stats.usage.perDay')}</h2>
         <div className="grid gap-8 lg:grid-cols-3">
           {charts.map((c) => (
             <div key={c.key}>
@@ -97,7 +97,7 @@ function Adoption({ rows }: { rows: PlatformUsage['adoption'] }) {
   const labels = SEGMENTS.map((s) => ({ ...s, label: t(`stats.usage.${s.key}`) }));
   return (
     <Card className="p-5">
-      <h2 className="text-lg font-semibold">{t('stats.usage.adoption')}</h2>
+      <h2 className="text-xl font-bold">{t('stats.usage.adoption')}</h2>
       <p className="mb-3 text-sm text-muted">{t('stats.usage.adoptionHint')}</p>
       <div className="mb-4"><SegmentLegend segments={labels} /></div>
       <ul className="flex flex-col gap-4">
@@ -127,7 +127,7 @@ function ModulesOne({ row, previousLabel }: { row: PlatformUsage['modules'][numb
   const shown = MODULES.filter((m) => !row.hidden.includes(m));
   return (
     <Card className="p-5">
-      <h2 className="text-lg font-semibold">{t('stats.usage.modules')}</h2>
+      <h2 className="text-xl font-bold">{t('stats.usage.modules')}</h2>
       <p className="mb-4 text-sm text-muted">{t('stats.usage.modulesHint')}</p>
       <CompareBars currentLabel={t('stats.usage.current')} previousLabel={previousLabel}
         rows={shown.map((m) => ({ key: m, label: t(`stats.usage.names.${m}`), current: row.counts[m], previous: row.previous[m] }))} />
@@ -149,7 +149,7 @@ function ModulesTable({ rows }: { rows: PlatformUsage['modules'] }) {
   const max = Object.fromEntries(MODULES.map((m) => [m, Math.max(0, ...rows.filter((r) => !r.hidden.includes(m)).map((r) => perStaff(r, m)))]));
   return (
     <Card className="p-5">
-      <h2 className="text-lg font-semibold">{t('stats.usage.modules')}</h2>
+      <h2 className="text-xl font-bold">{t('stats.usage.modules')}</h2>
       <p className="mb-4 text-sm text-muted">{t('stats.usage.modulesHint')}</p>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[56rem] border-separate border-spacing-0.5 text-sm">

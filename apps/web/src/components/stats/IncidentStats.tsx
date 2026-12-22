@@ -84,7 +84,7 @@ function View({ stats: s }: { stats: IncidentStats }) {
       </section>
 
       <Card className="p-5">
-        <h2 className="mb-2 text-lg font-semibold">{t('stats.incidents.byMonth')}</h2>
+        <h2 className="mb-2 text-xl font-bold">{t('stats.incidents.byMonth')}</h2>
         <PreviousLegend currentLabel={String(s.year)} previousLabel={String(s.year - 1)} />
         <div className="pt-4">
           <ColumnChart columns={columns} label={t('stats.incidents.byMonthLabel')}
@@ -95,7 +95,7 @@ function View({ stats: s }: { stats: IncidentStats }) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-5">
-          <h2 className="text-lg font-semibold">{t('stats.incidents.bySeverity')}</h2>
+          <h2 className="text-xl font-bold">{t('stats.incidents.bySeverity')}</h2>
           <p className="mb-4 text-sm text-muted">{t('stats.incidents.bySeverityHint')}</p>
           <HBars label={t('stats.incidents.bySeverity')} labelWidth="2.5rem"
             rows={s.bySeverity.map((x, i) => ({
@@ -104,7 +104,7 @@ function View({ stats: s }: { stats: IncidentStats }) {
             }))} />
         </Card>
         <Card className="p-5">
-          <h2 className="mb-4 text-lg font-semibold">{t('stats.incidents.byType')}</h2>
+          <h2 className="mb-4 text-xl font-bold">{t('stats.incidents.byType')}</h2>
           <CompareBars
             rows={s.byType.filter((x) => x.count || x.previous)
               .map((x) => ({ key: x.type, label: t(`health.incidents.types.${x.type}`), current: x.count, previous: x.previous }))}
@@ -114,7 +114,7 @@ function View({ stats: s }: { stats: IncidentStats }) {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="p-5">
-          <h2 className="mb-4 text-lg font-semibold">{t('stats.incidents.byLocation')}</h2>
+          <h2 className="mb-4 text-xl font-bold">{t('stats.incidents.byLocation')}</h2>
           <HBars label={t('stats.incidents.byLocation')} labelWidth="8rem"
             rows={[
               ...s.byLocation.map((l) => ({ key: l.location ?? '∅', label: l.location ?? <span className="text-muted">{t('stats.incidents.unspecified')}</span>, value: l.count })),
@@ -122,12 +122,12 @@ function View({ stats: s }: { stats: IncidentStats }) {
             ]} />
         </Card>
         <Card className="p-5">
-          <h2 className="mb-4 text-lg font-semibold">{t('stats.incidents.byTimeOfDay')}</h2>
+          <h2 className="mb-4 text-xl font-bold">{t('stats.incidents.byTimeOfDay')}</h2>
           <HBars label={t('stats.incidents.byTimeOfDay')} labelWidth="10.5rem"
             rows={s.byTimeOfDay.map((x) => ({ key: x.slot, label: t(`residents.stats.slots.${x.slot}`), value: x.count }))} />
         </Card>
         <Card className="p-5">
-          <h2 className="mb-4 text-lg font-semibold">{t('stats.incidents.byWeekday')}</h2>
+          <h2 className="mb-4 text-xl font-bold">{t('stats.incidents.byWeekday')}</h2>
           <HBars label={t('stats.incidents.byWeekday')} labelWidth="6rem"
             rows={s.byWeekday.map((x) => ({
               key: String(x.weekday), label: <span className="first-letter:uppercase">{weekdayFmt.format(new Date(Date.UTC(2024, 0, x.weekday)))}</span>, value: x.count,
@@ -136,7 +136,7 @@ function View({ stats: s }: { stats: IncidentStats }) {
       </div>
 
       <Card className="p-5">
-        <h2 className="text-lg font-semibold">{t('stats.incidents.delays')}</h2>
+        <h2 className="text-xl font-bold">{t('stats.incidents.delays')}</h2>
         <p className="mb-4 text-sm text-muted">{t('stats.incidents.delaysHint')}</p>
         <div className="grid gap-6 lg:grid-cols-[1fr_1fr_2fr]">
           <div>

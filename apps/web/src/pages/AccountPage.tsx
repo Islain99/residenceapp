@@ -82,7 +82,7 @@ function ProfileSection({ user }: { user: User }) {
   return (
     <Card className="p-5">
       <form onSubmit={submit} onChange={() => setSaved(false)} className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">{t('account.avatar.title')}</h2>
+        <h2 className="text-xl font-bold">{t('account.avatar.title')}</h2>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
           <Avatar person={preview} size="lg" className="self-center sm:self-start" />
           <div className="flex min-w-0 flex-1 flex-col gap-4">
@@ -118,7 +118,7 @@ function ProfileSection({ user }: { user: User }) {
           </div>
         </div>
 
-        <h2 className="mt-2 border-t border-line pt-5 text-lg font-semibold">{t('account.details.title')}</h2>
+        <h2 className="mt-2 border-t border-line pt-5 text-xl font-bold">{t('account.details.title')}</h2>
         <p className="-mt-2 text-sm text-muted">{t('account.details.hint')}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label={t('common.firstName')} required maxLength={100} autoComplete="given-name" value={firstName}
@@ -147,7 +147,7 @@ function AppearanceSection() {
   const theme = useThemePreference();
   return (
     <Card className="p-5">
-      <h2 className="mb-1 text-lg font-semibold">{t('account.appearance.title')}</h2>
+      <h2 className="mb-1 text-xl font-bold">{t('account.appearance.title')}</h2>
       <p className="mb-4 text-sm text-muted">{t('account.appearance.hint')}</p>
       <div role="radiogroup" aria-label={t('account.appearance.theme')} className="inline-flex flex-wrap gap-1 rounded-xl bg-sunken p-1">
         {THEMES.map((option) => (
@@ -199,7 +199,7 @@ function PasswordSection({ email }: { email: string }) {
 
   return (
     <Card className="p-5">
-      <h2 className="mb-1 text-lg font-semibold">{t('account.password.title')}</h2>
+      <h2 className="mb-1 text-xl font-bold">{t('account.password.title')}</h2>
       <p className="mb-4 text-sm text-muted">{t('account.password.hint')}</p>
       <form onSubmit={submit} className="flex flex-col gap-4">
         {/* Champ caché : aide le gestionnaire de mots de passe à associer le bon compte */}
@@ -288,7 +288,7 @@ function NotificationsSection({ forResidence }: { forResidence: boolean }) {
 
   return (
     <Card className="p-5">
-      <h2 className="mb-1 text-lg font-semibold">{t('account.notifications.title')}</h2>
+      <h2 className="mb-1 text-xl font-bold">{t('account.notifications.title')}</h2>
       <p className="mb-4 text-sm text-muted">{t('account.notifications.hint')}</p>
       {config.isPending || subscribed === null ? <Loading /> : unavailable ? (
         <p className="rounded-lg bg-sunken px-4 py-3 text-sm">{unavailable}</p>
@@ -342,7 +342,7 @@ function MfaSection() {
 
   return (
     <Card className="p-5">
-      <h2 className="mb-1 text-lg font-semibold">{t('account.mfa.title')}</h2>
+      <h2 className="mb-1 text-xl font-bold">{t('account.mfa.title')}</h2>
       {s.enabled ? (
         <>
           <p className="mb-3 text-sm text-muted">

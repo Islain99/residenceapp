@@ -36,7 +36,7 @@ export function PlatformResidencePage() {
         actions={<>
           <Button onClick={() => setEditing(true)}>{t('common.edit')}</Button>
           {r.isActive
-            ? <Button variant="ghost" className="text-danger" onClick={() => setSuspending(true)}>{t('platform.residence.suspend')}</Button>
+            ? <Button variant="ghost" className="text-danger!" onClick={() => setSuspending(true)}>{t('platform.residence.suspend')}</Button>
             : <Button variant="primary" busy={update.isPending} onClick={() => update.mutate({ id: r.id, isActive: true }, {
               onSuccess: () => setNotice(t('platform.residence.reactivated')),
             })}>{t('platform.residence.reactivate')}</Button>}
@@ -62,7 +62,7 @@ export function PlatformResidencePage() {
 
       <section className="mb-8">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">{t('platform.residence.responsables')}</h2>
+          <h2 className="text-xl font-bold">{t('platform.residence.responsables')}</h2>
           <Button onClick={() => setAdding(true)}>{t('platform.residence.addResponsable')}</Button>
         </div>
         {r.responsablesActive === 0 && r.isActive && (
@@ -81,7 +81,7 @@ export function PlatformResidencePage() {
       </section>
 
       <section>
-        <h2 className="mb-1 text-lg font-semibold">{t('platform.residence.assistance')}</h2>
+        <h2 className="mb-1 text-xl font-bold">{t('platform.residence.assistance')}</h2>
         <p className="mb-3 text-sm text-muted">
           {t('platform.residence.assistanceHint')}
         </p>
@@ -113,7 +113,7 @@ function AssistanceList({ grants }: { grants: PlatformResidenceDetail['assistanc
   if (grants.length === 0) return <EmptyState>{t('platform.residence.noGrants')}</EmptyState>;
   return (
     <>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+      <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
         {grants.map((g) => (
           <li key={g.id} className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-4">
             <span className="flex-1">
@@ -236,7 +236,7 @@ function AddResponsableForm({ detail, onDone }: { detail: PlatformResidenceDetai
       ) : (
         <SelectField label={t('platform.residence.employee')} required value={userId} onChange={(e) => setUserId(e.target.value)}>
           <option value="">{t('common.choose')}</option>
-          {detail.staff.map((s) => <option key={s.id} value={s.id}>{fullName(s)} — {t(`common.roles.${s.role}`)}</option>)}
+          {detail.staff.map((s) => <option key={s.id} value={s.id}>{fullName(s)}, {t(`common.roles.${s.role}`)}</option>)}
         </SelectField>
       )}
       <ErrorMessage error={add.error} />

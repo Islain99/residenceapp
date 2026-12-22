@@ -6,15 +6,16 @@ import { useTranslation } from 'react-i18next';
 import type { StatsPeriod } from '../../api/types';
 import { periodLabel, shiftPeriod } from '../../lib/stats';
 import type { usePeriodParams } from '../../lib/usePeriodParams';
-import { Button, Chip } from '../ui';
+import { NavIcon } from '../NavIcon';
+import { Button, Chip, Segmented } from '../ui';
 
 export function PeriodUnitChips({ unit, date, go }: ReturnType<typeof usePeriodParams>) {
   const { t } = useTranslation();
   return (
-    <div className="flex gap-2" role="group" aria-label={t('residents.stats.period')}>
+    <Segmented label={t('residents.stats.period')}>
       <Chip active={unit === 'month'} onClick={() => go({ periode: null, date })}>{t('residents.stats.month')}</Chip>
       <Chip active={unit === 'year'} onClick={() => go({ periode: 'annee', date })}>{t('residents.stats.year')}</Chip>
-    </div>
+    </Segmented>
   );
 }
 
@@ -24,13 +25,13 @@ export function PeriodNav({ unit, start, go, fetching, extra }: {
   const { t } = useTranslation();
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2">
-      <Button aria-label={t('residents.stats.previousPeriod')} onClick={() => go({ date: shiftPeriod(unit, start, -1) })}>←</Button>
-      <Button aria-label={t('residents.stats.nextPeriod')} onClick={() => go({ date: shiftPeriod(unit, start, 1) })}>→</Button>
-      <Button variant="ghost" onClick={() => go({ date: null })}>{unit === 'month' ? t('residents.stats.thisMonth') : t('residents.stats.thisYear')}</Button>
-      <h2 className="ml-1 text-lg font-semibold first-letter:uppercase">
+      <Button aria-label={t('residents.stats.previousPeriod')} onClick={() => go({ date: shiftPeriod(unit, start, -1) })}><NavIcon name="gauche" className="size-5" /></Button>
+      <Button aria-label={t('residents.stats.nextPeriod')} onClick={() => go({ date: shiftPeriod(unit, start, 1) })}><NavIcon name="droite" className="size-5" /></Button>
+      <h2 className="ml-1 text-xl font-bold first-letter:uppercase">
         {periodLabel(unit, start)}
         {fetching && <span className="ml-2 text-sm font-normal text-muted">{t('residents.stats.updating')}</span>}
       </h2>
+      <Button variant="ghost" onClick={() => go({ date: null })}>{unit === 'month' ? t('residents.stats.thisMonth') : t('residents.stats.thisYear')}</Button>
       {extra}
     </div>
   );

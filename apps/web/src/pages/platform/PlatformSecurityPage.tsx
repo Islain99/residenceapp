@@ -29,9 +29,9 @@ export function PlatformSecurityPage() {
       {security.isPending ? <Loading /> : security.isError ? <ErrorMessage error={security.error} /> : (
         <div className="flex flex-col gap-8">
           <section>
-            <h2 className="mb-3 text-lg font-semibold">{t('platform.security.locked')}</h2>
+            <h2 className="mb-3 text-xl font-bold">{t('platform.security.locked')}</h2>
             {security.data.locked.length === 0 ? <EmptyState>{t('platform.security.noLocked')}</EmptyState> : (
-              <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+              <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
                 {security.data.locked.map((u) => (
                   <li key={u.id} className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-4">
                     <span className="flex-1">
@@ -49,9 +49,9 @@ export function PlatformSecurityPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-lg font-semibold">{t('platform.security.failed')}</h2>
+            <h2 className="mb-3 text-xl font-bold">{t('platform.security.failed')}</h2>
             {security.data.failedLogins24h.length === 0 ? <EmptyState>{t('platform.security.none')}</EmptyState> : (
-              <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+              <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
                 {security.data.failedLogins24h.map((f) => (
                   <li key={f.residence?.id ?? 'none'} className="flex items-center justify-between px-4 py-3 text-sm">
                     {f.residence
@@ -65,9 +65,9 @@ export function PlatformSecurityPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-lg font-semibold">{t('platform.security.events')}</h2>
+            <h2 className="mb-3 text-xl font-bold">{t('platform.security.events')}</h2>
             {security.data.events.length === 0 ? <EmptyState>{t('platform.security.nothing')}</EmptyState> : (
-              <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+              <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
                 {security.data.events.map((e) => (
                   <li key={e.id} className="flex flex-col gap-1 px-4 py-3 text-sm sm:flex-row sm:gap-4">
                     <time dateTime={e.at} className="shrink-0 text-xs text-muted sm:w-44">{formatFull(e.at)}</time>
@@ -103,7 +103,7 @@ function EmailCheck() {
   const resendTest = email.data.provider === 'resend' && email.data.from.includes('@resend.dev');
   return (
     <Card className="mb-8 p-4">
-      <h2 className="text-lg font-semibold">{t('platform.security.email')}</h2>
+      <h2 className="text-xl font-bold">{t('platform.security.email')}</h2>
       <p className="text-sm text-muted">
         {t('platform.security.emailInfo', { provider: PROVIDERS[email.data.provider] ?? email.data.provider, from: email.data.from })}
       </p>
@@ -157,7 +157,7 @@ function SessionForm({ data, title }: { data: SessionPolicySettings; title: stri
 
   return (
     <Card className="mb-8 p-4">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="text-xl font-bold">{title}</h2>
       <p className="text-sm text-muted">{t('platform.security.sessions.intro')}</p>
       <form
         className="mt-3 flex flex-col gap-3"

@@ -9,6 +9,7 @@ import type { Administration, DoseOutcome, HealthAlerts, MarDose, Medication } f
 import { isSupervisor, useUser } from '../auth/session';
 import { AlertChips, ReasonForm } from '../components/health/common';
 import { IncidentForm } from '../components/health/Incidents';
+import { NavIcon } from '../components/NavIcon';
 import { ResidentLink } from '../components/ResidentLink';
 import { Badge, Button, Card, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, SelectField, TextArea, TextField } from '../components/ui';
 import { useAccess } from '../lib/access';
@@ -62,10 +63,10 @@ export function MarPage() {
     <>
       <PageHeader title={t('health.mar.title')} subtitle={t('health.mar.subtitle', { date: formatDate(date) })} />
       <div className="mb-5 flex flex-wrap items-end gap-2">
-        <Button className="min-h-11" aria-label={t('health.mar.previousDay')} onClick={() => setParam('date', shiftDate(date, -1))}>‹</Button>
+        <Button className="min-h-11" aria-label={t('health.mar.previousDay')} onClick={() => setParam('date', shiftDate(date, -1))}><NavIcon name="gauche" className="size-5" /></Button>
         <TextField label={t('health.mar.date')} type="date" value={date} required
           onChange={(e) => setParam('date', e.target.value)} />
-        <Button className="min-h-11" aria-label={t('health.mar.nextDay')} onClick={() => setParam('date', shiftDate(date, 1))}>›</Button>
+        <Button className="min-h-11" aria-label={t('health.mar.nextDay')} onClick={() => setParam('date', shiftDate(date, 1))}><NavIcon name="droite" className="size-5" /></Button>
         {!isToday && <Button className="min-h-11" onClick={() => setParam('date', '')}>{t('health.mar.today')}</Button>}
         <div className="min-w-56 flex-1 sm:max-w-xs">
           <SelectField label={t('health.mar.resident')} value={residentId} onChange={(e) => setParam('residentId', e.target.value)}>
@@ -81,7 +82,7 @@ export function MarPage() {
           {!groups.length && <EmptyState>{t('health.mar.none')}</EmptyState>}
           {groups.map((g) => (
             <section key={g.state} className="mb-6">
-              <h2 className={cx('mb-3 text-lg font-semibold', g.state === 'late' && 'text-danger')}>
+              <h2 className={cx('mb-3 text-xl font-bold', g.state === 'late' && 'text-danger')}>
                 {t(`health.mar.${g.state === 'due' ? 'toDo' : g.state}`)} <span className="text-sm font-normal text-muted">({g.doses.length})</span>
               </h2>
               <ul className="flex flex-col gap-2">
@@ -101,12 +102,12 @@ export function MarPage() {
 
           {!!mar.data.asNeeded.length && (
             <section className="mb-6">
-              <h2 className="mb-3 text-lg font-semibold">{t('health.mar.prnSection')}</h2>
+              <h2 className="mb-3 text-xl font-bold">{t('health.mar.prnSection')}</h2>
               <ul className="flex flex-col gap-2">
                 {mar.data.asNeeded.map((m) => (
-                  <li key={m.id} className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <li key={m.id} className="row flex flex-col gap-2  sm:flex-row sm:items-center sm:justify-between">
                     <MedicationLine med={m} alerts={alertsByResident.get(m.resident.id)} />
-                    {canRecord && isToday && <Button className="min-h-9 sm:shrink-0" onClick={() => setDialog({ kind: 'prn', med: m })}>{t('health.mar.givePrn')}</Button>}
+                    {canRecord && isToday && <Button className="min-h-10 sm:shrink-0" onClick={() => setDialog({ kind: 'prn', med: m })}>{t('health.mar.givePrn')}</Button>}
                   </li>
                 ))}
               </ul>
@@ -115,10 +116,10 @@ export function MarPage() {
 
           {!!mar.data.other.length && (
             <section className="mb-6">
-              <h2 className="mb-3 text-lg font-semibold">{t('health.mar.otherSection')}</h2>
+              <h2 className="mb-3 text-xl font-bold">{t('health.mar.otherSection')}</h2>
               <ul className="flex flex-col gap-2">
                 {mar.data.other.map((a) => (
-                  <li key={a.id} className="rounded-xl border border-line bg-surface p-4">
+                  <li key={a.id} className="row">
                     <MedicationLine med={a.medication} />
                     <AdministrationLine administration={a} canRecord={canRecord}
                       onCancel={() => setDialog({ kind: 'cancel', administration: a, name: a.medication.name })}
@@ -160,7 +161,7 @@ function MedicationLine({ med: m, alerts }: { med: Medication; alerts?: HealthAl
         <ResidentLink id={m.resident.id} className="hover:underline">{fullName(m.resident)}</ResidentLink>
         {m.resident.room && <span className="font-normal text-muted"> · {m.resident.room}</span>}
       </p>
-      <p className="text-sm">{m.name} — {m.dose} · {t(`health.medications.routes.${m.route}`)}</p>
+      <p>{m.name}, {m.dose} · {t(`health.medications.routes.${m.route}`)}</p>
       {m.instructions && <p className="text-sm text-muted">{m.instructions}</p>}
       {alerts && <div className="mt-2"><AlertChips alerts={alerts} compact /></div>}
     </div>
@@ -176,9 +177,9 @@ function DoseItem({ dose: d, alerts, canRecord, busy, onGive, onNotGiven, onCanc
   const now = useNow();
   const tooEarly = new Date(d.scheduledFor).getTime() - now > 2 * HOUR;
   return (
-    <li className={cx('rounded-xl border bg-surface p-4', d.state === 'late' ? 'border-danger/60' : 'border-line')}>
+    <li className="row">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-        <time dateTime={d.scheduledFor} className="w-16 shrink-0 text-lg font-semibold tabular-nums">{d.time}</time>
+        <time dateTime={d.scheduledFor} className="w-20 shrink-0 text-xl leading-6 font-bold">{d.time}</time>
         <div className="min-w-0 flex-1">
           <MedicationLine med={d.medication} alerts={alerts} />
           {d.administration && (
@@ -214,14 +215,14 @@ function AdministrationLine({ administration: a, canRecord, onCancel, onIncident
       <span className={cx(cancelled && 'line-through opacity-70')}>
         <Badge tone={cancelled ? 'neutral' : tone}>{t(`health.mar.outcomes.${a.outcome}`)}</Badge>{' '}
         {t('health.mar.recordedBy', { time: formatTime(a.givenAt), name: fullName(a.recordedBy) })}
-        {a.reason && <> — {a.reason}</>}
+        {a.reason && <> : {a.reason}</>}
         {a.comment && <span className="text-muted"> ({a.comment})</span>}
       </span>
       {cancelled && a.cancelledBy && (
         <span className="text-danger">{t('health.mar.cancelled', { name: fullName(a.cancelledBy), reason: a.cancelReason })}</span>
       )}
-      {canCancel && <Button variant="ghost" className="min-h-9" onClick={onCancel}>{t('health.mar.cancel')}</Button>}
-      {!cancelled && can('incidents', 'full') && <Button variant="ghost" className="min-h-9" onClick={onIncident}>{t('health.mar.declareIncident')}</Button>}
+      {canCancel && <Button variant="ghost" className="min-h-10" onClick={onCancel}>{t('health.mar.cancel')}</Button>}
+      {!cancelled && can('incidents', 'full') && <Button variant="ghost" className="min-h-10" onClick={onIncident}>{t('health.mar.declareIncident')}</Button>}
     </div>
   );
 }
@@ -245,7 +246,7 @@ function NotGivenForm({ dose, onDone }: { dose: MarDose; onDone: () => void }) {
         {(['refused', 'held', 'missed'] as const).map((o) => (
           <label key={o} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 text-sm has-[:checked]:border-primary">
             <input type="radio" name="outcome" className="mt-0.5 size-5 accent-primary" checked={outcome === o} onChange={() => setOutcome(o)} />
-            <span><strong>{t(`health.mar.outcomes.${o}`)}</strong> — {t(`health.mar.outcomeHints.${o}`)}</span>
+            <span><strong>{t(`health.mar.outcomes.${o}`)}</strong> : {t(`health.mar.outcomeHints.${o}`)}</span>
           </label>
         ))}
       </fieldset>

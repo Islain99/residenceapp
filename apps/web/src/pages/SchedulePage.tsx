@@ -12,7 +12,8 @@ import { ShiftStatus } from '../components/absences/ShiftStatus';
 import { shiftClasses, worked } from '../lib/absences';
 import type { Shift, StaffMember } from '../api/types';
 import { useUser } from '../auth/session';
-import { Badge, Button, Checkbox, Chip, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, SelectField, TextField } from '../components/ui';
+import { Badge, Button, Checkbox, Chip, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, Segmented, SelectField, TextField } from '../components/ui';
+import { WeekNav } from '../components/WeekNav';
 import { cx } from '../lib/cx';
 import {
   addDays, formatDayHeading, formatRange, formatWith, fromDateParam, fullName, sameDay, startOfWeek, toDateParam,
@@ -95,24 +96,21 @@ export function SchedulePage() {
       />
       <ScheduleTabs />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Button aria-label={monthly ? t('schedule.previousMonth') : t('schedule.previousWeek')} onClick={() => move(-1)}>←</Button>
-        <Button aria-label={monthly ? t('schedule.nextMonth') : t('schedule.nextWeek')} onClick={() => move(1)}>→</Button>
-        <Button variant="ghost" onClick={() => (monthly ? goToMonth(today) : goToWeek(today))}>
-          {monthly ? t('schedule.thisMonth') : t('schedule.thisWeek')}
-        </Button>
-        <h2 className="ml-1 text-lg font-semibold first-letter:uppercase">
-          {monthly ? monthTitle(monthStart) : formatRange(weekStart, addDays(weekStart, 6))}
-        </h2>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <div className="flex gap-2" role="group" aria-label={t('schedule.period')}>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <WeekNav
+          previous={monthly ? t('schedule.previousMonth') : t('schedule.previousWeek')} next={monthly ? t('schedule.nextMonth') : t('schedule.nextWeek')}
+          now={monthly ? t('schedule.thisMonth') : t('schedule.thisWeek')}
+          title={monthly ? monthTitle(monthStart) : formatRange(weekStart, addDays(weekStart, 6))}
+          onPrevious={() => move(-1)} onNext={() => move(1)} onNow={() => (monthly ? goToMonth(today) : goToWeek(today))} />
+        <div className="flex flex-wrap gap-3">
+          <Segmented label={t('schedule.period')}>
             <Chip active={!monthly} onClick={() => setParam('periode', null)}>{t('schedule.week')}</Chip>
             <Chip active={monthly} onClick={() => setParam('periode', 'mois')}>{t('schedule.month')}</Chip>
-          </div>
-          <div className="flex gap-2" role="group" aria-label={t('schedule.view')}>
+          </Segmented>
+          <Segmented label={t('schedule.view')}>
             <Chip active={view === 'moi'} onClick={() => setParam('vue', 'moi')}>{t('schedule.mine')}</Chip>
             <Chip active={view === 'equipe'} onClick={() => setParam('vue', 'equipe')}>{t('schedule.team')}</Chip>
-          </div>
+          </Segmented>
         </div>
       </div>
 
@@ -241,8 +239,7 @@ function MySchedule({ days, shifts, today }: { days: Date[]; shifts: Shift[]; to
           const isToday = sameDay(day, today);
           return (
             <li key={day.toISOString()}
-              className={cx('flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-surface px-4 py-3',
-                isToday ? 'border-primary' : 'border-line')}>
+              className={'row flex flex-wrap items-center justify-between gap-2'}>
               <span className={cx('font-medium first-letter:uppercase', isToday && 'text-primary')}>
                 {formatDayHeading(day)}{isToday && t('schedule.today')}
               </span>
@@ -293,10 +290,10 @@ function TeamGrid({ days, shifts, today, editable, onEdit }: {
 
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-      <table className="w-full min-w-[56rem] border-collapse text-sm">
+      <table className="w-full min-w-[60rem] table-fixed border-collapse text-sm">
         <thead>
           <tr className="border-b border-line">
-            <th scope="col" className="sticky left-0 bg-surface px-3 py-2 text-left font-semibold">{t('schedule.employee')}</th>
+            <th scope="col" className="sticky left-0 w-44 bg-surface px-3 py-2 text-left font-semibold">{t('schedule.employee')}</th>
             {days.map((day) => (
               <th key={day.toISOString()} scope="col"
                 className={cx('px-2 py-2 text-center font-semibold first-letter:uppercase', sameDay(day, today) && 'text-primary')}>
@@ -331,7 +328,7 @@ function TeamGrid({ days, shifts, today, editable, onEdit }: {
                       {editable && (
                         <button type="button" aria-label={t('schedule.addShiftFor', { name: fullName(person), day: formatDayHeading(day) })}
                           onClick={() => onEdit({ userId: person.id, workDate: toDateParam(day) })}
-                          className="rounded-md border border-dashed border-line py-1 text-xs text-muted hover:border-primary hover:text-primary">
+                          className="min-h-7 rounded-md text-base leading-none text-muted/70 hover:bg-info-soft hover:text-primary">
                           +
                         </button>
                       )}
@@ -416,7 +413,7 @@ function ShiftForm({ editing, onDone }: { editing: Editing; onDone: () => void }
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <p className="text-sm">
-        <strong>{person ? fullName(person) : ''}</strong> — <span className="first-letter:uppercase">{formatDayHeading(day)}</span>
+        <strong>{person ? fullName(person) : ''}</strong> : <span className="first-letter:uppercase">{formatDayHeading(day)}</span>
       </p>
       <SelectField label={t('schedule.form.shift')} required value={typeId} onChange={(e) => chooseType(e.target.value)}>
         <option value="" disabled>{t('common.choose')}</option>
@@ -451,7 +448,7 @@ function ShiftForm({ editing, onDone }: { editing: Editing; onDone: () => void }
       )}
       <ErrorMessage error={save.error ?? cancel.error} />
       <div className="flex flex-wrap justify-between gap-2">
-        {s ? <Button variant="ghost" className="text-danger" busy={cancel.isPending} onClick={() => void remove()}>{t('schedule.form.remove')}</Button> : <span />}
+        {s ? <Button variant="ghost" className="text-danger!" busy={cancel.isPending} onClick={() => void remove()}>{t('schedule.form.remove')}</Button> : <span />}
         <div className="flex gap-2">
           <Button onClick={onDone}>{t('common.cancel')}</Button>
           <Button type="submit" variant="primary" busy={save.isPending} disabled={isNew && c?.absent && !confirmAbsent}>{s ? t('common.save') : t('common.add')}</Button>

@@ -41,7 +41,7 @@ export default {
     edited: '· modifié',
     editedAnnouncement: 'modifiée',
     announcementRetracted: 'Annonce retirée',
-    readByMissing: 'Lue par {{count}} — voir qui manque',
+    readByMissing: 'Lue par {{count}}, voir qui manque',
     readBy: 'Lue par {{count}}',
     confirmed: 'Lecture confirmée',
     confirm: 'J’ai lu cette annonce',

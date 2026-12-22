@@ -56,7 +56,7 @@ export function AbsenceForm({ mode, onDone }: { mode: Mode; onDone: () => void }
         <SelectField label={t('absences.form.employee')} required value={userId} onChange={(e) => setUserId(e.target.value)}>
           <option value="" disabled>{t('common.choose')}</option>
           {staff.data?.filter((s) => s.role !== 'responsable').map((s) => (
-            <option key={s.id} value={s.id}>{fullName(s)} — {t(`common.roles.${s.role}`)}</option>
+            <option key={s.id} value={s.id}>{fullName(s)}, {t(`common.roles.${s.role}`)}</option>
           ))}
         </SelectField>
       )}
@@ -107,7 +107,7 @@ export function AbsenceForm({ mode, onDone }: { mode: Mode; onDone: () => void }
               <p className="text-muted">{t('absences.shiftsAffected', { count: p.shifts.length })}</p>
               <ul className="list-inside list-disc">
                 {p.shifts.map((s) => (
-                  <li key={s.shiftId}>{formatDate(s.workDate)} — {s.shiftType}, {formatShiftTimes(s.startTime, s.endTime)}</li>
+                  <li key={s.shiftId}>{formatDate(s.workDate)}, {s.shiftType}, {formatShiftTimes(s.startTime, s.endTime)}</li>
                 ))}
               </ul>
             </div>
@@ -131,7 +131,7 @@ export function AbsenceForm({ mode, onDone }: { mode: Mode; onDone: () => void }
               <ul className="list-inside list-disc">
                 {p.othersAbsent.map((o) => (
                   <li key={`${o.user.id}-${o.startDate}`}>
-                    {fullName(o.user)} ({t(`common.roles.${o.user.role}`)}) — {absencePeriod({ ...o, shiftId: null })}
+                    {fullName(o.user)} ({t(`common.roles.${o.user.role}`)}), {absencePeriod({ ...o, shiftId: null })}
                     {o.status === 'pending' && ` · ${t('absences.statuses.pending')}`}
                   </li>
                 ))}
