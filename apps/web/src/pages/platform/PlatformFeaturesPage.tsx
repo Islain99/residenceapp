@@ -140,7 +140,7 @@ function FeaturesEditor({ data, notice, setNotice }: {
           </section>
           ))}
         </div>
-        <div className="hidden overflow-x-auto rounded-xl border border-line bg-surface md:block">
+        <div className="hidden overflow-x-auto card md:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left">
@@ -354,7 +354,7 @@ function Exceptions({ data, label, onNotice }: { data: PlatformFeatures; label: 
       </div>
       <p className="mb-3 text-sm text-muted">{t('platform.features.exceptionsHint')}</p>
       {data.exceptions.length === 0 ? <EmptyState>{t('platform.features.noExceptions')}</EmptyState> : (
-        <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
+        <ul className="card divide-y divide-line px-5 py-1 [&>li]:px-0">
           {data.exceptions.map((e: FeatureException) => (
             <li key={e.id} className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-4">
               <div className="min-w-0 flex-1">

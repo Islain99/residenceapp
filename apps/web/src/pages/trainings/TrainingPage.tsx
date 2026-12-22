@@ -45,11 +45,11 @@ export function TrainingPage() {
         </div>
         {training.canManage && (
           <div className="flex gap-2">
-            <Link to={`/formations/${training.id}/modifier`} className="inline-flex min-h-10 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-sunken">
+            <Link to={`/formations/${training.id}/modifier`} className="inline-flex min-h-10 items-center rounded-full border border-muted/45 bg-surface px-4 text-sm font-semibold hover:border-primary hover:bg-info-soft">
               {t('trainings.view.manage')}
             </Link>
             {training.status === 'published' && (
-              <Link to={`/formations/${training.id}/equipe`} className="inline-flex min-h-10 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-sunken">
+              <Link to={`/formations/${training.id}/equipe`} className="inline-flex min-h-10 items-center rounded-full border border-muted/45 bg-surface px-4 text-sm font-semibold hover:border-primary hover:bg-info-soft">
                 {t('trainings.view.team')}
               </Link>
             )}
@@ -175,7 +175,7 @@ function Viewer({ file, viewed, counted }: { file: TrainingFile; viewed: boolean
         {url && (file.kind === 'document' || (counted && !isViewed)) && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {file.kind === 'document' && (
-              <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-sunken">
+              <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center rounded-full border border-muted/45 bg-surface px-4 text-sm font-semibold hover:border-primary hover:bg-info-soft">
                 {file.inline ? t('trainings.view.openNewTab') : t('trainings.view.download')}
               </a>
             )}

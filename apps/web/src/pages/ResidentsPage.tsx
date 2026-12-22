@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router';
 import { useResidents, useSaveResident } from '../api/hooks';
 import { isSupervisor, useUser } from '../auth/session';
 import { ResidentForm } from '../components/ResidentForm';
+import { NavIcon } from '../components/NavIcon';
 import { DoorPlate } from '../components/DoorPlate';
 import { Button, Chip, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, SearchField, Segmented } from '../components/ui';
 import { fullName } from '../lib/format';
@@ -46,15 +47,16 @@ export function ResidentsPage() {
 
       {residents.isPending ? <Loading /> : residents.isError ? <ErrorMessage error={residents.error} /> :
         list.length === 0 ? <EmptyState>{t('residents.list.empty')}</EmptyState> : (
-          <ul className="grid gap-x-10 border-t border-line lg:grid-cols-2">
+          <ul className="enter grid gap-3 sm:grid-cols-2 sm:gap-4 2xl:grid-cols-3">
             {list.map((r) => (
-              <li key={r.id} className="border-b border-line">
-                <Link to={`/residents/${r.id}`} className="group flex h-full min-h-20 items-center gap-4 py-3">
+              <li key={r.id}>
+                <Link to={`/residents/${r.id}`} className="card card-lift group flex h-full min-h-24 items-center gap-4 p-4">
                   <DoorPlate room={r.room} />
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block text-lg leading-snug font-semibold group-hover:underline group-hover:underline-offset-4">{fullName(r)}</span>
                     {r.specialInstructions && <span className="mt-0.5 line-clamp-2 text-sm text-priority">{r.specialInstructions}</span>}
                   </span>
+                  <NavIcon name="coin" className="size-5 shrink-0 text-muted transition-transform duration-300 group-hover:rotate-45 group-hover:text-primary" />
                 </Link>
               </li>
             ))}

@@ -19,7 +19,7 @@ export function StatTile({ label, value, previous, previousLabel, hint }: {
   const { t } = useTranslation();
   const delta = previous === undefined ? null : value - previous;
   return (
-    <div className="border-t-2 border-ink pt-3">
+    <div className="card p-5">
       <p className="font-medium">{label}</p>
       <p className="mt-1 text-5xl font-bold">{value}</p>
       {delta !== null && (

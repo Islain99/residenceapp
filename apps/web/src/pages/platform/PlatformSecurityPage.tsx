@@ -31,7 +31,7 @@ export function PlatformSecurityPage() {
           <section>
             <h2 className="mb-3 text-xl font-bold">{t('platform.security.locked')}</h2>
             {security.data.locked.length === 0 ? <EmptyState>{t('platform.security.noLocked')}</EmptyState> : (
-              <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
+              <ul className="card divide-y divide-line px-5 py-1 [&>li]:px-0">
                 {security.data.locked.map((u) => (
                   <li key={u.id} className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-4">
                     <span className="flex-1">
@@ -51,7 +51,7 @@ export function PlatformSecurityPage() {
           <section>
             <h2 className="mb-3 text-xl font-bold">{t('platform.security.failed')}</h2>
             {security.data.failedLogins24h.length === 0 ? <EmptyState>{t('platform.security.none')}</EmptyState> : (
-              <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
+              <ul className="card divide-y divide-line px-5 py-1 [&>li]:px-0">
                 {security.data.failedLogins24h.map((f) => (
                   <li key={f.residence?.id ?? 'none'} className="flex items-center justify-between px-4 py-3 text-sm">
                     {f.residence
@@ -67,7 +67,7 @@ export function PlatformSecurityPage() {
           <section>
             <h2 className="mb-3 text-xl font-bold">{t('platform.security.events')}</h2>
             {security.data.events.length === 0 ? <EmptyState>{t('platform.security.nothing')}</EmptyState> : (
-              <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
+              <ul className="card divide-y divide-line px-5 py-1 [&>li]:px-0">
                 {security.data.events.map((e) => (
                   <li key={e.id} className="flex flex-col gap-1 px-4 py-3 text-sm sm:flex-row sm:gap-4">
                     <time dateTime={e.at} className="shrink-0 text-xs text-muted sm:w-44">{formatFull(e.at)}</time>

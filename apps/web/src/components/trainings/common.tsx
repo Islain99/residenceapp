@@ -124,11 +124,10 @@ export function TrainingTabs() {
     { to: '/formations/suivi', label: t('trainings.tabs.tracking'), end: false },
   ];
   return (
-    <nav aria-label={t('trainings.tabs.label')} className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label={t('trainings.tabs.label')} className="tabs mb-6">
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end={tab.end}
-          className={({ isActive }) => cx('-mb-px whitespace-nowrap border-b-3 px-3 py-3 font-medium',
-            isActive ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink')}>
+          >
           {tab.label}
         </NavLink>
       ))}

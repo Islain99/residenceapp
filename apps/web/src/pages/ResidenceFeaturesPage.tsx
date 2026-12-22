@@ -52,7 +52,7 @@ export function ResidenceFeaturesPage() {
           </li>
         ))}
       </ul>
-      <div className="mb-2 hidden overflow-x-auto rounded-xl border border-line bg-surface md:block">
+      <div className="mb-2 hidden overflow-x-auto card md:block">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line text-left">
@@ -82,7 +82,7 @@ export function ResidenceFeaturesPage() {
       <h2 className="mb-1 text-xl font-bold">{t('platform.features.exceptions')}</h2>
       <p className="mb-3 text-sm text-muted">{t('admin.features.exceptionsHint')}</p>
       {exceptions.length === 0 ? <EmptyState>{t('platform.features.noExceptions')}</EmptyState> : (
-        <ul className="mb-6 divide-y divide-line border-y border-line [&>li]:px-0">
+        <ul className="mb-6 card divide-y divide-line px-5 py-1 [&>li]:px-0">
           {exceptions.map((e) => (
             <li key={e.id} className="px-4 py-3 text-sm">
               <p className="font-medium">{fullName(e.user)} <span className="font-normal text-muted">· {role(e.user.role)}</span></p>

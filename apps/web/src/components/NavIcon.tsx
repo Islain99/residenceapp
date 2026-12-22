@@ -116,6 +116,17 @@ const PATHS: Record<string, ReactNode> = {
     <path d="M6.5 19a5.5 5.5 0 0 1 11 0" />
     <path d="M5.8 12.3a2.5 2.5 0 1 1 .7-4.8M2.5 17.5a4.5 4.5 0 0 1 2.7-3.5M18.2 12.3a2.5 2.5 0 1 0-.7-4.8M21.5 17.5a4.5 4.5 0 0 0-2.7-3.5" />
   </>,
+  // Barre du haut : cloche, lune, soleil ; tableau de bord : flèche en coin
+  cloche: <>
+    <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10z" />
+    <path d="M10 19.5a2.2 2.2 0 0 0 4 0" />
+  </>,
+  lune: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />,
+  soleil: <>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+  </>,
+  coin: <path d="M7 17 17 7M8.5 7H17v8.5" />,
   // Connexion : enveloppe, cadenas, œil
   courriel: <>
     <rect x="3" y="5" width="18" height="14" rx="2.5" />

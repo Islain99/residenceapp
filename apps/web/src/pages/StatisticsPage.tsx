@@ -8,7 +8,6 @@ import { IncidentStatsView } from '../components/stats/IncidentStats';
 import { ResidentsOverview } from '../components/stats/ResidentsOverview';
 import { EmptyState, PageHeader } from '../components/ui';
 import { useAccess } from '../lib/access';
-import { cx } from '../lib/cx';
 
 export function StatisticsPage({ tab }: { tab: 'residents' | 'incidents' }) {
   const { t } = useTranslation();
@@ -23,11 +22,10 @@ export function StatisticsPage({ tab }: { tab: 'residents' | 'incidents' }) {
     <>
       <PageHeader title={t('stats.title')} subtitle={t('stats.subtitle')} />
       {tabs.length > 1 && (
-        <nav aria-label={t('stats.tabs.label')} className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+        <nav aria-label={t('stats.tabs.label')} className="tabs mb-6">
           {tabs.map((x) => (
             <NavLink key={x.key} to={x.to} end
-              className={({ isActive }) => cx('-mb-px whitespace-nowrap border-b-3 px-3 py-3 font-medium',
-                isActive ? 'border-primary text-ink' : 'border-transparent text-muted hover:text-ink')}>
+              >
               {x.label}
             </NavLink>
           ))}

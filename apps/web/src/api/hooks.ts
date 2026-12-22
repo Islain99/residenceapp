@@ -59,8 +59,9 @@ export const useAudit = (filters: AuditFilters) =>
 export const useStaff = (enabled = true) =>
   useQuery({ enabled, queryKey: ['staff'], queryFn: () => api<StaffMember[]>('/staff'), staleTime: 10 * 60_000 });
 
-export const useResidents = (status: 'actif' | 'parti' | 'all' = 'actif', q = '') =>
+export const useResidents = (status: 'actif' | 'parti' | 'all' = 'actif', q = '', enabled = true) =>
   useQuery({
+    enabled,
     queryKey: ['residents', status, q],
     queryFn: () => api<ResidentSummary[]>('/residents', { query: { status, q } }),
   });

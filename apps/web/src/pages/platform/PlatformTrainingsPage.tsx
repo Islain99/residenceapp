@@ -38,7 +38,7 @@ export function PlatformTrainingsPage() {
                 {' · '}{t('trainings.platform.usage', training.usage)}
               </p>
             </div>
-            <Link to={`/plateforme/formations/${training.id}`} className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-sunken">
+            <Link to={`/plateforme/formations/${training.id}`} className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-muted/45 bg-surface px-4 text-sm font-semibold hover:border-primary hover:bg-info-soft">
               {t('trainings.catalog.edit')}
             </Link>
           </Card>

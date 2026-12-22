@@ -113,7 +113,7 @@ function AssistanceList({ grants }: { grants: PlatformResidenceDetail['assistanc
   if (grants.length === 0) return <EmptyState>{t('platform.residence.noGrants')}</EmptyState>;
   return (
     <>
-      <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
+      <ul className="card divide-y divide-line px-5 py-1 [&>li]:px-0">
         {grants.map((g) => (
           <li key={g.id} className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-4">
             <span className="flex-1">

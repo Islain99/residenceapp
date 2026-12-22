@@ -65,7 +65,7 @@ function View({ stats: s }: { stats: IncidentStats }) {
       </section>
 
       <section aria-label={t('stats.incidents.atRisk')}
-        className={s.atRisk.length ? 'rounded-xl border border-danger/40 bg-danger-soft p-4' : 'rounded-xl border border-line bg-surface p-4'}>
+        className={s.atRisk.length ? 'rounded-[1.25rem] bg-danger-soft p-4' : 'card p-4'}>
         <h2 className="font-semibold">{t('stats.incidents.atRisk')}</h2>
         <p className="mb-3 text-sm text-muted">{s.atRisk.length ? t('stats.incidents.atRiskHint') : t('stats.incidents.atRiskNone')}</p>
         {s.atRisk.length > 0 && (

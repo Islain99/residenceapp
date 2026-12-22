@@ -4,15 +4,18 @@
 /* Jetons de couleur : les classes Tailwind (bg-surface, text-muted…) lisent ces
    variables ; le thème sombre (quarts de nuit) ne fait que les redéfinir. */
 @theme {
-  --color-page: #ffffff;
+  --color-page: #e4eaf1;       /* autour des panneaux */
+  --color-panel: #f3f6fa;      /* panneau de la page, sous les cartes */
   --color-surface: #ffffff;
-  --color-sunken: #f2f4f3;
-  --color-line: #dcdfdd;
+  --color-sunken: #edf1f6;
+  --color-line: #dde4ec;
   --color-ink: #14233a;
   --color-muted: #56616b;
   --color-primary: #17407a;
   --color-primary-hover: #0f2f5c;
   --color-on-primary: #ffffff;
+  --color-primary-top: #22528f;   /* haut du dégradé des boutons pleins */
+  --color-hatch: #90a4bd;         /* hachures : prévu, pas encore fait */
   --color-priority: #a14a06;
   --color-priority-soft: #fdf0dc;
   --color-positive: #0b6b60;
@@ -35,6 +38,7 @@
   --color-side: #12294a;
   --color-side-hover: #1e3a62;
   --color-side-text: #c9d5e5;
+  --color-side-deep: #0c1c36;
   --color-window: #ffb347;
 
   /* Atkinson Hyperlegible : dessinée par le Braille Institute pour distinguer
@@ -44,9 +48,10 @@
   --text-xs--line-height: 1.4;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.5;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.625rem;
-  --radius-2xl: 0.875rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.5rem;
+  --shadow-card: 0 1px 2px rgb(18 41 74 / 0.05), 0 10px 26px -14px rgb(18 41 74 / 0.18);
 }
 
 /* Thème choisi dans « Mon profil » (lib/theme.ts) : clair par défaut ; sombre
@@ -69,7 +74,8 @@
 
 /* Couleurs du thème sombre (quarts de nuit) : mêmes valeurs dans les deux blocs */
 :root[data-theme="dark"] {
-  --color-page: #0e1828;
+  --color-page: #080f1b;
+  --color-panel: #0e1828;
   --color-surface: #152236;
   --color-sunken: #1b2a40;
   --color-line: #2d3d55;
@@ -77,6 +83,9 @@
   --color-muted: #a3b0c0;
   --color-primary: #a9c8f0;
   --color-primary-hover: #c6dbf7;
+  --color-primary-top: #cfe1f9;
+  --color-hatch: #5d7290;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 30px -16px rgb(0 0 0 / 0.7);
   --color-on-primary: #0c1c33;
   --color-priority: #ffbd6b;
   --color-priority-soft: #3a2a14;
@@ -97,7 +106,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
-    --color-page: #0e1828;
+    --color-page: #080f1b;
+  --color-panel: #0e1828;
     --color-surface: #152236;
     --color-sunken: #1b2a40;
     --color-line: #2d3d55;
@@ -105,6 +115,9 @@
     --color-muted: #a3b0c0;
     --color-primary: #a9c8f0;
     --color-primary-hover: #c6dbf7;
+  --color-primary-top: #cfe1f9;
+  --color-hatch: #5d7290;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 30px -16px rgb(0 0 0 / 0.7);
     --color-on-primary: #0c1c33;
     --color-priority: #ffbd6b;
     --color-priority-soft: #3a2a14;
@@ -170,7 +183,57 @@ h1, h2, h3 {
   text-wrap: balance;
 }
 
-/* Listes : des lignes séparées d'un filet, sans cadre autour de chaque élément.
+/* Panneau de la page : tout l'écran sur téléphone, détaché des bords ailleurs */
+.page-panel {
+  flex: 1;
+  padding: 1.5rem 1rem;
+}
+.page-panel > div {
+  max-width: 84rem;
+  margin-inline: auto;
+}
+@media (width >= 48rem) {
+  .page-panel {
+    padding: 2rem;
+    border-radius: 1.625rem;
+    background: var(--color-panel);
+  }
+}
+@media (width < 48rem) {
+  :root { --color-page: var(--color-panel); }
+}
+
+/* Fil de messages : une carte dès la tablette, tout l'écran sur téléphone */
+@media (width >= 48rem) {
+  .msg-thread {
+    border-radius: 1.25rem;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+}
+
+/* Carte : la surface de base de toutes les pages, posée sur le panneau. Une
+   carte dans une carte devient un simple fond en retrait. */
+.card {
+  border-radius: 1.25rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.card .card, dialog .card {
+  border-radius: var(--radius-xl);
+  background: var(--color-sunken);
+  box-shadow: none;
+}
+.card-lift {
+  transition: translate 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s;
+}
+.card-lift:hover {
+  translate: 0 -3px;
+  box-shadow: 0 2px 4px rgb(18 41 74 / 0.06), 0 20px 34px -16px rgb(18 41 74 / 0.32);
+}
+
+/* Listes : des lignes séparées d'un filet, réunies dans une carte. Dans une
+   carte ou une fenêtre, la liste n'ajoute pas la sienne.
    Hors couche Tailwind : l'emporte sur l'espacement (gap-*) de la liste. */
 .row {
   padding-block: 1rem;
@@ -180,34 +243,132 @@ h1, h2, h3 {
 }
 :has(> .row) {
   gap: 0;
-  border-block: 1px solid var(--color-line);
+  padding: 0.25rem 1.25rem;
+  border-radius: 1.25rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+:is(.card, dialog) :has(> .row) {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
-/* Choix unique (semaine / mois, ouverts / fermés) : boutons réunis en un bloc */
-.segmented {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-xl);
-  background: var(--color-sunken);
+:is(.card, dialog) .row:first-child { padding-block-start: 0.25rem; }
+:is(.card, dialog) .row:last-child { padding-block-end: 0; }
+
+/* Boutons pleins : dégradé vertical */
+.btn-primary {
+  color: var(--color-on-primary);
+  background: linear-gradient(180deg, var(--color-primary-top), var(--color-primary));
 }
-.segmented > button {
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--color-primary), var(--color-primary-hover));
+}
+
+/* Choix unique (semaine / mois, ouverts / fermés) et onglets de page : une
+   pastille blanche, le choix en cours en plein */
+.segmented, .tabs {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.segmented {
+  flex-wrap: wrap;
+  border-radius: 1.5rem;
+}
+.tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.segmented > button, .tabs > a {
   border-color: transparent;
+  border-radius: 999px;
   background: transparent;
+  box-shadow: none;
   color: var(--color-muted);
 }
-.segmented > button:hover {
+.tabs > a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding-inline: 1.1rem;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tabs > a:focus-visible {
+  outline-offset: -3px;
+}
+:is(.segmented > button, .tabs > a):hover {
   color: var(--color-ink);
 }
-.segmented > button[aria-pressed="true"] {
-  background: var(--color-surface);
-  color: var(--color-ink);
-  box-shadow: 0 1px 2px rgb(10 19 34 / 0.18);
+.segmented > button[aria-pressed="true"], .tabs > a[aria-current="page"] {
+  color: var(--color-on-primary);
+  background: linear-gradient(180deg, var(--color-primary-top), var(--color-primary));
 }
-:root[data-theme="dark"] .segmented > button[aria-pressed="true"] {
-  background: var(--color-line);
+dialog .segmented {
+  background: var(--color-sunken);
+  box-shadow: none;
 }
+
+/* Tableau de bord (components/dashboard.tsx) */
+.night {   /* carte bleu nuit : les anneaux de la page de connexion */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #eef4fb;
+  background: var(--color-side-deep);
+}
+.night::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    repeating-radial-gradient(circle at 88% 96%, transparent 0 17px, rgb(127 187 214 / 0.17) 18px 19px),
+    radial-gradient(80% 90% at 90% 100%, #1b5c86, transparent 72%),
+    radial-gradient(70% 70% at 0% 0%, #17407a, transparent 75%);
+}
+.night-calm { position: sticky; }
+.night-calm::before {   /* barre latérale : les anneaux s'effacent derrière les libellés */
+  background:
+    linear-gradient(to top, transparent 0, var(--color-side-deep) 24rem) no-repeat,
+    repeating-radial-gradient(circle at 88% 96%, transparent 0 17px, rgb(127 187 214 / 0.17) 18px 19px),
+    radial-gradient(80% 24rem at 90% 100%, #1b5c86, transparent 90%);
+}
+.hatch {
+  background: repeating-linear-gradient(-45deg, var(--color-hatch) 0 2.4px, transparent 2.4px 8px);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-hatch) 40%, transparent);
+}
+.bar-grow { animation: bar-grow 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.gauge-draw { animation: gauge-draw 1.2s cubic-bezier(0.65, 0, 0.35, 1) backwards; }
+.enter > * { animation: enter 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.enter > :nth-child(2) { animation-delay: 60ms; }
+.enter > :nth-child(3) { animation-delay: 120ms; }
+.enter > :nth-child(4) { animation-delay: 180ms; }
+.enter > :nth-child(n+5) { animation-delay: 240ms; }
+.title-word {
+  display: inline-block;
+  overflow: hidden;
+  margin-block-end: -0.14em;
+  padding-block-end: 0.14em;
+  vertical-align: top;
+}
+.title-word > span {
+  display: inline-block;
+  animation: title-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes bar-grow { from { transform: translateY(101%); } }
+@keyframes gauge-draw { from { stroke-dasharray: 0 100; } }
+@keyframes enter { from { opacity: 0; transform: translateY(18px); } }
+@keyframes title-up { from { transform: translateY(110%); } }
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(6px); }
@@ -225,6 +386,7 @@ h1, h2, h3 {
   --color-primary: #7fe3d6;
   --color-primary-hover: #a5efe5;
   --color-on-primary: #07202a;
+  --color-primary-top: #96ece0;
   --color-info-soft: #17365f;
   --color-positive: #7fe3d6;
   --color-positive-soft: #10383f;
@@ -240,7 +402,11 @@ h1, h2, h3 {
   background: var(--color-page);
   color: var(--color-ink);
 }
+.portal .segmented {
+  background: var(--color-sunken);
+}
 .portal .segmented > button[aria-pressed="true"] {
+  color: var(--color-ink);
   background: var(--color-line);
 }
 .portal input:-webkit-autofill {

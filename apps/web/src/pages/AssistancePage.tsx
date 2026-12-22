@@ -44,7 +44,7 @@ export function AssistancePage() {
 
           <h2 className="mb-3 mt-8 text-xl font-bold">{t('admin.assistance.history')}</h2>
           {grants.data.length === 0 ? <EmptyState>{t('admin.assistance.noHistory')}</EmptyState> : (
-            <ul className="divide-y divide-line border-y border-line [&>li]:px-0">
+            <ul className="card divide-y divide-line px-5 py-1 [&>li]:px-0">
               {grants.data.map((g) => <GrantRow key={g.id} grant={g} />)}
             </ul>
           )}
@@ -58,7 +58,7 @@ function ActiveGrant({ grant, readOnly }: { grant: AssistanceGrant; readOnly: bo
   const { t } = useTranslation();
   const revoke = useRevokeAssistance();
   return (
-    <Card className="border-priority p-4">
+    <Card className="bg-priority-soft! p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="flex items-center gap-2 font-semibold">{t('admin.assistance.open')} <Badge tone="priority">{t('admin.assistance.status.active')}</Badge></p>

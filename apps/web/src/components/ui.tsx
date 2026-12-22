@@ -1,6 +1,6 @@
 // Composants d'interface de base, partagés par toutes les pages.
 import {
-  useEffect, useId, useRef,
+  Fragment, useEffect, useId, useRef,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
   type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
@@ -12,8 +12,8 @@ import { NavIcon } from './NavIcon';
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-primary text-on-primary hover:bg-primary-hover',
-  secondary: 'border border-muted/45 bg-surface text-ink hover:border-ink/60 hover:bg-sunken',
+  primary: 'btn-primary',
+  secondary: 'border border-muted/45 bg-surface text-ink hover:border-primary hover:bg-info-soft',
   ghost: 'text-primary hover:bg-info-soft',
   danger: 'bg-danger text-white hover:opacity-90',
 };
@@ -26,10 +26,10 @@ export function Button({ variant = 'secondary', className, busy, children, disab
       {...props}
       disabled={disabled || busy}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors active:translate-y-px',
+        'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[0.98]',
         // Taille par défaut, sauf si l'appelant en donne une autre
         !/\bmin-h-/.test(className ?? '') && 'min-h-11',
-        !/\bpx-/.test(className ?? '') && 'px-4',
+        !/\bpx-/.test(className ?? '') && 'px-5',
         !/\btext-(base|lg)\b/.test(className ?? '') && 'text-sm',
         'disabled:cursor-not-allowed disabled:opacity-50',
         VARIANTS[variant], className,
@@ -42,7 +42,7 @@ export function Button({ variant = 'secondary', className, busy, children, disab
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx('rounded-xl border border-line bg-surface', className)}>{children}</div>;
+  return <div className={cx('card', className)}>{children}</div>;
 }
 
 type Tone = 'neutral' | 'priority' | 'positive' | 'danger' | 'info';
@@ -56,7 +56,7 @@ const TONES: Record<Tone, string> = {
 
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={cx('inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium', TONES[tone])}>
+    <span className={cx('inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium', TONES[tone])}>
       {children}
     </span>
   );
@@ -83,7 +83,7 @@ export function ErrorMessage({ error }: { error: unknown }) {
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="border-y border-line py-5 text-muted">{children}</p>;
+  return <p className="card px-5 py-6 text-muted">{children}</p>;
 }
 
 export const control = 'min-h-11 w-full rounded-lg border border-muted/45 bg-surface px-3 py-2 text-base text-ink placeholder:text-muted hover:border-ink/60';
@@ -131,7 +131,7 @@ export function Chip({ active, onClick, children }: { active: boolean; onClick: 
       aria-pressed={active}
       onClick={onClick}
       className={cx(
-        'inline-flex min-h-10 items-center rounded-lg border px-3.5 text-sm font-medium transition-colors',
+        'inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-medium transition-colors',
         active ? 'border-primary bg-info-soft text-primary' : 'border-muted/45 bg-surface text-ink hover:border-ink/60',
       )}
     >
@@ -149,8 +149,8 @@ export function Segmented({ label, children }: { label: string; children: ReactN
 export function SearchField({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div className={cx('relative', className)}>
-      <NavIcon name="chercher" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" />
-      <input type="search" {...props} className={cx(control, 'pl-10')} />
+      <NavIcon name="chercher" className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" />
+      <input type="search" {...props} className={cx(control, 'rounded-full pl-11')} />
     </div>
   );
 }
@@ -177,7 +177,7 @@ export function Dialog({ open, onClose, title, children }:
         <div className="flex max-h-[90dvh] flex-col">
           <div className="flex items-center justify-between border-b border-line px-6 py-3">
             <h2 className="text-xl font-bold">{title}</h2>
-            <button type="button" onClick={onClose} aria-label={i18n.t('common.close')} className="-mr-2 flex size-11 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink"><NavIcon name="fermer" /></button>
+            <button type="button" onClick={onClose} aria-label={i18n.t('common.close')} className="-mr-2 flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink"><NavIcon name="fermer" /></button>
           </div>
           <div className="overflow-y-auto px-6 py-5">{children}</div>
         </div>
@@ -186,11 +186,25 @@ export function Dialog({ open, onClose, title, children }:
   );
 }
 
+// Titre de page : les mots montent l'un après l'autre à l'arrivée sur la page
+export function PageTitle({ children }: { children: string }) {
+  return (
+    <h1 className="text-3xl font-bold tracking-[-0.03em] md:text-[2.5rem] md:leading-tight">
+      {children.split(' ').map((word, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' '}
+          <span className="title-word"><span style={{ animationDelay: `${i * 60}ms` }}>{word}</span></span>
+        </Fragment>
+      ))}
+    </h1>
+  );
+}
+
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{title}</h1>
+        <PageTitle>{title}</PageTitle>
         {subtitle && <p className="mt-1.5 max-w-prose text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

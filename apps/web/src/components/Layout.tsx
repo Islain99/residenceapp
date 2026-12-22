@@ -8,12 +8,14 @@ import { useEndAssistance, useHandover, useMessagingSummary } from '../api/hooks
 import { isSupervisor, useAuth, useUser } from '../auth/session';
 import { PAGE_NEEDS, useAccess } from '../lib/access';
 import { formatWhen, fullName } from '../lib/format';
+import { useScrollToTop } from '../lib/scroll';
 import { cx } from '../lib/cx';
 import { Avatar } from './Avatar';
 import { IdleLogout } from './IdleLogout';
 import { NavIcon, type NavIconName } from './NavIcon';
 import { OfflineBanner } from './OfflineBanner';
 import { Sidebar } from './Sidebar';
+import { NoticeTray, QuickSearch, TopBar } from './TopBar';
 import { TourHost, TourOffer } from './Tour';
 
 type NavLabel = keyof typeof shellFr.nav;
@@ -75,6 +77,22 @@ function HandoverBadge() {
     <span className="block min-w-5 rounded-full bg-window px-1.5 text-center text-xs leading-5 font-bold text-[#12294a]" aria-label={t('shell.badges.unread', { count: unread })}>
       {unread > 99 ? '99+' : unread}
     </span>
+  );
+}
+
+// Encart au bas de la barre latérale : où en est ma lecture de la relève
+function HandoverCard() {
+  const { t } = useTranslation();
+  const { allowed } = useAccess();
+  const counts = useHandover(allowed('handover', 'full')).data?.counts;
+  if (!counts) return null;
+  const read = counts.notes ? ((counts.notes - counts.unread) / counts.notes) * 100 : 100;
+  return (
+    <div className="rounded-[1.25rem] bg-white/10 p-4">
+      <p className="text-lg leading-tight font-semibold text-white">{counts.unread ? t('journal.dash.toRead', { count: counts.unread }) : t('journal.dash.upToDate')}</p>
+      <div aria-hidden className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-[#4fd0bf] transition-[width] duration-700" style={{ width: `${read}%` }} /></div>
+      <NavLink to="/" className="mt-4 block rounded-full bg-white/15 py-2 text-center text-sm font-semibold text-white hover:bg-white/25">{t('journal.dash.open')}</NavLink>
+    </div>
   );
 }
 
@@ -150,6 +168,7 @@ function MobileTab({ icon, label, active, badge }: { icon: NavIconName; label: s
 }
 
 export function Layout() {
+  useScrollToTop();
   const { t } = useTranslation();
   const user = useUser();
   const { logout, assistance } = useAuth();
@@ -175,7 +194,7 @@ export function Layout() {
   const setMoreOpen = (open: boolean) => setMoreOpenOn(open ? location.pathname : null);
   const inMore = mobileMore.some((l) => location.pathname.startsWith(l.to));
   return (
-    <div className="min-h-dvh pb-[var(--nav-h)] md:grid md:grid-cols-[6.5rem_minmax(0,1fr)] md:pb-0 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+    <div className="min-h-dvh pb-[var(--nav-h)] md:grid md:grid-cols-[6.5rem_minmax(0,1fr)] md:gap-4 md:px-4 md:pb-4 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <IdleLogout />
       <Sidebar
         label={t('shell.nav.main')}
@@ -186,14 +205,15 @@ export function Layout() {
             badge: l.to === '/' || l.to === '/messages' ? <NavBadge to={l.to} /> : undefined,
           })),
         }))}
-        help="/aide" profile="/compte"
-        role={assistance ? t('shell.assistance.role') : t(`common.roles.${user.role}`)}
+        card={<HandoverCard />}
       />
 
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-10">
           <OfflineBanner />
           <AssistanceBanner />
+          <TopBar help="/aide" profile="/compte" role={assistance ? t('shell.assistance.role') : t(`common.roles.${user.role}`)}
+            notices={<NoticeTray />}><QuickSearch /></TopBar>
           {/* Téléphone : le nom, le profil et la sortie ; les pages sont en bas */}
           <div className="flex h-14 items-center gap-1 bg-side px-4 text-side-text md:hidden">
             <img src="/logo-dark.png" alt="" className="size-9 object-contain" />
@@ -209,9 +229,7 @@ export function Layout() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-9">
-          <Outlet />
-        </main>
+        <main className="page-panel"><div><Outlet /></div></main>
       </div>
       <TourOffer />
       <TourHost />
