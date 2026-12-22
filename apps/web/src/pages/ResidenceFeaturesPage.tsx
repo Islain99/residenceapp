@@ -38,7 +38,7 @@ export function ResidenceFeaturesPage() {
       {/* Téléphone : un module par carte */}
       <ul className="mb-2 flex flex-col gap-3 md:hidden">
         {catalogue.map((def) => (
-          <li key={def.key} className="rounded-xl border border-line bg-surface p-4 text-sm">
+          <li key={def.key} className="row text-sm">
             <p className="font-medium">{module(def.key)}</p>
             <p className="mb-2 text-xs text-muted">{t(`platform.features.moduleHints.${def.key}`)}</p>
             <dl className="grid grid-cols-[7rem_1fr] gap-x-2 gap-y-1.5">
@@ -79,10 +79,10 @@ export function ResidenceFeaturesPage() {
       </div>
       <p className="mb-6 text-xs text-muted">{t('platform.features.locked')}</p>
 
-      <h2 className="mb-1 text-lg font-semibold">{t('platform.features.exceptions')}</h2>
+      <h2 className="mb-1 text-xl font-bold">{t('platform.features.exceptions')}</h2>
       <p className="mb-3 text-sm text-muted">{t('admin.features.exceptionsHint')}</p>
       {exceptions.length === 0 ? <EmptyState>{t('platform.features.noExceptions')}</EmptyState> : (
-        <ul className="mb-6 divide-y divide-line rounded-xl border border-line bg-surface">
+        <ul className="mb-6 divide-y divide-line border-y border-line [&>li]:px-0">
           {exceptions.map((e) => (
             <li key={e.id} className="px-4 py-3 text-sm">
               <p className="font-medium">{fullName(e.user)} <span className="font-normal text-muted">· {role(e.user.role)}</span></p>

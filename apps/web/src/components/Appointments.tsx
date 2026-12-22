@@ -5,6 +5,7 @@ import { useCancelAppointment, useResidents, useSaveAppointment } from '../api/h
 import type { Appointment, AppointmentInput, AppointmentKind } from '../api/types';
 import { isSupervisor, useUser } from '../auth/session';
 import { useAccess } from '../lib/access';
+import { NavIcon } from './NavIcon';
 import { ResidentLink } from './ResidentLink';
 import { APPOINTMENT_KINDS } from '../lib/agenda';
 import { cx } from '../lib/cx';
@@ -24,16 +25,16 @@ export function AppointmentItem({ appointment: a, showDate = false }: { appointm
   const when = showDate ? formatWhen(a.startsAt) : formatTime(a.startsAt);
 
   return (
-    <li className={cx('rounded-xl border border-line bg-surface p-4', cancelled && 'opacity-70')}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <li className={cx('row @container', cancelled && 'opacity-70')}>
+      <div className="flex flex-col gap-3 @xl:flex-row @xl:items-start @xl:justify-between">
         <div className="flex min-w-0 gap-4">
-          <time dateTime={a.startsAt} className="w-24 shrink-0 font-semibold tabular-nums">
+          <time dateTime={a.startsAt} className="w-[5.5rem] shrink-0 text-lg leading-6 font-bold">
             {when}{a.endsAt && <span className="block text-sm font-normal text-muted">→ {formatTime(a.endsAt)}</span>}
           </time>
           <div className="min-w-0">
             <p className={cx('flex flex-wrap items-center gap-2 font-semibold', cancelled && 'line-through')}>
               {a.title}
-              <Badge tone="info">{t(`agenda.kinds.${a.kind}`)}</Badge>
+              <Badge>{t(`agenda.kinds.${a.kind}`)}</Badge>
               {cancelled && <Badge tone="danger">{t('agenda.item.cancelled')}</Badge>}
             </p>
             <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
@@ -42,7 +43,7 @@ export function AppointmentItem({ appointment: a, showDate = false }: { appointm
                   {fullName(a.resident)}{a.resident.room && ` · ${t('agenda.item.room', { room: a.resident.room })}`}
                 </ResidentLink>
               ) : <span>{t('agenda.item.residence')}</span>}
-              {a.location && <span>📍 {a.location}</span>}
+              {a.location && <span className="inline-flex items-center gap-1"><NavIcon name="lieu" className="size-4" />{a.location}</span>}
             </p>
             {a.details && <p className="mt-2 whitespace-pre-line text-sm">{a.details}</p>}
             {cancelled && (
@@ -54,9 +55,9 @@ export function AppointmentItem({ appointment: a, showDate = false }: { appointm
           </div>
         </div>
         {canModify && (
-          <div className="flex gap-2 sm:shrink-0">
-            <Button className="min-h-9" onClick={() => setDialog('edit')}>{t('agenda.item.edit')}</Button>
-            <Button variant="ghost" className="min-h-9 text-danger" onClick={() => setDialog('cancel')}>{t('agenda.item.cancel')}</Button>
+          <div className="flex gap-1 @xl:shrink-0">
+            <Button variant="ghost" className="min-h-10 px-3" onClick={() => setDialog('edit')}>{t('agenda.item.edit')}</Button>
+            <Button variant="ghost" className="min-h-10 px-3 text-danger!" onClick={() => setDialog('cancel')}>{t('agenda.item.cancel')}</Button>
           </div>
         )}
       </div>
@@ -150,7 +151,7 @@ export function AppointmentForm({ appointment: a, defaultResidentId, defaultStar
         </SelectField>
         <SelectField label={t('agenda.form.for')} value={v.residentId} onChange={set('residentId')}>
           <option value="">{t('agenda.form.residence')}</option>
-          {options.map((r) => <option key={r.id} value={r.id}>{fullName(r)}{r.room ? ` — ${t('agenda.item.room', { room: r.room })}` : ''}</option>)}
+          {options.map((r) => <option key={r.id} value={r.id}>{fullName(r)}{r.room ? `, ${t('agenda.item.room', { room: r.room })}` : ''}</option>)}
         </SelectField>
       </div>
       <TextField label={t('agenda.form.title')} required maxLength={200} value={v.title} onChange={set('title')}

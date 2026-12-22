@@ -97,7 +97,7 @@ export default {
       },
       announcements: {
         title: 'Announcements',
-        body: 'Messages › Announcements: post an instruction for the whole team.\nEveryone confirms reading it; “Read by N — see who’s missing”.',
+        body: 'Messages › Announcements: post an instruction for the whole team.\nEveryone confirms reading it; “Read by N, see who’s missing”.',
       },
       health: {
         title: 'Health record and medications',
@@ -128,23 +128,23 @@ export default {
       },
       team: {
         title: 'The team',
-        body: 'Admin › Team › “Invite an employee”: they get an email and choose their own password.\nChange a role; deactivate an account (their sessions close immediately).',
+        body: 'Administration › Team › “Invite an employee”: they get an email and choose their own password.\nChange a role; deactivate an account (their sessions close immediately).',
       },
       settings: {
         title: 'Residence settings',
-        body: 'Admin › Categories: note categories.\nAdmin › Shifts: shift types (day, evening, night…).\nSchedule: place the team’s shifts, week by week.',
+        body: 'Administration › Categories: note categories.\nAdministration › Shifts: shift types (day, evening, night…).\nSchedule: place the team’s shifts, week by week.',
       },
       compliance: {
         title: 'Compliance and complaints',
-        body: 'Admin › Audit log: who viewed or changed what.\nFull export of a resident’s file (Law 25) from their file.\nAdmin › Messaging: view a conversation in case of a complaint, with a reason (logged).',
+        body: 'Administration › Audit log: who viewed or changed what.\nFull export of a resident’s file (Law 25) from their file.\nAdministration › Messaging: view a conversation in case of a complaint, with a reason (logged).',
       },
       features: {
         title: 'The residence’s features',
-        body: 'Admin › Features: what each role sees and can do, and exceptions for a person (also shown in Team).\nThese settings are part of the plan agreed with your residence: to change them, write to the platform administration. You’re notified by email of each change.\nChanging an employee’s role removes their exceptions.',
+        body: 'Administration › Features: what each role sees and can do, and exceptions for a person (also shown in Team).\nThese settings are part of the plan agreed with your residence: to change them, write to the platform administration. You’re notified by email of each change.\nChanging an employee’s role removes their exceptions.',
       },
       assistance: {
         title: 'Assistance access',
-        body: 'Admin › Assistance: let the platform team view the residence to fix a problem.\nLimited time, read-only, messaging excluded; every page viewed is written to the log. Can be withdrawn at any time.',
+        body: 'Administration › Assistance: let the platform team view the residence to fix a problem.\nLimited time, read-only, messaging excluded; every page viewed is written to the log. Can be withdrawn at any time.',
       },
     },
     admin: {

@@ -17,7 +17,7 @@ export function AbsenceSettingsPanel({ residenceId, readOnly }: { residenceId?: 
     <div className="flex flex-col gap-6">
       <SettingsForm key={JSON.stringify(view.data.settings)} initial={view.data.settings} residenceId={residenceId} readOnly={readOnly} />
       <section>
-        <h2 className="mb-1 text-lg font-semibold">{t('absences.settings.blackouts')}</h2>
+        <h2 className="mb-1 text-xl font-bold">{t('absences.settings.blackouts')}</h2>
         <p className="mb-3 text-sm text-muted">{t('absences.settings.blackoutsHint')}</p>
         <Blackouts residenceId={residenceId} blackouts={view.data.blackouts} readOnly={readOnly} />
       </section>
@@ -98,7 +98,7 @@ function Blackouts({ residenceId, blackouts, readOnly }: {
             <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
               <span><strong>{b.label}</strong> <span className="text-sm text-muted first-letter:uppercase">{absencePeriod({ ...b, shiftId: null })}</span></span>
               {!readOnly && (
-                <Button variant="ghost" className="text-danger" busy={action.isPending} onClick={() => void action.mutateAsync({ remove: b.id })}>
+                <Button variant="ghost" className="text-danger!" busy={action.isPending} onClick={() => void action.mutateAsync({ remove: b.id })}>
                   {t('absences.settings.removeBlackout')}
                 </Button>
               )}

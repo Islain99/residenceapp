@@ -106,7 +106,7 @@ function Blackouts() {
     <Card className="p-4">
       <h2 className="mb-2 font-semibold">{t('absences.mine.blackouts')}</h2>
       <ul className="flex flex-col gap-1 text-sm">
-        {upcoming.map((b) => <li key={b.id}><strong>{b.label}</strong> — <span>{absencePeriod({ ...b, shiftId: null })}</span></li>)}
+        {upcoming.map((b) => <li key={b.id}><strong>{b.label}</strong> : <span>{absencePeriod({ ...b, shiftId: null })}</span></li>)}
       </ul>
     </Card>
   );

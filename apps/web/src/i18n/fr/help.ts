@@ -96,7 +96,7 @@ export default {
       },
       announcements: {
         title: 'Annonces',
-        body: 'Messages › Annonces : publier une consigne pour toute l’équipe.\nChacun confirme sa lecture ; « Lue par N — voir qui manque ».',
+        body: 'Messages › Annonces : publier une consigne pour toute l’équipe.\nChacun confirme sa lecture ; « Lue par N, voir qui manque ».',
       },
       health: {
         title: 'Dossier de santé et médicaments',
@@ -127,23 +127,23 @@ export default {
       },
       team: {
         title: 'L’équipe',
-        body: 'Admin › Équipe › « Inviter un employé » : il reçoit un courriel et choisit lui-même son mot de passe.\nChanger un rôle ; désactiver un compte (ses sessions se ferment tout de suite).',
+        body: 'Administration › Équipe › « Inviter un employé » : il reçoit un courriel et choisit lui-même son mot de passe.\nChanger un rôle ; désactiver un compte (ses sessions se ferment tout de suite).',
       },
       settings: {
         title: 'Réglages de la résidence',
-        body: 'Admin › Catégories : les catégories de notes.\nAdmin › Quarts : les quarts types (jour, soir, nuit…).\nHoraires : placer les quarts de l’équipe, semaine par semaine.',
+        body: 'Administration › Catégories : les catégories de notes.\nAdministration › Quarts : les quarts types (jour, soir, nuit…).\nHoraires : placer les quarts de l’équipe, semaine par semaine.',
       },
       compliance: {
         title: 'Conformité et plaintes',
-        body: 'Admin › Journal d’audit : qui a consulté ou modifié quoi.\nExport complet du dossier d’un résident (Loi 25) depuis sa fiche.\nAdmin › Messagerie : consulter une conversation en cas de plainte, avec un motif (tracé).',
+        body: 'Administration › Journal d’audit : qui a consulté ou modifié quoi.\nExport complet du dossier d’un résident (Loi 25) depuis sa fiche.\nAdministration › Messagerie : consulter une conversation en cas de plainte, avec un motif (tracé).',
       },
       features: {
         title: 'Fonctionnalités de la résidence',
-        body: 'Admin › Fonctionnalités : ce que chaque rôle voit et peut faire, et les exceptions par personne (aussi indiquées dans Équipe).\nCes réglages font partie de l’offre convenue avec votre résidence : pour les changer, écrire à l’administration de la plateforme. Vous êtes prévenue par courriel de chaque changement.\nChanger le rôle d’un employé retire ses exceptions.',
+        body: 'Administration › Fonctionnalités : ce que chaque rôle voit et peut faire, et les exceptions par personne (aussi indiquées dans Équipe).\nCes réglages font partie de l’offre convenue avec votre résidence : pour les changer, écrire à l’administration de la plateforme. Vous êtes prévenue par courriel de chaque changement.\nChanger le rôle d’un employé retire ses exceptions.',
       },
       assistance: {
         title: 'Accès d’assistance',
-        body: 'Admin › Assistance : permettre à l’équipe de la plateforme de consulter la résidence pour régler un problème.\nDurée limitée, lecture seule, messagerie exclue ; chaque page consultée est inscrite au journal. Retirable à tout moment.',
+        body: 'Administration › Assistance : permettre à l’équipe de la plateforme de consulter la résidence pour régler un problème.\nDurée limitée, lecture seule, messagerie exclue ; chaque page consultée est inscrite au journal. Retirable à tout moment.',
       },
     },
     admin: {
@@ -154,7 +154,7 @@ export default {
       },
       features: {
         title: 'Fonctionnalités d’une résidence',
-        body: 'Fiche d’une résidence › onglet Fonctionnalités : ce que chaque rôle voit et peut faire. Masqué : la page disparaît ; Consultation : lire sans écrire ; Complet : tout.\nCommencer par une formule (Complète, Essentielle, Journal infirmier), puis ajuster case par case : elle devient « Personnalisée ». Les modules sont regroupés (Relève et journal, Communication, Résidents et soins, Personnel) ; « Masquer partout » et « Par défaut » règlent une ligne d’un coup.\nLe tableau de bord des résidences indique la formule et les modules masqués de chacune.\nUn réglage ne donne jamais plus que le rôle (« — (rôle) ») ; un module dont un autre dépend est signalé avant d’enregistrer (sans Journal, pas de Relève).\nExceptions par personne : un autre niveau pour un employé précis, avec un motif ; retirées d’office si son rôle change.\nRien n’est effacé : réactiver un module rend ses données. Chaque changement est inscrit au journal et la responsable reçoit un courriel ; il s’applique en moins d’une minute.',
+        body: 'Fiche d’une résidence › onglet Fonctionnalités : ce que chaque rôle voit et peut faire. Masqué : la page disparaît ; Consultation : lire sans écrire ; Complet : tout.\nCommencer par une formule (Complète, Essentielle, Journal infirmier), puis ajuster case par case : elle devient « Personnalisée ». Les modules sont regroupés (Relève et journal, Communication, Résidents et soins, Personnel) ; « Masquer partout » et « Par défaut » règlent une ligne d’un coup.\nLe tableau de bord des résidences indique la formule et les modules masqués de chacune.\nUn réglage ne donne jamais plus que le rôle («, (rôle) ») ; un module dont un autre dépend est signalé avant d’enregistrer (sans Journal, pas de Relève).\nExceptions par personne : un autre niveau pour un employé précis, avec un motif ; retirées d’office si son rôle change.\nRien n’est effacé : réactiver un module rend ses données. Chaque changement est inscrit au journal et la responsable reçoit un courriel ; il s’applique en moins d’une minute.',
       },
       security: {
         title: 'Sécurité',

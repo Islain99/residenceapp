@@ -1,12 +1,14 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation } from 'react-router';
 import type { MfaChallenge, MfaSetup } from '../api/types';
 import { useAuth } from '../auth/session';
-import { LanguageSwitch } from '../components/LanguageSwitch';
-import { Logo } from '../components/Logo';
+import { IconField } from '../components/IconField';
+import { Marbles, type MarblesHandle } from '../components/Marbles';
+import { PublicScreen } from '../components/PublicScreen';
+import { NavIcon } from '../components/NavIcon';
 import { BackupCodes, CodeForm, SetupInstructions } from '../components/mfa';
-import { Button, Card, Checkbox, ErrorMessage, Loading, TextField } from '../components/ui';
+import { Button, Checkbox, ErrorMessage, Loading } from '../components/ui';
 
 // Étapes : mot de passe → (responsable, admin) code de l'application,
 // ou première fois : code QR, confirmation, codes de secours
@@ -16,15 +18,8 @@ type Step =
   | { kind: 'setup'; challenge: MfaChallenge; setup: MfaSetup | null }
   | { kind: 'backup'; codes: string[]; finish: () => void };
 
-// Écran public : choix de la langue en haut, puis la carte
-function PublicScreen({ children }: { children: ReactNode }) {
-  return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 py-8">
-      <LanguageSwitch />
-      {children}
-    </main>
-  );
-}
+// Durée de l'ouverture des anneaux après la connexion (index.css, .portal-open)
+const OPENING_MS = 650;
 
 export function LoginPage() {
   const { t } = useTranslation();
@@ -38,11 +33,20 @@ export function LoginPage() {
   const [sharedDevice, setSharedDevice] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const marbles = useRef<MarblesHandle>(null);
 
-  if (user && step.kind !== 'backup') {
-    const from = state?.from ?? '/';
-    return <Navigate to={from} replace />;
-  }
+  // Déjà connecté en arrivant : aucune attente. Sinon, les anneaux s'ouvrent d'abord.
+  const [arrivedSignedIn] = useState(() => user !== null);
+  const [opened, setOpened] = useState(false);
+  const entering = user !== null && step.kind !== 'backup';
+  useEffect(() => {
+    if (!entering) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = setTimeout(() => setOpened(true), still ? 0 : OPENING_MS);
+    return () => clearTimeout(timer);
+  }, [entering]);
+  if (entering && (arrivedSignedIn || opened)) return <Navigate to={state?.from ?? '/'} replace />;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -57,8 +61,15 @@ export function LoginPage() {
         setStep({ kind: 'setup', challenge, setup });
       }
     } catch (err) {
+      // Mot de passe refusé : ses points tombent comme des billes. Pas pour une
+      // panne du réseau, où il n'est pas en cause.
+      const code = (err as { code?: string }).code;
+      if (passwordRef.current && (code === 'invalid_credentials' || code === 'account_locked')) {
+        marbles.current?.drop(passwordRef.current);
+      }
       setError(err);
       setPassword('');
+      passwordRef.current?.focus();
     } finally {
       setBusy(false);
     }
@@ -92,13 +103,7 @@ export function LoginPage() {
   if (step.kind !== 'password') {
     const titles = { code: t('auth.mfa.titleCode'), setup: t('auth.mfa.titleSetup'), backup: t('auth.mfa.titleBackup') };
     return (
-      <PublicScreen>
-        <Card className="w-full max-w-md p-6">
-          <div className="mb-5 flex flex-col items-center gap-2 text-center">
-            <Logo className="size-16" />
-            <h1 className="text-xl font-bold">{titles[step.kind]}</h1>
-            {step.kind === 'setup' && <p className="text-sm text-muted">{t('auth.mfa.setupRequired')}</p>}
-          </div>
+      <PublicScreen open={entering} title={titles[step.kind]} intro={step.kind === 'setup' ? t('auth.mfa.setupRequired') : undefined}>
           {step.kind === 'code' && (
             <>
               <CodeForm submitLabel={t('auth.mfa.validate')} allowBackup busy={busy} error={error}
@@ -119,19 +124,12 @@ export function LoginPage() {
             </>
           ) : <><Loading /><ErrorMessage error={error} /></>)}
           {step.kind === 'backup' && <BackupCodes codes={step.codes} onDone={() => { setStep({ kind: 'password' }); step.finish(); }} />}
-        </Card>
       </PublicScreen>
     );
   }
 
   return (
-    <PublicScreen>
-      <Card className="w-full max-w-sm p-6">
-        <div className="mb-6 flex flex-col items-center gap-2 text-center">
-          <Logo className="size-28" />
-          <h1 className="text-xl font-bold">{t('common.appName')}</h1>
-          <p className="text-sm text-muted">{t('auth.login.subtitle')}</p>
-        </div>
+    <PublicScreen open={entering} title={t('common.appName')} intro={t('auth.login.subtitle')}>
         {notice && !state?.message && (
           <p role="status" className="mb-4 rounded-lg bg-info-soft px-3 py-2 text-sm text-primary">{notice}</p>
         )}
@@ -139,20 +137,23 @@ export function LoginPage() {
           <p role="status" className="mb-4 rounded-lg bg-positive-soft px-3 py-2 text-sm text-positive">{state.message}</p>
         )}
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <TextField label={t('common.email')} type="email" autoComplete="username" required autoFocus={!state?.email}
+          <IconField label={t('common.email')} icon="courriel" type="email" autoComplete="username" required autoFocus={!state?.email}
             value={email} onChange={(e) => setEmail(e.target.value)} />
-          <TextField label={t('common.password')} type="password" autoComplete="current-password" required autoFocus={!!state?.email}
+          <IconField label={t('common.password')} icon="cadenas" type="password" inputRef={passwordRef} autoComplete="current-password" required autoFocus={!!state?.email}
             value={password} onChange={(e) => setPassword(e.target.value)} />
           <Checkbox
-            label={<span><strong>{t('auth.login.sharedDevice')}</strong> — {t('auth.login.sharedDeviceHint')}</span>}
+            label={<span><strong>{t('auth.login.sharedDevice')}</strong> : {t('auth.login.sharedDeviceHint')}</span>}
             checked={sharedDevice} onChange={(e) => setSharedDevice(e.target.checked)} />
           <ErrorMessage error={error} />
-          <Button type="submit" variant="primary" busy={busy}>{t('auth.login.submit')}</Button>
+          <Button type="submit" variant="primary" data-marble-ledge className="min-h-13 text-base" busy={busy || entering}>
+            {t('auth.login.submit')}
+            <NavIcon name="entrer" className="size-5" />
+          </Button>
         </form>
-        <Link to="/mot-de-passe-oublie" className="mt-4 block text-center text-sm text-primary hover:underline">
+        <Link to="/mot-de-passe-oublie" className="mx-auto mt-5 block w-fit text-primary hover:underline">
           {t('auth.login.forgot')}
         </Link>
-      </Card>
+        <Marbles ref={marbles} />
     </PublicScreen>
   );
 }

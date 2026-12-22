@@ -2,34 +2,18 @@
 //   /mot-de-passe-oublie   demander un lien par courriel
 //   /mot-de-passe#<jeton>  choisir son mot de passe (invitation ou réinitialisation)
 // Le jeton est dans le fragment (#) : jamais envoyé au serveur web ni noté dans un journal.
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { checkPasswordToken, forgotPassword, setPassword } from '../api/hooks';
-import { LanguageSwitch } from '../components/LanguageSwitch';
-import { Logo } from '../components/Logo';
-import { Button, Card, ErrorMessage, Loading, TextField } from '../components/ui';
+import { PublicScreen } from '../components/PublicScreen';
+import { Button, ErrorMessage, Loading, TextField } from '../components/ui';
 
 const MIN_LENGTH = 12;   // même règle que l'API
 
-function PublicCard({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 py-8">
-      <LanguageSwitch />
-      <Card className="w-full max-w-sm p-6">
-        <div className="mb-6 flex flex-col items-center gap-2 text-center">
-          <Logo className="size-28" />
-          <h1 className="text-xl font-bold">{title}</h1>
-        </div>
-        {children}
-      </Card>
-    </main>
-  );
-}
-
 function BackToLogin() {
   const { t } = useTranslation();
-  return <Link to="/connexion" className="mt-4 block text-center text-sm text-primary hover:underline">{t('auth.password.backToLogin')}</Link>;
+  return <Link to="/connexion" className="mt-4 block text-primary hover:underline">{t('auth.password.backToLogin')}</Link>;
 }
 
 export function ForgotPasswordPage() {
@@ -54,7 +38,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <PublicCard title={t('auth.password.forgotTitle')}>
+    <PublicScreen title={t('auth.password.forgotTitle')}>
       {sent ? (
         <p role="status" className="rounded-lg bg-positive-soft px-3 py-3 text-sm text-positive">
           <Trans i18nKey="auth.password.forgotSent" values={{ email }} components={{ strong: <strong /> }} />
@@ -69,7 +53,7 @@ export function ForgotPasswordPage() {
         </form>
       )}
       <BackToLogin />
-    </PublicCard>
+    </PublicScreen>
   );
 }
 
@@ -115,20 +99,20 @@ export function SetPasswordPage() {
 
   if (checkError) {
     return (
-      <PublicCard title={t('auth.password.invalidLink')}>
+      <PublicScreen title={t('auth.password.invalidLink')}>
         <ErrorMessage error={checkError} />
-        <Link to="/mot-de-passe-oublie" className="mt-4 block text-center text-sm text-primary hover:underline">
+        <Link to="/mot-de-passe-oublie" className="mt-4 block text-primary hover:underline">
           {t('auth.password.newLink')}
         </Link>
         <BackToLogin />
-      </PublicCard>
+      </PublicScreen>
     );
   }
   if (!info) return <Loading />;
 
   const invite = info.purpose === 'invite';
   return (
-    <PublicCard title={invite ? t('auth.password.welcome', { name: info.firstName }) : t('auth.password.newPassword')}>
+    <PublicScreen title={invite ? t('auth.password.welcome', { name: info.firstName }) : t('auth.password.newPassword')}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <p className="text-sm text-muted">
           {invite ? t('auth.password.chooseForInvite') : t('auth.password.chooseForReset')} <strong className="text-ink">{info.email}</strong>.
@@ -143,6 +127,6 @@ export function SetPasswordPage() {
         <ErrorMessage error={error} />
         <Button type="submit" variant="primary" busy={busy}>{invite ? t('auth.password.activate') : t('common.save')}</Button>
       </form>
-    </PublicCard>
+    </PublicScreen>
   );
 }

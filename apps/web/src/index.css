@@ -1,24 +1,25 @@
 @import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
 
 /* Jetons de couleur : les classes Tailwind (bg-surface, text-muted…) lisent ces
    variables ; le thème sombre (quarts de nuit) ne fait que les redéfinir. */
 @theme {
-  --color-page: #f4f6f6;
+  --color-page: #ffffff;
   --color-surface: #ffffff;
-  --color-sunken: #eef1f1;
-  --color-line: #d9dfdf;
-  --color-ink: #17201f;
-  --color-muted: #5b6766;
-  --color-primary: #0f766e;
-  --color-primary-hover: #0b5f58;
+  --color-sunken: #f2f4f3;
+  --color-line: #dcdfdd;
+  --color-ink: #14233a;
+  --color-muted: #56616b;
+  --color-primary: #17407a;
+  --color-primary-hover: #0f2f5c;
   --color-on-primary: #ffffff;
-  --color-priority: #b45309;
-  --color-priority-soft: #fef3c7;
-  --color-positive: #15803d;
-  --color-positive-soft: #dcfce7;
-  --color-danger: #b91c1c;
-  --color-danger-soft: #fee2e2;
-  --color-info-soft: #e0f2f1;
+  --color-priority: #a14a06;
+  --color-priority-soft: #fdf0dc;
+  --color-positive: #0b6b60;
+  --color-positive-soft: #e0f2ee;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbe7e4;
+  --color-info-soft: #e6edf6;
   /* Horaire : remplacement confirmé automatiquement (personne ne l'a choisi) */
   --color-auto: #6d28d9;
   --color-auto-soft: #ede9fe;
@@ -30,7 +31,22 @@
   --color-chart-faint: #7fc8be;
   --color-chart-strong: #0b4f49;
 
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Barre latérale : le bleu du toit du logo ; page ouverte : la fenêtre allumée */
+  --color-side: #12294a;
+  --color-side-hover: #1e3a62;
+  --color-side-text: #c9d5e5;
+  --color-window: #ffb347;
+
+  /* Atkinson Hyperlegible : dessinée par le Braille Institute pour distinguer
+     les lettres proches (I l 1, O 0). Servie par l'application, sans service tiers. */
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, "Segoe UI", sans-serif;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.875rem;
 }
 
 /* Thème choisi dans « Mon profil » (lib/theme.ts) : clair par défaut ; sombre
@@ -53,24 +69,26 @@
 
 /* Couleurs du thème sombre (quarts de nuit) : mêmes valeurs dans les deux blocs */
 :root[data-theme="dark"] {
-  --color-page: #0e1514;
-  --color-surface: #162120;
-  --color-sunken: #111a19;
-  --color-line: #2a3837;
-  --color-ink: #e6eeed;
-  --color-muted: #9aa8a6;
-  --color-primary: #2dd4bf;
-  --color-primary-hover: #5eead4;
-  --color-on-primary: #062420;
-  --color-priority: #fbbf24;
-  --color-priority-soft: #3a2a0a;
-  --color-positive: #4ade80;
-  --color-positive-soft: #0f2e1b;
-  --color-danger: #f87171;
-  --color-danger-soft: #3b1414;
-  --color-info-soft: #12302d;
+  --color-page: #0e1828;
+  --color-surface: #152236;
+  --color-sunken: #1b2a40;
+  --color-line: #2d3d55;
+  --color-ink: #e8edf4;
+  --color-muted: #a3b0c0;
+  --color-primary: #a9c8f0;
+  --color-primary-hover: #c6dbf7;
+  --color-on-primary: #0c1c33;
+  --color-priority: #ffbd6b;
+  --color-priority-soft: #3a2a14;
+  --color-positive: #6fd6c6;
+  --color-positive-soft: #12352f;
+  --color-danger: #ff9a8f;
+  --color-danger-soft: #40201f;
+  --color-info-soft: #20344f;
   --color-auto: #c4b5fd;
   --color-auto-soft: #2a1f4a;
+  --color-side: #0a1322;
+  --color-side-hover: #1a2a42;
   --color-chart: #11a090;
   --color-chart-previous: #4b5c5a;
   --color-chart-faint: #1d4a45;
@@ -79,25 +97,27 @@
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
-    --color-page: #0e1514;
-    --color-surface: #162120;
-    --color-sunken: #111a19;
-    --color-line: #2a3837;
-    --color-ink: #e6eeed;
-    --color-muted: #9aa8a6;
-    --color-primary: #2dd4bf;
-    --color-primary-hover: #5eead4;
-    --color-on-primary: #062420;
-    --color-priority: #fbbf24;
-    --color-priority-soft: #3a2a0a;
-    --color-positive: #4ade80;
-    --color-positive-soft: #0f2e1b;
-    --color-danger: #f87171;
-    --color-danger-soft: #3b1414;
-    --color-info-soft: #12302d;
+    --color-page: #0e1828;
+    --color-surface: #152236;
+    --color-sunken: #1b2a40;
+    --color-line: #2d3d55;
+    --color-ink: #e8edf4;
+    --color-muted: #a3b0c0;
+    --color-primary: #a9c8f0;
+    --color-primary-hover: #c6dbf7;
+    --color-on-primary: #0c1c33;
+    --color-priority: #ffbd6b;
+    --color-priority-soft: #3a2a14;
+    --color-positive: #6fd6c6;
+    --color-positive-soft: #12352f;
+    --color-danger: #ff9a8f;
+    --color-danger-soft: #40201f;
+    --color-info-soft: #20344f;
     --color-auto: #c4b5fd;
     --color-auto-soft: #2a1f4a;
-    --color-chart: #11a090;
+    --color-side: #0a1322;
+  --color-side-hover: #1a2a42;
+  --color-chart: #11a090;
     --color-chart-previous: #4b5c5a;
     --color-chart-faint: #1d4a45;
     --color-chart-strong: #9ff0e5;
@@ -140,5 +160,189 @@ body {
 }
 
 dialog::backdrop {
-  background: rgb(0 0 0 / 0.45);
+  background: rgb(10 19 34 / 0.55);
+}
+dialog[open] {
+  animation: rise 0.18s ease-out;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+/* Listes : des lignes séparées d'un filet, sans cadre autour de chaque élément.
+   Hors couche Tailwind : l'emporte sur l'espacement (gap-*) de la liste. */
+.row {
+  padding-block: 1rem;
+}
+.row + .row {
+  border-top: 1px solid var(--color-line);
+}
+:has(> .row) {
+  gap: 0;
+  border-block: 1px solid var(--color-line);
+}
+
+/* Choix unique (semaine / mois, ouverts / fermés) : boutons réunis en un bloc */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-xl);
+  background: var(--color-sunken);
+}
+.segmented > button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-muted);
+}
+.segmented > button:hover {
+  color: var(--color-ink);
+}
+.segmented > button[aria-pressed="true"] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 1px 2px rgb(10 19 34 / 0.18);
+}
+:root[data-theme="dark"] .segmented > button[aria-pressed="true"] {
+  background: var(--color-line);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+/* Pages publiques (components/PublicScreen.tsx, PortalRings.tsx) : toujours sur
+   fond bleu nuit ; les composants habituels y lisent ces couleurs. */
+.portal {
+  --color-page: #0b1a33;
+  --color-surface: #12274a;
+  --color-sunken: #152c52;
+  --color-line: #2b4470;
+  --color-ink: #f3f7fc;
+  --color-muted: #aebfd6;
+  --color-primary: #7fe3d6;
+  --color-primary-hover: #a5efe5;
+  --color-on-primary: #07202a;
+  --color-info-soft: #17365f;
+  --color-positive: #7fe3d6;
+  --color-positive-soft: #10383f;
+  --color-danger: #ffaaa0;
+  --color-danger-soft: #45222c;
+  color-scheme: dark;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow: clip;
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+.portal .segmented > button[aria-pressed="true"] {
+  background: var(--color-line);
+}
+.portal input:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-ink);
+  box-shadow: inset 0 0 0 4rem var(--color-surface);
+}
+/* Points du mot de passe un peu plus gros : ce sont eux qui deviennent des billes */
+.portal .portal-secret {
+  font-size: 1.375rem;
+  letter-spacing: 0.12em;
+}
+.portal-back {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Les traits s'effacent derrière le formulaire et derrière le nom, en haut à gauche */
+.portal-lines {
+  position: absolute;
+  inset: 0;
+  mask-image:
+    radial-gradient(ellipse 20rem 27rem, rgb(0 0 0 / 0.05) 72%, black),
+    radial-gradient(ellipse 8rem 4rem at 4.5rem 3rem, rgb(0 0 0 / 0.05) 55%, black);
+  mask-composite: intersect;
+}
+.portal-glow, .portal-rings {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.portal-glow {
+  width: 62rem;
+  height: 62rem;
+  background: radial-gradient(closest-side, rgb(47 120 170 / 0.42), rgb(24 74 128 / 0.2) 55%, transparent);
+  transition: transform 0.7s ease-out, opacity 0.7s ease-out;
+}
+.portal-rings {
+  width: 116rem;
+  height: 116rem;
+  max-width: none;
+  fill: none;
+  transform: translate(var(--tx, 0), var(--ty, 0));
+  transition: transform 0.7s cubic-bezier(0.2, 0.6, 0.2, 1), opacity 0.55s ease-out;
+}
+.portal-rings g, .portal-rings circle {
+  transform-origin: 1000px 1000px;
+}
+.portal-ring { animation: portal-in-a 1.3s cubic-bezier(0.16, 0.8, 0.3, 1) backwards; }
+.portal-ring-b { animation-name: portal-in-b; }
+.portal-base { stroke: rgb(143 182 226 / 0.2); stroke-width: 1.2; }
+.portal-arc {
+  stroke: url(#portal-arc);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  animation: portal-orbit var(--duration) linear infinite;
+  transition: stroke-width 0.4s;
+}
+.portal-arc-b { animation-direction: reverse; }
+.portal-wave {
+  stroke: rgb(127 227 214 / 0.5);
+  stroke-width: 1.5;
+  opacity: 0;
+  animation: portal-wave 9s ease-out infinite;
+}
+.portal-rise { animation: portal-rise 0.6s ease-out backwards; }
+.portal-form { transition: opacity 0.35s ease-out, transform 0.5s ease-out; }
+
+/* Pointeur sur « Se connecter » : le portail s'éclaire */
+.portal:has([data-marble-ledge]:hover) .portal-glow { transform: scale(1.2); }
+.portal:has([data-marble-ledge]:hover) .portal-arc { stroke-width: 4.5; }
+
+/* Connexion réussie : les anneaux s'écartent et laissent entrer */
+.portal-open .portal-rings { transform: scale(2.4); opacity: 0; }
+.portal-open .portal-glow { transform: scale(1.8); }
+.portal-open .portal-form { transform: scale(0.96); opacity: 0; }
+
+@keyframes portal-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes portal-orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes portal-wave {
+  0% { transform: scale(1); opacity: 0; }
+  10% { opacity: 0.9; }
+  100% { transform: scale(3.3); opacity: 0; }
+}
+@keyframes portal-in-a {
+  from { transform: rotate(-140deg) scale(0.6); opacity: 0; }
+}
+@keyframes portal-in-b {
+  from { transform: rotate(140deg) scale(0.6); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+  .portal-arc, .portal-wave { animation: none !important; }
 }

@@ -1,6 +1,10 @@
 // Résidents : liste, fiche, formulaire, départ, statistiques
 export default {
   list: {
+    statusLabel: 'Présence',
+    sortLabel: 'Ordre de la liste',
+    byName: 'Par nom',
+    byRoom: 'Par chambre',
     title: 'Résidents',
     add: '+ Ajouter un résident',
     search: 'Nom ou chambre…',
@@ -39,7 +43,7 @@ export default {
     recentNotes: 'Notes récentes',
     allNotes: 'Toutes ses notes →',
     noNotes: 'Aucune note pour ce résident.',
-    newAppointment: 'Nouveau rendez-vous — {{name}}',
+    newAppointment: 'Nouveau rendez-vous : {{name}}',
     editTitle: 'Modifier le résident',
     leaveTitle: 'Départ du résident',
     leaveExplain: 'Le dossier et les notes sont conservés. Le résident n’apparaîtra plus dans la liste des présents.',
@@ -60,7 +64,7 @@ export default {
     backToFile: '← Dossier du résident',
     backToCard: '← Fiche du résident',
     supervisorsOnly: 'Les statistiques sont réservées à l’infirmière et à la responsable.',
-    title: 'Statistiques — {{name}}',
+    title: 'Statistiques : {{name}}',
     subtitle: 'Notes du journal, sans les notes annulées. Comparaison avec la période précédente.',
     period: 'Période',
     month: 'Mois',

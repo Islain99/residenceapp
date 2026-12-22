@@ -134,7 +134,7 @@ function Step({ step: s }: { step: DevStep }) {
       <header className="mb-3 flex flex-wrap items-start gap-x-3 gap-y-2">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-info-soft font-semibold text-primary tabular-nums">{s.number}</span>
         <div className="min-w-0 flex-1">
-          <h2 id={`${anchor(s)}-titre`} className="text-lg font-semibold">
+          <h2 id={`${anchor(s)}-titre`} className="text-xl font-bold">
             <a href={`#${anchor(s)}`} className="hover:underline">{s.title}</a>
           </h2>
           <p className="text-sm text-muted">{formatDates(s.dates)} · {AREAS[s.area]}</p>

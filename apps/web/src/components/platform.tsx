@@ -30,7 +30,7 @@ export function PlatformAccountRow({ account, onNotice }: { account: PlatformAcc
     });
 
   return (
-    <li className="rounded-xl border border-line bg-surface p-4">
+    <li className="row">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -69,7 +69,7 @@ export function PlatformAccountRow({ account, onNotice }: { account: PlatformAcc
           {!self && (account.status === 'inactive' ? (
             <Button busy={setActive.isPending} onClick={() => setActive.mutate({ id: account.id, isActive: true })}>{t('admin.team.reactivate')}</Button>
           ) : (
-            <Button variant="ghost" className="text-danger" busy={setActive.isPending} onClick={() => {
+            <Button variant="ghost" className="text-danger!" busy={setActive.isPending} onClick={() => {
               if (window.confirm(t('admin.team.deactivateConfirm', { name: fullName(account) }))) {
                 setActive.mutate({ id: account.id, isActive: false });
               }
@@ -105,7 +105,7 @@ export function ResidenceTabs({ id }: { id: string }) {
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end={tab.end} data-tour={tab.to.endsWith('/fonctionnalites') ? 'platform-features-tab' : undefined}
           className={({ isActive }) => cx(
-            '-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium',
+            '-mb-px whitespace-nowrap border-b-3 px-3 py-3 font-medium',
             isActive ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink',
           )}>
           {tab.label}

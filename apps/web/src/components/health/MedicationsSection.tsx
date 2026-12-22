@@ -10,6 +10,7 @@ import { cx } from '../../lib/cx';
 import { formatDate } from '../../lib/format';
 import { Badge, Button, Checkbox, Dialog, EmptyState, ErrorMessage, Loading, SelectField, TextArea, TextField } from '../ui';
 import { todayParam } from '../../lib/health';
+import { NavIcon } from '../NavIcon';
 import { ReasonForm } from './common';
 
 const ROUTES: MedicationRoute[] = ['oral', 'sublingual', 'topical', 'inhaled', 'ophthalmic', 'otic', 'nasal', 'rectal',
@@ -28,8 +29,8 @@ export function MedicationsSection({ residentId, active }: { residentId: string;
   return (
     <section className="mt-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{t('health.medications.title')}</h2>
-        {manage && active && <Button className="min-h-9" onClick={() => setDialog({ kind: 'add' })}>{t('health.medications.add')}</Button>}
+        <h2 className="text-xl font-bold">{t('health.medications.title')}</h2>
+        {manage && active && <Button className="min-h-10" onClick={() => setDialog({ kind: 'add' })}>{t('health.medications.add')}</Button>}
       </div>
       {meds.isPending ? <Loading /> : meds.isError ? <ErrorMessage error={meds.error} /> : !meds.data.length
         ? <EmptyState>{t('health.medications.none')}</EmptyState> : (
@@ -62,7 +63,7 @@ function MedicationItem({ med: m, manage, onEdit, onStop }: { med: Medication; m
   const { t } = useTranslation();
   const stopped = m.status === 'stopped';
   return (
-    <li className={cx('rounded-xl border border-line bg-surface p-4', stopped && 'opacity-70')}>
+    <li className={cx('row', stopped && 'opacity-70')}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className={cx('flex flex-wrap items-center gap-2 font-semibold', stopped && 'line-through')}>
@@ -86,8 +87,8 @@ function MedicationItem({ med: m, manage, onEdit, onStop }: { med: Medication; m
         </div>
         {manage && !stopped && (
           <div className="flex gap-2 sm:shrink-0">
-            <Button className="min-h-9" onClick={onEdit}>{t('health.medications.correct')}</Button>
-            <Button variant="ghost" className="min-h-9 text-danger" onClick={onStop}>{t('health.medications.stop')}</Button>
+            <Button className="min-h-10" onClick={onEdit}>{t('health.medications.correct')}</Button>
+            <Button variant="ghost" className="min-h-10 text-danger!" onClick={onStop}>{t('health.medications.stop')}</Button>
           </div>
         )}
       </div>
@@ -142,12 +143,12 @@ function MedicationForm({ residentId, med, onDone }: { residentId: string; med?:
               <span key={time} className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1 text-sm tabular-nums">
                 {time}
                 <button type="button" aria-label={t('health.medications.fields.removeTime', { time })}
-                  className="rounded-full px-1 text-muted hover:bg-sunken" onClick={() => set('times', form.times.filter((x) => x !== time))}>✕</button>
+                  className="rounded-full px-1 text-muted hover:bg-sunken" onClick={() => set('times', form.times.filter((x) => x !== time))}><NavIcon name="fermer" className="size-4" /></button>
               </span>
             ))}
             <input type="time" aria-label={t('health.medications.fields.addTime')} value={newTime} onChange={(e) => setNewTime(e.target.value)}
-              className="min-h-9 rounded-lg border border-line bg-surface px-2 text-sm" />
-            <Button className="min-h-9" onClick={addTime} disabled={!newTime}>{t('health.medications.fields.addTime')}</Button>
+              className="min-h-9 rounded-lg border border-muted/45 bg-surface px-2 text-sm" />
+            <Button className="min-h-10" onClick={addTime} disabled={!newTime}>{t('health.medications.fields.addTime')}</Button>
           </div>
         </fieldset>
       )}

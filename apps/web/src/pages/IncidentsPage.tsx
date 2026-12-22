@@ -8,7 +8,7 @@ import type { IncidentType } from '../api/types';
 import { isSupervisor, useUser } from '../auth/session';
 import { IncidentForm, IncidentItem } from '../components/health/Incidents';
 import { INCIDENT_TYPES } from '../lib/health';
-import { Button, Card, Chip, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, SelectField } from '../components/ui';
+import { Button, Card, Chip, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, Segmented, SelectField } from '../components/ui';
 import { useAccess } from '../lib/access';
 
 const STATUSES = ['open', 'closed', 'cancelled', 'all'] as const;
@@ -74,11 +74,11 @@ export function IncidentsPage() {
             {INCIDENT_TYPES.map((k) => <option key={k} value={k}>{t(`health.incidents.types.${k}`)}</option>)}
           </SelectField>
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('health.incidents.status')}>
+        <Segmented label={t('health.incidents.status')}>
           {STATUSES.map((s) => (
             <Chip key={s} active={status === s} onClick={() => setParam('status', s === 'all' ? '' : s)}>{t(`health.incidents.filters.${s}`)}</Chip>
           ))}
-        </div>
+        </Segmented>
       </div>
 
       {incidents.isPending ? <Loading /> : incidents.isError ? <ErrorMessage error={incidents.error} /> : !incidents.data.length

@@ -3,6 +3,10 @@ import type { Translation } from '../types';
 
 export default {
   list: {
+    statusLabel: 'Status',
+    sortLabel: 'List order',
+    byName: 'By name',
+    byRoom: 'By room',
     title: 'Residents',
     add: '+ Add a resident',
     search: 'Name or room…',
@@ -41,7 +45,7 @@ export default {
     recentNotes: 'Recent notes',
     allNotes: 'All their notes →',
     noNotes: 'No notes for this resident.',
-    newAppointment: 'New appointment — {{name}}',
+    newAppointment: 'New appointment: {{name}}',
     editTitle: 'Edit the resident',
     leaveTitle: 'Resident departure',
     leaveExplain: 'The file and notes are kept. The resident will no longer appear in the list of current residents.',
@@ -62,7 +66,7 @@ export default {
     backToFile: '← Resident file',
     backToCard: '← Resident file',
     supervisorsOnly: 'Statistics are reserved for the nurse and the manager.',
-    title: 'Statistics — {{name}}',
+    title: 'Statistics: {{name}}',
     subtitle: 'Logbook notes, excluding cancelled notes. Compared with the previous period.',
     period: 'Period',
     month: 'Month',

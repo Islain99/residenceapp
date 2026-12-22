@@ -8,10 +8,11 @@ import { useAppointments, useResidents } from '../api/hooks';
 import type { Appointment, AppointmentKind } from '../api/types';
 import { AppointmentForm, AppointmentItem } from '../components/Appointments';
 import { Button, Chip, Dialog, ErrorMessage, Loading, PageHeader, SelectField } from '../components/ui';
+import { WeekNav } from '../components/WeekNav';
 import { APPOINTMENT_KINDS } from '../lib/agenda';
 import { cx } from '../lib/cx';
 import {
-  addDays, formatDayHeading, formatRange, fromDateParam, fullName, sameDay, startOfWeek, toDateParam,
+  addDays, formatDayHeading, formatRange, formatWith, fromDateParam, fullName, sameDay, startOfWeek, toDateParam,
 } from '../lib/format';
 
 export function AgendaPage() {
@@ -55,14 +56,11 @@ export function AgendaPage() {
         actions={can('agenda', 'full') && <Button variant="primary" onClick={() => setCreating({})}>{t('agenda.add')}</Button>}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Button aria-label={t('agenda.previousWeek')} onClick={() => goToWeek(addDays(weekStart, -7))}>←</Button>
-        <Button aria-label={t('agenda.nextWeek')} onClick={() => goToWeek(addDays(weekStart, 7))}>→</Button>
-        <Button variant="ghost" onClick={() => goToWeek(today)}>{t('agenda.thisWeek')}</Button>
-        <h2 className="ml-1 text-lg font-semibold">{formatRange(weekStart, addDays(weekStart, 6))}</h2>
-      </div>
+      <WeekNav previous={t('agenda.previousWeek')} next={t('agenda.nextWeek')} now={t('agenda.thisWeek')}
+        title={formatRange(weekStart, addDays(weekStart, 6))}
+        onPrevious={() => goToWeek(addDays(weekStart, -7))} onNext={() => goToWeek(addDays(weekStart, 7))} onNow={() => goToWeek(today)} />
 
-      <div className="mb-5 grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-3 sm:items-end">
+      <div className="mt-5 mb-7 grid gap-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,16rem)_auto] sm:items-end">
         <SelectField label={t('agenda.resident')} value={residentId ?? ''} onChange={(e) => setParam('residentId', e.target.value || null)}>
           <option value="">{t('agenda.allWithResidence')}</option>
           {residents.data?.map((r) => (
@@ -77,24 +75,28 @@ export function AgendaPage() {
       </div>
 
       {appointments.isPending ? <Loading /> : appointments.isError ? <ErrorMessage error={appointments.error} /> : (
-        <div className="flex flex-col gap-6">
+        // Une ligne par jour : la date dans la marge, les rendez-vous à côté
+        <div className="border-t border-line">
           {days.map((day) => {
             const items = byDay(day);
             const isToday = sameDay(day, today);
             return (
-              <section key={day.toISOString()} aria-label={formatDayHeading(day)}>
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className={cx('font-semibold first-letter:uppercase', isToday && 'text-primary')}>
-                    {formatDayHeading(day)}{isToday && t('agenda.today')}
-                  </h3>
-                  <button type="button" className="rounded-lg px-2 py-1 text-sm text-primary hover:bg-sunken"
-                    onClick={() => { const start = new Date(day); start.setHours(10, 0, 0, 0); setCreating({ start }); }}>
-                    {t('agenda.addOnDay')}
-                  </button>
+              <section key={day.toISOString()} aria-label={formatDayHeading(day)}
+                className="grid gap-x-6 border-b border-line py-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
+                <h3 className="flex items-baseline gap-2 sm:block">
+                  <span className={cx('text-3xl leading-none font-bold', isToday && 'inline-flex min-w-11 justify-center rounded-lg bg-primary px-1.5 py-1.5 text-on-primary')}>{day.getDate()}</span>
+                  <span className={cx('first-letter:uppercase sm:mt-1.5 sm:block', isToday ? 'font-semibold' : 'text-muted')}>{formatWith(day, { weekday: 'long' })}</span>
+                </h3>
+                <div className="flex min-w-0 flex-col items-start">
+                  {items.length > 0 && <ul className="w-full border-0!">{items.map((a) => <AppointmentItem key={a.id} appointment={a} />)}</ul>}
+                  {items.length === 0 && !can('agenda', 'full') && <p className="py-2 text-muted">{t('agenda.nothing')}</p>}
+                  {can('agenda', 'full') && (
+                    <Button variant="ghost" className="-ml-3 min-h-10 px-3"
+                      onClick={() => { const start = new Date(day); start.setHours(10, 0, 0, 0); setCreating({ start }); }}>
+                      {t('agenda.addOnDay')}
+                    </Button>
+                  )}
                 </div>
-                {items.length === 0
-                  ? <p className="rounded-xl border border-dashed border-line px-4 py-3 text-sm text-muted">{t('agenda.nothing')}</p>
-                  : <ul className="flex flex-col gap-2">{items.map((a) => <AppointmentItem key={a.id} appointment={a} />)}</ul>}
               </section>
             );
           })}

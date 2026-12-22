@@ -3,8 +3,8 @@ import type { Translation } from '../types';
 
 export default {
   types: {
-    RPA: 'RPA — private seniors’ residence',
-    RI: 'RI — intermediate resource',
+    RPA: 'RPA: private seniors’ residence',
+    RI: 'RI: intermediate resource',
   },
   timezones: {
     'America/Toronto': 'Eastern Time (Quebec, Ontario)',
@@ -215,13 +215,13 @@ export default {
     previewRead: '{{module}} (view only)',
     changes_one: '{{count}} change to save',
     changes_other: '{{count}} changes to save',
-    change: '{{role}} — {{module}}: {{from}} → {{to}}',
+    change: '{{role}}, {{module}}: {{from}} → {{to}}',
     noChanges: 'No changes.',
     save: 'Save',
     reset: 'Discard changes',
     confirmTitle: 'Dependency consequences',
     confirmIntro: 'These modules will also be hidden, because they depend on a module you are removing:',
-    confirmItem: '{{role}} — {{module}} (depends on {{blockers}})',
+    confirmItem: '{{role}}, {{module}} (depends on {{blockers}})',
     confirm: 'Save anyway',
     saved_one: 'Features saved. {{count}} manager notified by email.',
     saved_other: 'Features saved. {{count}} managers notified by email.',

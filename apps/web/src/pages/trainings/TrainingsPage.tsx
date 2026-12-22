@@ -46,7 +46,7 @@ function Section({ title, items }: { title: string; items: MyTraining[] }) {
   if (!items.length) return null;
   return (
     <section className="mb-8">
-      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+      <h2 className="mb-3 text-xl font-bold">{title}</h2>
       <div className="flex flex-col gap-3">
         {items.map((training) => <TrainingCard key={training.id} training={training} />)}
       </div>

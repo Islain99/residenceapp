@@ -75,7 +75,7 @@ function NoteView({ note }: { note: NoteDetail }) {
           )}
           {active && canAddFollowUp && <Button onClick={() => setDialog('follow-up')}>{t('journal.note.addFollowUp')}</Button>}
           {canModify && <Button onClick={() => setDialog('edit')}>{t('journal.note.correct')}</Button>}
-          {canModify && <Button variant="ghost" className="text-danger" onClick={() => setDialog('cancel')}>{t('journal.note.cancel')}</Button>}
+          {canModify && <Button variant="ghost" className="text-danger!" onClick={() => setDialog('cancel')}>{t('journal.note.cancel')}</Button>}
         </div>
         {active && !canModify && canWrite && (
           <p className="mt-3 text-xs text-muted">
@@ -86,7 +86,7 @@ function NoteView({ note }: { note: NoteDetail }) {
 
       {can('followUps') && (
         <section className="mt-8">
-          <h2 className="mb-3 text-lg font-semibold">{t('journal.note.followUps')}</h2>
+          <h2 className="mb-3 text-xl font-bold">{t('journal.note.followUps')}</h2>
           {note.followUps.length === 0
             ? <EmptyState>{t('journal.note.noFollowUps')}</EmptyState>
             : <ul className="flex flex-col gap-3">{note.followUps.map((f) => <FollowUpItem key={f.id} followUp={f} showNote={false} />)}</ul>}
@@ -95,7 +95,7 @@ function NoteView({ note }: { note: NoteDetail }) {
 
       {note.isPriority && active && (
         <section className="mt-8">
-          <h2 className="mb-1 text-lg font-semibold">{t('journal.note.notReadBy')}</h2>
+          <h2 className="mb-1 text-xl font-bold">{t('journal.note.notReadBy')}</h2>
           <p className="mb-3 text-sm text-muted">
             {note.contentEditedAt ? t('journal.note.notReadByHintEdited') : t('journal.note.notReadByHint')}
           </p>
@@ -110,7 +110,7 @@ function NoteView({ note }: { note: NoteDetail }) {
       )}
 
       <section className="mt-8">
-        <h2 className="mb-3 text-lg font-semibold">{t('journal.note.readBy')}</h2>
+        <h2 className="mb-3 text-xl font-bold">{t('journal.note.readBy')}</h2>
         {note.reads.length === 0 ? <p className="text-sm text-muted">{t('journal.note.nobodyRead')}</p> : (
           <ul className="flex flex-wrap gap-2">
             {note.reads.map((r) => {
@@ -182,10 +182,10 @@ function History({ note }: { note: NoteDetail }) {
   const label = (id: string) => categories.data?.find((c) => c.id === id)?.label ?? '—';
   return (
     <section className="mt-8">
-      <h2 className="mb-3 text-lg font-semibold">{t('journal.note.history')}</h2>
+      <h2 className="mb-3 text-xl font-bold">{t('journal.note.history')}</h2>
       <ol className="flex flex-col gap-3">
         {note.versions.map((v) => (
-          <li key={v.editedAt} className="rounded-xl border border-line bg-surface p-4 text-sm">
+          <li key={v.editedAt} className="row text-sm">
             <p className="mb-2 text-muted">
               {t('journal.note.replacedBy', { when: formatWhen(v.editedAt), name: fullName(v.editedBy) })}
             </p>

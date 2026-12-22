@@ -1,13 +1,37 @@
 // Journal de bord : toutes les notes, filtres dans l'adresse (partageables, conservés au retour).
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccess } from '../lib/access';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useCategories, useCreateNote, useNotes, useResidents, type NoteFilters } from '../api/hooks';
 import { NoteCard } from '../components/NoteCard';
 import { NoteForm } from '../components/NoteForm';
-import { Button, Chip, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, SelectField } from '../components/ui';
-import { fullName } from '../lib/format';
+import { Button, Chip, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, SearchField } from '../components/ui';
+import type { Note } from '../api/types';
+import { formatDayHeading, fullName, toDateParam } from '../lib/format';
+
+// Notes déjà triées de la plus récente à la plus ancienne : une section par jour
+function byDay(notes: Note[]) {
+  const days: { key: string; title: string; notes: Note[] }[] = [];
+  for (const note of notes) {
+    const date = new Date(note.occurredAt);
+    const key = toDateParam(date);
+    const last = days.at(-1);
+    if (last?.key === key) last.notes.push(note);
+    else days.push({ key, title: formatDayHeading(date), notes: [note] });
+  }
+  return days;
+}
+
+// Liste déroulante sans titre au-dessus : son premier choix dit ce qu'elle filtre
+function Filter({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string | null) => void; children: ReactNode }) {
+  return (
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value || null)}
+      className="min-h-10 min-w-0 cursor-pointer rounded-lg border border-muted/45 bg-surface px-3 text-base text-ink hover:border-ink/60 sm:max-w-56 sm:text-sm">
+      {children}
+    </select>
+  );
+}
 
 export function JournalPage() {
   const { t } = useTranslation();
@@ -54,48 +78,47 @@ export function JournalPage() {
         actions={can('journal', 'full') && <Button data-tour="journal-new" variant="primary" onClick={() => setCreating(true)}>{t('journal.journal.newNote')}</Button>}
       />
 
-      <div className="mb-5 flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('journal.journal.search')}
-          aria-label={t('journal.journal.searchLabel')}
-          className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-base sm:text-sm"
-        />
-        <div className="grid gap-3 sm:grid-cols-3">
-          <SelectField label={t('journal.journal.resident')} value={filters.residentId ?? ''} onChange={(e) => setParam('residentId', e.target.value)}>
-            <option value="">{t('journal.journal.all')}</option>
+      <div className="mb-8 flex flex-col gap-3">
+        <SearchField value={search} onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('journal.journal.search')} aria-label={t('journal.journal.searchLabel')} />
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <Filter label={t('journal.journal.resident')} value={filters.residentId ?? ''} onChange={(v) => setParam('residentId', v)}>
+            <option value="">{t('journal.journal.anyResident')}</option>
             {residents.data?.map((r) => (
               <option key={r.id} value={r.id}>{fullName(r)}{r.status === 'parti' ? t('journal.journal.left') : ''}</option>
             ))}
-          </SelectField>
-          <SelectField label={t('journal.journal.category')} value={filters.categoryId ?? ''} onChange={(e) => setParam('categoryId', e.target.value)}>
-            <option value="">{t('journal.journal.allFeminine')}</option>
+          </Filter>
+          <Filter label={t('journal.journal.category')} value={filters.categoryId ?? ''} onChange={(v) => setParam('categoryId', v)}>
+            <option value="">{t('journal.journal.anyCategory')}</option>
             {categories.data?.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-          </SelectField>
-          <SelectField label={t('journal.journal.status')} value={filters.status ?? 'active'} onChange={(e) => setParam('status', e.target.value === 'active' ? null : e.target.value)}>
-            <option value="active">{t('journal.journal.active')}</option>
-            <option value="annulee">{t('journal.journal.cancelled')}</option>
-            <option value="all">{t('journal.journal.allFeminine')}</option>
-          </SelectField>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Chip active={!!filters.priority} onClick={() => setParam('priority', filters.priority ? null : 'true')}>{t('journal.journal.priority')}</Chip>
-          <Chip active={!!filters.unread} onClick={() => setParam('unread', filters.unread ? null : 'true')}>{t('journal.journal.unread')}</Chip>
-          {filtered && (
-            <button type="button" className="text-sm text-primary underline" onClick={() => { setSearch(''); setParams({}, { replace: true }); }}>
-              {t('journal.journal.clear')}
-            </button>
-          )}
+          </Filter>
+          <Filter label={t('journal.journal.status')} value={filters.status ?? 'active'} onChange={(v) => setParam('status', v === 'active' ? null : v)}>
+            <option value="active">{t('journal.journal.activeNotes')}</option>
+            <option value="annulee">{t('journal.journal.cancelledNotes')}</option>
+            <option value="all">{t('journal.journal.allNotes')}</option>
+          </Filter>
+          <div className="col-span-2 flex flex-wrap items-center gap-2">
+            <Chip active={!!filters.priority} onClick={() => setParam('priority', filters.priority ? null : 'true')}>{t('journal.journal.priority')}</Chip>
+            <Chip active={!!filters.unread} onClick={() => setParam('unread', filters.unread ? null : 'true')}>{t('journal.journal.unread')}</Chip>
+            {filtered && (
+              <Button variant="ghost" className="min-h-10 px-3" onClick={() => { setSearch(''); setParams({}, { replace: true }); }}>
+                {t('journal.journal.clear')}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
       {notes.isPending ? <Loading /> : notes.isError ? <ErrorMessage error={notes.error} /> : items.length === 0 ? (
         <EmptyState>{filtered ? t('journal.journal.noMatch') : t('journal.journal.empty')}</EmptyState>
       ) : (
-        <div className="flex flex-col gap-3">
-          {items.map((note) => <NoteCard key={note.id} note={note} />)}
+        <div className="flex flex-col gap-9">
+          {byDay(items).map((day) => (
+            <section key={day.key} aria-label={day.title}>
+              <h2 className="mb-2 text-xl font-bold first-letter:uppercase">{day.title}</h2>
+              <div>{day.notes.map((note) => <NoteCard key={note.id} note={note} showDay={false} />)}</div>
+            </section>
+          ))}
           {notes.hasNextPage && (
             <Button className="self-center" busy={notes.isFetchingNextPage} onClick={() => notes.fetchNextPage()}>
               {t('journal.journal.more')}

@@ -19,9 +19,9 @@ export function StatTile({ label, value, previous, previousLabel, hint }: {
   const { t } = useTranslation();
   const delta = previous === undefined ? null : value - previous;
   return (
-    <div className="rounded-xl border border-line bg-surface p-4">
-      <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-3xl font-bold tabular-nums">{value}</p>
+    <div className="border-t-2 border-ink pt-3">
+      <p className="font-medium">{label}</p>
+      <p className="mt-1 text-5xl font-bold">{value}</p>
       {delta !== null && (
         <p className="mt-1 text-xs text-muted">
           {t(delta === 0 ? 'residents.chart.same' : delta > 0 ? 'residents.chart.more' : 'residents.chart.less',

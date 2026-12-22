@@ -164,7 +164,7 @@ function Details({ absence: a }: { absence: Absence }) {
             preview.data!.shifts.length === 0 ? <p className="text-muted">{t('absences.noShiftAffected')}</p> : (
               <ul className="flex flex-col gap-1">
                 {preview.data!.shifts.map((s) => (
-                  <li key={s.shiftId} className="first-letter:uppercase">{formatDate(s.workDate)} — {s.shiftType}, {formatShiftTimes(s.startTime, s.endTime)}</li>
+                  <li key={s.shiftId} className="first-letter:uppercase">{formatDate(s.workDate)}, {s.shiftType}, {formatShiftTimes(s.startTime, s.endTime)}</li>
                 ))}
               </ul>
             )
@@ -172,7 +172,7 @@ function Details({ absence: a }: { absence: Absence }) {
             <ul className="flex flex-col gap-1">
               {detail.data!.shifts.map((s) => (
                 <li key={s.shiftId} className="flex flex-wrap items-center gap-2">
-                  <span className="first-letter:uppercase">{formatDate(s.workDate)} — {s.shiftType}, {formatShiftTimes(s.startTime, s.endTime)}</span>
+                  <span className="first-letter:uppercase">{formatDate(s.workDate)}, {s.shiftType}, {formatShiftTimes(s.startTime, s.endTime)}</span>
                   {s.status === 'uncovered' && <Badge tone="danger">{t('absences.schedule.toFill')}</Badge>}
                   {s.status === 'offered' && <Badge tone="priority">{t('absences.schedule.offered')}</Badge>}
                   {s.replacement && (
@@ -191,7 +191,7 @@ function Details({ absence: a }: { absence: Absence }) {
               <ul className="list-inside list-disc">
                 {others.map((o) => (
                   <li key={`${o.user.id}-${o.startDate}`}>
-                    {fullName(o.user)} ({t(`common.roles.${o.user.role}`)}) — {absencePeriod({ ...o, shiftId: null })}
+                    {fullName(o.user)} ({t(`common.roles.${o.user.role}`)}), {absencePeriod({ ...o, shiftId: null })}
                     {o.status === 'pending' && ` · ${t('absences.statuses.pending')}`}
                   </li>
                 ))}

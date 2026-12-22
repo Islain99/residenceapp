@@ -96,7 +96,7 @@ export function HelpPage() {
       <div className="flex flex-col gap-6">
         {READS[role].map((guide, index) => (
           <section key={guide}>
-            <h2 className="mb-1 text-lg font-semibold">{t(`help.roles.${guide}`)}</h2>
+            <h2 className="mb-1 text-xl font-bold">{t(`help.roles.${guide}`)}</h2>
             <p className="mb-3 text-sm text-muted">{t(`help.guides.${guide}.intro`)}</p>
             <div className="grid gap-3 md:grid-cols-2">
               {SECTIONS[guide].filter((section) => shown(guide, String(section))).map((section) => (
@@ -111,7 +111,7 @@ export function HelpPage() {
         ))}
 
         <section>
-          <h2 className="mb-3 text-lg font-semibold">{t('help.general.title')}</h2>
+          <h2 className="mb-3 text-xl font-bold">{t('help.general.title')}</h2>
           <div className="grid gap-3 md:grid-cols-2">
             {GENERAL.map((key) => (
               <Card key={key} className="p-4">

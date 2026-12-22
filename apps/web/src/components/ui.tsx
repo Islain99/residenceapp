@@ -7,13 +7,14 @@ import {
 
 import i18n from '../i18n';
 import { cx } from '../lib/cx';
+import { NavIcon } from './NavIcon';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-primary text-on-primary hover:bg-primary-hover',
-  secondary: 'bg-surface text-ink border border-line hover:bg-sunken',
-  ghost: 'text-ink hover:bg-sunken',
+  secondary: 'border border-muted/45 bg-surface text-ink hover:border-ink/60 hover:bg-sunken',
+  ghost: 'text-primary hover:bg-info-soft',
   danger: 'bg-danger text-white hover:opacity-90',
 };
 
@@ -25,7 +26,11 @@ export function Button({ variant = 'secondary', className, busy, children, disab
       {...props}
       disabled={disabled || busy}
       className={cx(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors',
+        'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors active:translate-y-px',
+        // Taille par défaut, sauf si l'appelant en donne une autre
+        !/\bmin-h-/.test(className ?? '') && 'min-h-11',
+        !/\bpx-/.test(className ?? '') && 'px-4',
+        !/\btext-(base|lg)\b/.test(className ?? '') && 'text-sm',
         'disabled:cursor-not-allowed disabled:opacity-50',
         VARIANTS[variant], className,
       )}
@@ -51,7 +56,7 @@ const TONES: Record<Tone, string> = {
 
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={cx('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold', TONES[tone])}>
+    <span className={cx('inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium', TONES[tone])}>
       {children}
     </span>
   );
@@ -78,10 +83,10 @@ export function ErrorMessage({ error }: { error: unknown }) {
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{children}</p>;
+  return <p className="border-y border-line py-5 text-muted">{children}</p>;
 }
 
-const control = 'w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-base text-ink placeholder:text-muted sm:text-sm';
+export const control = 'min-h-11 w-full rounded-lg border border-muted/45 bg-surface px-3 py-2 text-base text-ink placeholder:text-muted hover:border-ink/60';
 
 function Field({ label, hint, children, id }: { label: string; hint?: string; children: ReactNode; id: string }) {
   return (
@@ -126,12 +131,27 @@ export function Chip({ active, onClick, children }: { active: boolean; onClick: 
       aria-pressed={active}
       onClick={onClick}
       className={cx(
-        'min-h-9 rounded-full border px-3 text-sm font-medium',
-        active ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface text-ink hover:bg-sunken',
+        'inline-flex min-h-10 items-center rounded-lg border px-3.5 text-sm font-medium transition-colors',
+        active ? 'border-primary bg-info-soft text-primary' : 'border-muted/45 bg-surface text-ink hover:border-ink/60',
       )}
     >
       {children}
     </button>
+  );
+}
+
+// Choix unique parmi quelques vues : des Chip réunis en un seul bloc (index.css)
+export function Segmented({ label, children }: { label: string; children: ReactNode }) {
+  return <div role="group" aria-label={label} className="segmented">{children}</div>;
+}
+
+// Champ de recherche avec sa loupe
+export function SearchField({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div className={cx('relative', className)}>
+      <NavIcon name="chercher" className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" />
+      <input type="search" {...props} className={cx(control, 'pl-10')} />
+    </div>
   );
 }
 
@@ -151,15 +171,15 @@ export function Dialog({ open, onClose, title, children }:
       ref={ref}
       onClose={onClose}
       aria-label={title}
-      className="m-auto w-[min(40rem,calc(100vw-1rem))] rounded-2xl border border-line bg-surface p-0 text-ink"
+      className="m-auto w-[min(40rem,calc(100vw-1rem))] rounded-2xl bg-surface p-0 text-ink shadow-2xl"
     >
       {open && (
         <div className="flex max-h-[90dvh] flex-col">
-          <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            <button type="button" onClick={onClose} aria-label={i18n.t('common.close')} className="rounded-lg p-2 text-muted hover:bg-sunken">✕</button>
+          <div className="flex items-center justify-between border-b border-line px-6 py-3">
+            <h2 className="text-xl font-bold">{title}</h2>
+            <button type="button" onClick={onClose} aria-label={i18n.t('common.close')} className="-mr-2 flex size-11 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink"><NavIcon name="fermer" /></button>
           </div>
-          <div className="overflow-y-auto px-5 py-4">{children}</div>
+          <div className="overflow-y-auto px-6 py-5">{children}</div>
         </div>
       )}
     </dialog>
@@ -168,10 +188,10 @@ export function Dialog({ open, onClose, title, children }:
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        <h1 className="text-3xl font-bold tracking-tight md:text-4xl">{title}</h1>
+        {subtitle && <p className="mt-1.5 max-w-prose text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

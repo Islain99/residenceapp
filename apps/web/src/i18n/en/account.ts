@@ -103,7 +103,7 @@ export default {
     enabledOn: 'On since {{date}}',
     enabledHint: 'Each time you sign in, a code from your authenticator app is required.',
     remaining: 'Backup codes left:',
-    generateMore: ' — generate new ones',
+    generateMore: ', generate new ones',
     regenerate: 'Generate new backup codes',
     lostPhone: 'Lost your phone and out of backup codes: ask the platform administration to reset your two-factor authentication.',
     toSetUp: 'To set up at your next sign-in.',

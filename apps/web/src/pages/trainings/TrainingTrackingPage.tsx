@@ -113,7 +113,7 @@ function PersonDialog({ person, onClose }: { person: TrainingPerson; onClose: ()
               )}
             </div>
             {tr.state.completion && (
-              <Button className="min-h-9 text-xs" onClick={() => { setError(null); downloadCertificate(tr.state.completion!.id, tr.title).catch(setError); }}>
+              <Button className="min-h-10 text-xs" onClick={() => { setError(null); downloadCertificate(tr.state.completion!.id, tr.title).catch(setError); }}>
                 {t('trainings.team.certificate')}
               </Button>
             )}

@@ -102,7 +102,7 @@ export default {
     enabledOn: 'Activée le {{date}}',
     enabledHint: 'À chaque connexion, un code de votre application d’authentification est demandé.',
     remaining: 'Codes de secours restants :',
-    generateMore: ' — en générer de nouveaux',
+    generateMore: ', en générer de nouveaux',
     regenerate: 'Générer de nouveaux codes de secours',
     lostPhone: 'Téléphone perdu et plus de codes de secours : demandez à l’administration de la plateforme de réinitialiser votre double authentification.',
     toSetUp: 'À configurer à votre prochaine connexion.',

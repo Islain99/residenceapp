@@ -1,7 +1,7 @@
 // Éditeur d'une formation : informations, contenu (envoi de fichiers avec
 // progression, ordre, renommer, retirer, aperçu), questionnaire, publication.
 // Le même pour la résidence (responsable) et le catalogue de la plateforme.
-import { useRef, useState, type DragEvent } from 'react';
+import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import {
@@ -12,6 +12,7 @@ import { cx } from '../../lib/cx';
 import { formatWhen, fullName } from '../../lib/format';
 import { ACCEPT, formatSize, mimeFor, TRAINING_CATEGORIES } from '../../lib/trainings';
 import { Badge, Button, Card, Dialog, ErrorMessage, Loading, SelectField, TextArea, TextField } from '../ui';
+import { NavIcon } from '../NavIcon';
 import { KindIcon } from './common';
 
 // Taille maximale d'un fichier : TRAINING_FILE_MAX_MB de l'API (300 Mo par
@@ -104,7 +105,7 @@ function Details({ scope, training }: { scope: TrainingScope; training: Training
   const num = (s: string) => (s.trim() === '' ? null : Number(s));
   return (
     <Card className="p-4">
-      <h2 className="mb-3 text-lg font-semibold">{t('trainings.editor.details')}</h2>
+      <h2 className="mb-3 text-xl font-bold">{t('trainings.editor.details')}</h2>
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
@@ -203,7 +204,7 @@ function Files({ scope, training }: { scope: TrainingScope; training: TrainingEd
 
   return (
     <Card className="p-4">
-      <h2 className="text-lg font-semibold">{t('trainings.files.title')}</h2>
+      <h2 className="text-xl font-bold">{t('trainings.files.title')}</h2>
       <p className="mb-3 text-sm text-muted">{t('trainings.files.hint', { max: maxMb })}</p>
       {training.files.length === 0 && <p className="mb-3 text-sm text-muted">{t('trainings.files.empty')}</p>}
       <ol className="mb-3 flex flex-col divide-y divide-line rounded-lg border border-line empty:hidden">
@@ -218,9 +219,9 @@ function Files({ scope, training }: { scope: TrainingScope; training: TrainingEd
             <div className="flex flex-wrap gap-1">
               <IconButton label={t('trainings.files.up')} disabled={i === 0 || m.order.isPending} onClick={() => move(i, -1)}>↑</IconButton>
               <IconButton label={t('trainings.files.down')} disabled={i === training.files.length - 1 || m.order.isPending} onClick={() => move(i, 1)}>↓</IconButton>
-              <Button className="min-h-9 px-2 text-xs" onClick={() => void open(f)}>{t('trainings.files.open')}</Button>
-              <Button className="min-h-9 px-2 text-xs" onClick={() => setRenaming(f)}>{t('trainings.files.rename')}</Button>
-              <Button className="min-h-9 px-2 text-xs" onClick={() => setRemoving(f)}>{t('trainings.files.remove')}</Button>
+              <Button className="min-h-10 px-2 text-xs" onClick={() => void open(f)}>{t('trainings.files.open')}</Button>
+              <Button className="min-h-10 px-2 text-xs" onClick={() => setRenaming(f)}>{t('trainings.files.rename')}</Button>
+              <Button className="min-h-10 px-2 text-xs" onClick={() => setRemoving(f)}>{t('trainings.files.remove')}</Button>
             </div>
           </li>
         ))}
@@ -283,7 +284,7 @@ function Files({ scope, training }: { scope: TrainingScope; training: TrainingEd
   );
 }
 
-function IconButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: string }) {
+function IconButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
       className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-sm hover:bg-sunken disabled:opacity-40">
@@ -324,7 +325,7 @@ function Questions({ scope, training }: { scope: TrainingScope; training: Traini
 
   return (
     <Card className="p-4">
-      <h2 className="text-lg font-semibold">{t('trainings.questions.title')}</h2>
+      <h2 className="text-xl font-bold">{t('trainings.questions.title')}</h2>
       <p className="mb-3 text-sm text-muted">{t('trainings.questions.hint')}</p>
       {list.length === 0 && <p className="mb-3 text-sm text-muted">{t('trainings.questions.empty')}</p>}
       <form
@@ -347,14 +348,14 @@ function Questions({ scope, training }: { scope: TrainingScope; training: Traini
                     value={o} required maxLength={300} aria-label={t('trainings.questions.option', { n: oi + 1 })}
                     placeholder={t('trainings.questions.option', { n: oi + 1 })}
                     onChange={(e) => edit(qi, { options: q.options.map((x, i) => (i === oi ? e.target.value : x)) })}
-                    className={cx('min-h-10 flex-1 rounded-lg border bg-surface px-3 text-sm', q.correctOption === oi ? 'border-positive' : 'border-line')}
+                    className={cx('min-h-10 flex-1 rounded-lg border bg-surface px-3 text-sm', q.correctOption === oi ? 'border-positive' : 'border-muted/45')}
                   />
                   {q.options.length > 2 && (
                     <IconButton label={t('trainings.questions.removeOption')} disabled={false}
                       onClick={() => edit(qi, {
                         options: q.options.filter((_, i) => i !== oi),
                         correctOption: q.correctOption === oi ? 0 : q.correctOption > oi ? q.correctOption - 1 : q.correctOption,
-                      })}>✕</IconButton>
+                      })}><NavIcon name="fermer" className="size-4" /></IconButton>
                   )}
                 </div>
               ))}
@@ -366,9 +367,9 @@ function Questions({ scope, training }: { scope: TrainingScope; training: Traini
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {q.options.length < 6 && (
-                <Button className="min-h-9 text-xs" onClick={() => edit(qi, { options: [...q.options, ''] })}>{t('trainings.questions.addOption')}</Button>
+                <Button className="min-h-10 text-xs" onClick={() => edit(qi, { options: [...q.options, ''] })}>{t('trainings.questions.addOption')}</Button>
               )}
-              <Button className="min-h-9 text-xs" onClick={() => change((l) => l.filter((_, i) => i !== qi))}>{t('trainings.questions.remove')}</Button>
+              <Button className="min-h-10 text-xs" onClick={() => change((l) => l.filter((_, i) => i !== qi))}>{t('trainings.questions.remove')}</Button>
             </div>
           </fieldset>
         ))}

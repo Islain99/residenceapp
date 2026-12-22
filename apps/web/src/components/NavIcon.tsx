@@ -44,18 +44,18 @@ const PATHS: Record<string, ReactNode> = {
     <rect x="3.2" y="8.5" width="17.6" height="7" rx="3.5" transform="rotate(-45 12 12)" />
     <path d="m9.5 9.5 5 5" />
   </>,
-  // Incidents : triangle d'avertissement
-  // Statistiques : colonnes sur une ligne de base
   // Formations : toque de diplômé
   formations: <>
     <path d="M2.5 9 12 4.5 21.5 9 12 13.5z" />
     <path d="M6.5 11v4.5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3V11" />
     <path d="M21.5 9v5" />
   </>,
+  // Statistiques : colonnes sur une ligne de base
   statistiques: <>
     <path d="M3 20h18" />
     <path d="M6 16v-4M11 16V7M16 16v-6M21 16V4" />
   </>,
+  // Incidents : triangle d'avertissement
   incidents: <>
     <path d="M10.3 4.2 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" />
     <path d="M12 9.5v4.5" />
@@ -78,6 +78,57 @@ const PATHS: Record<string, ReactNode> = {
     <circle cx="12" cy="12" r="9" />
     <path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7" />
     <circle cx="12" cy="17" r=".6" fill="currentColor" />
+  </>,
+  // Quitter : porte et flèche
+  sortie: <>
+    <path d="M14 4H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20h8" />
+    <path d="M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5" />
+  </>,
+  // Résidence (plateforme) : la maison
+  residence: <>
+    <path d="M3 11.5 12 4l9 7.5" />
+    <path d="M5.5 9.5V20h13V9.5" />
+    <path d="M10 20v-5.5h4V20" />
+  </>,
+  // Sécurité : bouclier
+  securite: <>
+    <path d="M12 3.5 19.5 6v5.5c0 4.6-3.2 7.6-7.5 9-4.3-1.4-7.5-4.4-7.5-9V6z" />
+    <path d="m9 12 2.2 2.2L15.2 10" />
+  </>,
+  // Petites actions : flèches, fermer, chercher, lieu, annonce, équipe
+  gauche: <path d="M14.5 6 8.5 12l6 6" />,
+  droite: <path d="m9.5 6 6 6-6 6" />,
+  fermer: <path d="m6 6 12 12M18 6 6 18" />,
+  chercher: <>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="m15.5 15.5 5 5" />
+  </>,
+  lieu: <>
+    <path d="M12 21c4.3-4.4 6.5-7.8 6.5-10.8a6.5 6.5 0 0 0-13 0C5.5 13.2 7.7 16.6 12 21z" />
+    <circle cx="12" cy="10" r="2.3" />
+  </>,
+  annonce: <>
+    <path d="M4 10v4h3.5l8.5 4.5v-13L7.5 10z" />
+    <path d="M19 9.5a4 4 0 0 1 0 5M7.5 14l1.5 5.5" />
+  </>,
+  equipe: <>
+    <circle cx="12" cy="8.5" r="3" />
+    <path d="M6.5 19a5.5 5.5 0 0 1 11 0" />
+    <path d="M5.8 12.3a2.5 2.5 0 1 1 .7-4.8M2.5 17.5a4.5 4.5 0 0 1 2.7-3.5M18.2 12.3a2.5 2.5 0 1 0-.7-4.8M21.5 17.5a4.5 4.5 0 0 0-2.7-3.5" />
+  </>,
+  // Connexion : enveloppe, cadenas, œil
+  courriel: <>
+    <rect x="3" y="5" width="18" height="14" rx="2.5" />
+    <path d="m6.5 9 5.5 4.2 5.5-4.2" />
+  </>,
+  cadenas: <>
+    <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+    <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2" />
+  </>,
+  entrer: <path d="M4.5 12h15M13.5 18l6-6-6-6" />,
+  oeil: <>
+    <path d="M2.5 12C5 7.8 8.2 5.8 12 5.8s7 2 9.5 6.2c-2.5 4.2-5.7 6.2-9.5 6.2S5 16.2 2.5 12z" />
+    <circle cx="12" cy="12" r="3" />
   </>,
   // Plus : trois points
   plus: <>

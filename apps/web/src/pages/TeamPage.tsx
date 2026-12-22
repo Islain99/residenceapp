@@ -59,14 +59,15 @@ function AccountRow({ account, onNotice }: { account: Account; onNotice: (messag
   const exceptions = features.data?.exceptions.filter((e) => e.user.id === account.id) ?? [];
 
   return (
-    <li className="rounded-xl border border-line bg-surface p-4">
+    <li className="row">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <Avatar person={account} className="mt-0.5" />
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-2 font-semibold">
               {fullName(account)}{self && <span className="text-sm font-normal text-muted">{t('common.you')}</span>}
-              <Badge tone={tone}>{t(`admin.team.status.${account.status}`)}</Badge>
+              {/* « Actif » est le cas courant : seuls les autres états se signalent */}
+              {account.status !== 'active' && <Badge tone={tone}>{t(`admin.team.status.${account.status}`)}</Badge>}
             </p>
             <p className="truncate text-sm text-muted">
               {account.email}
@@ -96,7 +97,7 @@ function AccountRow({ account, onNotice }: { account: Account; onNotice: (messag
             value={account.role}
             disabled={self || update.isPending || !account.isActive}
             onChange={(e) => update.mutate({ id: account.id, role: e.target.value as AccountInput['role'] })}
-            className="min-h-11 rounded-lg border border-line bg-surface px-3 text-sm disabled:opacity-60"
+            className="min-h-11 rounded-lg border border-muted/45 bg-surface px-3 text-sm disabled:opacity-60"
           >
             {ROLES.map((r) => <option key={r} value={r}>{t(`common.roles.${r}`)}</option>)}
           </select>
@@ -106,7 +107,7 @@ function AccountRow({ account, onNotice }: { account: Account; onNotice: (messag
             })}>{t('admin.team.resend')}</Button>
           )}
           {!self && (account.isActive ? (
-            <Button variant="ghost" className="text-danger" busy={update.isPending}
+            <Button variant="ghost" className="text-danger!" busy={update.isPending}
               onClick={() => {
                 if (window.confirm(t('admin.team.deactivateConfirm', { name: fullName(account) }))) {
                   update.mutate({ id: account.id, isActive: false });
