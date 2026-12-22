@@ -213,21 +213,130 @@ h1, h2, h3 {
   from { opacity: 0; transform: translateY(6px); }
 }
 
-/* Page de connexion (components/HouseScene.tsx) */
-.scene-window {
-  animation: light-up 0.5s ease-out both;
+/* Pages publiques (components/PublicScreen.tsx, PortalRings.tsx) : toujours sur
+   fond bleu nuit ; les composants habituels y lisent ces couleurs. */
+.portal {
+  --color-page: #0b1a33;
+  --color-surface: #12274a;
+  --color-sunken: #152c52;
+  --color-line: #2b4470;
+  --color-ink: #f3f7fc;
+  --color-muted: #aebfd6;
+  --color-primary: #7fe3d6;
+  --color-primary-hover: #a5efe5;
+  --color-on-primary: #07202a;
+  --color-info-soft: #17365f;
+  --color-positive: #7fe3d6;
+  --color-positive-soft: #10383f;
+  --color-danger: #ffaaa0;
+  --color-danger-soft: #45222c;
+  color-scheme: dark;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow: clip;
+  background: var(--color-page);
+  color: var(--color-ink);
 }
-@keyframes light-up {
-  from { opacity: 0; }
+.portal .segmented > button[aria-pressed="true"] {
+  background: var(--color-line);
 }
-.scene-camera, .scene-door {
-  transform-box: view-box;
-  transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1);
+.portal input:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-ink);
+  box-shadow: inset 0 0 0 4rem var(--color-surface);
 }
-.scene-camera { transform-origin: 400px 772px; }
-.scene-door { transform-origin: 368px 772px; }
-.scene-open .scene-camera { transform: scale(1.5); }
-.scene-open .scene-door { transform: scaleX(0.12); }
+/* Points du mot de passe un peu plus gros : ce sont eux qui deviennent des billes */
+.portal .portal-secret {
+  font-size: 1.375rem;
+  letter-spacing: 0.12em;
+}
+.portal-back {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Les traits s'effacent derrière le formulaire et derrière le nom, en haut à gauche */
+.portal-lines {
+  position: absolute;
+  inset: 0;
+  mask-image:
+    radial-gradient(ellipse 20rem 27rem, rgb(0 0 0 / 0.05) 72%, black),
+    radial-gradient(ellipse 8rem 4rem at 4.5rem 3rem, rgb(0 0 0 / 0.05) 55%, black);
+  mask-composite: intersect;
+}
+.portal-glow, .portal-rings {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.portal-glow {
+  width: 62rem;
+  height: 62rem;
+  background: radial-gradient(closest-side, rgb(47 120 170 / 0.42), rgb(24 74 128 / 0.2) 55%, transparent);
+  transition: transform 0.7s ease-out, opacity 0.7s ease-out;
+}
+.portal-rings {
+  width: 116rem;
+  height: 116rem;
+  max-width: none;
+  fill: none;
+  transform: translate(var(--tx, 0), var(--ty, 0));
+  transition: transform 0.7s cubic-bezier(0.2, 0.6, 0.2, 1), opacity 0.55s ease-out;
+}
+.portal-rings g, .portal-rings circle {
+  transform-origin: 1000px 1000px;
+}
+.portal-ring { animation: portal-in-a 1.3s cubic-bezier(0.16, 0.8, 0.3, 1) backwards; }
+.portal-ring-b { animation-name: portal-in-b; }
+.portal-base { stroke: rgb(143 182 226 / 0.2); stroke-width: 1.2; }
+.portal-arc {
+  stroke: url(#portal-arc);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  animation: portal-orbit var(--duration) linear infinite;
+  transition: stroke-width 0.4s;
+}
+.portal-arc-b { animation-direction: reverse; }
+.portal-wave {
+  stroke: rgb(127 227 214 / 0.5);
+  stroke-width: 1.5;
+  opacity: 0;
+  animation: portal-wave 9s ease-out infinite;
+}
+.portal-rise { animation: portal-rise 0.6s ease-out backwards; }
+.portal-form { transition: opacity 0.35s ease-out, transform 0.5s ease-out; }
+
+/* Pointeur sur « Se connecter » : le portail s'éclaire */
+.portal:has([data-marble-ledge]:hover) .portal-glow { transform: scale(1.2); }
+.portal:has([data-marble-ledge]:hover) .portal-arc { stroke-width: 4.5; }
+
+/* Connexion réussie : les anneaux s'écartent et laissent entrer */
+.portal-open .portal-rings { transform: scale(2.4); opacity: 0; }
+.portal-open .portal-glow { transform: scale(1.8); }
+.portal-open .portal-form { transform: scale(0.96); opacity: 0; }
+
+@keyframes portal-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes portal-orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes portal-wave {
+  0% { transform: scale(1); opacity: 0; }
+  10% { opacity: 0.9; }
+  100% { transform: scale(3.3); opacity: 0; }
+}
+@keyframes portal-in-a {
+  from { transform: rotate(-140deg) scale(0.6); opacity: 0; }
+}
+@keyframes portal-in-b {
+  from { transform: rotate(140deg) scale(0.6); opacity: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
@@ -235,4 +344,5 @@ h1, h2, h3 {
     animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
+  .portal-arc, .portal-wave { animation: none !important; }
 }

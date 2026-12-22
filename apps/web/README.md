@@ -118,7 +118,7 @@ Navigation, boutons d'écriture, sections (relève, note, fiche résident), lien
 - **Listes** : des lignes séparées d'un filet (classe `row`), pas une carte par élément. Les cartes (`Card`) restent pour les formulaires et les graphiques.
 - **Choix unique** : `Segmented` + `Chip` ; filtre à activer : `Chip` seul.
 - **Numéro de chambre** : `DoorPlate`, comme la plaque à côté de la porte.
-- **Connexion** : `HouseScene`, la maison du logo selon l'heure (`lib/dayPeriod.ts`) ; les fenêtres s'allument à l'arrivée, la porte s'ouvre à la connexion (0,65 s). Aucune animation si l'appareil demande de les réduire.
+- **Pages publiques** (`PublicScreen`) : formulaire au centre d'anneaux animés (`PortalRings`), toujours sur bleu nuit ; les anneaux s'écartent à la connexion (0,65 s). Mot de passe refusé : ses points tombent comme des billes et se posent au bas de l'écran (`Marbles`). Aucune animation si l'appareil demande de les réduire.
 
 ## Structure
 

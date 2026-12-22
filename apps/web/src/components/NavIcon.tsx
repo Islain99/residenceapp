@@ -116,6 +116,20 @@ const PATHS: Record<string, ReactNode> = {
     <path d="M6.5 19a5.5 5.5 0 0 1 11 0" />
     <path d="M5.8 12.3a2.5 2.5 0 1 1 .7-4.8M2.5 17.5a4.5 4.5 0 0 1 2.7-3.5M18.2 12.3a2.5 2.5 0 1 0-.7-4.8M21.5 17.5a4.5 4.5 0 0 0-2.7-3.5" />
   </>,
+  // Connexion : enveloppe, cadenas, œil
+  courriel: <>
+    <rect x="3" y="5" width="18" height="14" rx="2.5" />
+    <path d="m6.5 9 5.5 4.2 5.5-4.2" />
+  </>,
+  cadenas: <>
+    <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+    <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2" />
+  </>,
+  entrer: <path d="M4.5 12h15M13.5 18l6-6-6-6" />,
+  oeil: <>
+    <path d="M2.5 12C5 7.8 8.2 5.8 12 5.8s7 2 9.5 6.2c-2.5 4.2-5.7 6.2-9.5 6.2S5 16.2 2.5 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </>,
   // Plus : trois points
   plus: <>
     <circle cx="5" cy="12" r="1.3" fill="currentColor" />

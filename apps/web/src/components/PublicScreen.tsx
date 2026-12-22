@@ -1,31 +1,29 @@
-// Cadre des pages publiques (connexion, mot de passe) : la maison d'un côté,
-// le formulaire de l'autre ; sur téléphone, la maison en haut.
-import { useState, type ReactNode } from 'react';
+// Cadre des pages publiques (connexion, mot de passe) : le formulaire au centre
+// des anneaux animés. Toujours sur fond bleu nuit, quel que soit le thème.
+// `open` (connexion réussie) : les anneaux s'écartent avant d'entrer.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { dayPeriod } from '../lib/dayPeriod';
-import { HouseScene } from './HouseScene';
+import { cx } from '../lib/cx';
 import { LanguageSwitch } from './LanguageSwitch';
-import { Logo } from './Logo';
+import { PortalRings } from './PortalRings';
 
 export function PublicScreen({ title, intro, open = false, children }: { title: string; intro?: string; open?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
-  const [period] = useState(() => dayPeriod());
   return (
-    <main className="flex min-h-dvh flex-col lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(28rem,1fr)]">
-      <div className="h-[30dvh] min-h-44 shrink-0 overflow-hidden lg:sticky lg:top-0 lg:h-dvh">
-        <HouseScene period={period} open={open} className="size-full" />
-      </div>
-      <div className="flex flex-1 flex-col px-5 pt-5 pb-8 sm:px-10 lg:py-8">
-        <div className="flex items-center justify-between gap-4">
-          <span className="flex items-center gap-2.5 text-2xl font-bold tracking-tight"><Logo className="size-11" />{t('common.appName')}</span>
-          <LanguageSwitch />
-        </div>
-        <div className="mx-auto my-auto w-full max-w-md pt-8">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
+    <div className={cx('portal', open && 'portal-open')}>
+      <PortalRings />
+      <header className="relative flex items-center justify-between gap-4 px-5 pt-5 sm:px-8 sm:pt-7">
+        <span className="text-2xl font-bold tracking-tight">{t('common.appName')}</span>
+        <LanguageSwitch />
+      </header>
+      <main className="portal-form relative m-auto w-full max-w-[25rem] px-5 pt-6 pb-20">
+        <div className="portal-rise text-center">
+          <img src="/logo-dark.png" alt="" className="mx-auto size-20 object-contain" />
+          <h1 className="mt-4 text-4xl font-bold tracking-tight">{title}</h1>
           {intro && <p className="mt-2 text-muted">{intro}</p>}
-          <div className="mt-7">{children}</div>
         </div>
-      </div>
-    </main>
+        <div className="portal-rise mt-8" style={{ animationDelay: '90ms' }}>{children}</div>
+      </main>
+    </div>
   );
 }

@@ -3,6 +3,7 @@ import type { Translation } from '../types';
 
 export default {
   login: {
+    showPassword: 'Show password',
     greeting: { morning: 'Good morning', day: 'Hello', evening: 'Good evening', night: 'Good evening' },
     subtitle: 'Sign in with your residence account.',
     sharedDevice: 'Shared device',

@@ -1,12 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation } from 'react-router';
 import type { MfaChallenge, MfaSetup } from '../api/types';
 import { useAuth } from '../auth/session';
 import { dayPeriod } from '../lib/dayPeriod';
+import { IconField } from '../components/IconField';
+import { Marbles, type MarblesHandle } from '../components/Marbles';
 import { PublicScreen } from '../components/PublicScreen';
+import { NavIcon } from '../components/NavIcon';
 import { BackupCodes, CodeForm, SetupInstructions } from '../components/mfa';
-import { Button, Checkbox, ErrorMessage, Loading, TextField } from '../components/ui';
+import { Button, Checkbox, ErrorMessage, Loading } from '../components/ui';
 
 // Étapes : mot de passe → (responsable, admin) code de l'application,
 // ou première fois : code QR, confirmation, codes de secours
@@ -16,7 +19,7 @@ type Step =
   | { kind: 'setup'; challenge: MfaChallenge; setup: MfaSetup | null }
   | { kind: 'backup'; codes: string[]; finish: () => void };
 
-// Durée de l'ouverture de la porte après la connexion (index.css, .scene-open)
+// Durée de l'ouverture des anneaux après la connexion (index.css, .portal-open)
 const OPENING_MS = 650;
 
 export function LoginPage() {
@@ -31,8 +34,10 @@ export function LoginPage() {
   const [sharedDevice, setSharedDevice] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const marbles = useRef<MarblesHandle>(null);
 
-  // Déjà connecté en arrivant : aucune attente. Sinon, la porte s'ouvre d'abord.
+  // Déjà connecté en arrivant : aucune attente. Sinon, les anneaux s'ouvrent d'abord.
   const [arrivedSignedIn] = useState(() => user !== null);
   const [opened, setOpened] = useState(false);
   const entering = user !== null && step.kind !== 'backup';
@@ -57,8 +62,15 @@ export function LoginPage() {
         setStep({ kind: 'setup', challenge, setup });
       }
     } catch (err) {
+      // Mot de passe refusé : ses points tombent comme des billes. Pas pour une
+      // panne du réseau, où il n'est pas en cause.
+      const code = (err as { code?: string }).code;
+      if (passwordRef.current && (code === 'invalid_credentials' || code === 'account_locked')) {
+        marbles.current?.drop(passwordRef.current);
+      }
       setError(err);
       setPassword('');
+      passwordRef.current?.focus();
     } finally {
       setBusy(false);
     }
@@ -126,19 +138,23 @@ export function LoginPage() {
           <p role="status" className="mb-4 rounded-lg bg-positive-soft px-3 py-2 text-sm text-positive">{state.message}</p>
         )}
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <TextField label={t('common.email')} type="email" autoComplete="username" required autoFocus={!state?.email}
+          <IconField label={t('common.email')} icon="courriel" type="email" autoComplete="username" required autoFocus={!state?.email}
             value={email} onChange={(e) => setEmail(e.target.value)} />
-          <TextField label={t('common.password')} type="password" autoComplete="current-password" required autoFocus={!!state?.email}
+          <IconField label={t('common.password')} icon="cadenas" type="password" inputRef={passwordRef} autoComplete="current-password" required autoFocus={!!state?.email}
             value={password} onChange={(e) => setPassword(e.target.value)} />
           <Checkbox
             label={<span><strong>{t('auth.login.sharedDevice')}</strong> : {t('auth.login.sharedDeviceHint')}</span>}
             checked={sharedDevice} onChange={(e) => setSharedDevice(e.target.checked)} />
           <ErrorMessage error={error} />
-          <Button type="submit" variant="primary" className="min-h-12 text-base" busy={busy || entering}>{t('auth.login.submit')}</Button>
+          <Button type="submit" variant="primary" data-marble-ledge className="min-h-13 text-base" busy={busy || entering}>
+            {t('auth.login.submit')}
+            <NavIcon name="entrer" className="size-5" />
+          </Button>
         </form>
-        <Link to="/mot-de-passe-oublie" className="mt-5 inline-block text-primary hover:underline">
+        <Link to="/mot-de-passe-oublie" className="mx-auto mt-5 block w-fit text-primary hover:underline">
           {t('auth.login.forgot')}
         </Link>
+        <Marbles ref={marbles} />
     </PublicScreen>
   );
 }
