@@ -64,6 +64,10 @@ jobs:
           done
           docker compose logs pg-primary
           exit 1
+      # Impossible pendant l'initialisation : l'image officielle y coupe l'archivage
+      - name: Archivage des WAL (pgBackRest)
+        working-directory: database
+        run: docker compose exec -T -u postgres pg-primary pgbackrest --stanza=residence check
 
       - name: Installer
         working-directory: apps/api
