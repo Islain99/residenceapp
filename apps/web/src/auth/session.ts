@@ -52,4 +52,7 @@ export function useUser(): User {
 // Même règle que l'API : corrigent toute note, gèrent les résidents
 export const isSupervisor = (role: Role) => role === 'infirmiere' || role === 'responsable';
 
+// Administration de la plateforme ; le super admin gère en plus les administrateurs
+export const isPlatformRole = (role: Role) => role === 'admin' || role === 'super_admin';
+
 // Libellés des rôles : i18n, common.roles

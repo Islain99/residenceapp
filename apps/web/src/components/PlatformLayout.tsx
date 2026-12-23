@@ -42,7 +42,7 @@ export function PlatformLayout() {
       <div className="flex min-w-0 flex-col">
       <header className="sticky top-0 z-10">
         <OfflineBanner />
-        <TopBar help="/plateforme/aide" profile="/plateforme/compte" role={t('shell.nav.platformRole')} />
+        <TopBar help="/plateforme/aide" profile="/plateforme/compte" role={user.role === 'super_admin' ? t('common.roles.super_admin') : t('shell.nav.platformRole')} />
         <div className="bg-side text-side-text md:hidden">
           <div className="flex h-14 items-center gap-1 px-4">
             <img src="/logo-dark.png" alt="" className="size-9 object-contain" />

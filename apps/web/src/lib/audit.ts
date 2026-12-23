@@ -37,6 +37,7 @@ const ROUTES: Record<string, keyof Audit['routes']> = {
   '/shifts': 'shifts',
   '/shift-types': 'shiftTypes',
   '/users': 'users',
+  '/users/:id/residents': 'users',
   '/staff': 'staff',
   '/note-categories': 'categories',
   '/audit': 'audit',

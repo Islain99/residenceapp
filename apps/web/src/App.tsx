@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createBrowserRouter, Link, Navigate, Outlet, RouterProvider, useLocation } from 'react-router';
-import { useAuth, useUser } from './auth/session';
+import { isPlatformRole, useAuth, useUser } from './auth/session';
 import { Layout } from './components/Layout';
 import { PlatformLayout } from './components/PlatformLayout';
 import { Loading } from './components/ui';
@@ -69,12 +69,12 @@ function RequireAuth() {
 // Pages d'une résidence : l'admin plateforme n'y entre qu'en accès d'assistance
 // (il y apparaît alors comme « responsable », en lecture seule)
 function RequireResidence() {
-  return useUser().role === 'admin' ? <Navigate to="/plateforme" replace /> : <Outlet />;
+  return isPlatformRole(useUser().role) ? <Navigate to="/plateforme" replace /> : <Outlet />;
 }
 
 // Administration de la plateforme (hors accès d'assistance)
 function RequireAdmin() {
-  return useUser().role === 'admin' ? <Outlet /> : <Navigate to="/" replace />;
+  return isPlatformRole(useUser().role) ? <Outlet /> : <Navigate to="/" replace />;
 }
 
 // Pages réservées à la responsable (l'API refuse de toute façon les autres rôles)

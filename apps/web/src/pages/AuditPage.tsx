@@ -2,7 +2,7 @@
 // type d'élément et par employé, conservés dans l'adresse.
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
-import { useAudit, useStaff, type AuditFilters } from '../api/hooks';
+import { useAccounts, useAudit, type AuditFilters } from '../api/hooks';
 import type { AuditEntry } from '../api/types';
 import { Button, Chip, EmptyState, ErrorMessage, Loading, PageHeader, SelectField } from '../components/ui';
 import { useAccess, type Need } from '../lib/access';
@@ -42,7 +42,7 @@ function Target({ entry }: { entry: AuditEntry }) {
 export function AuditPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const staff = useStaff();
+  const staff = useAccounts();   // comptes désactivés et intervenants compris
   const { canAny } = useAccess();
   const filters: AuditFilters = {
     entity: FILTERS.find((f) => f.key && f.key === params.get('type'))?.entities,

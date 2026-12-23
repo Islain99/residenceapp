@@ -46,7 +46,11 @@ export const API_ERRORS_EN: Record<string, string> = {
   not_managed: 'This account isn’t managed here.',
   invalid_user: 'Unknown or inactive employee.',
   already_responsable: 'This employee is already a manager.',
+  not_intervenant: 'Only an external professional has assigned residents.',
+  super_admin_only: 'Only a super administrator manages administrator accounts.',
+  last_super_admin: 'This is the last active super administrator: appoint another one first.',
   // Journal, suivis, relève
+  resident_required: 'Choose one of your residents: general notes are for the team only.',
   invalid_description: 'The description is required.',
   invalid_category: 'Unknown category.',
   invalid_resident: 'Resident not found.',

@@ -159,6 +159,7 @@ async function membersOf(db: Db, conversationIds: string[]) {
 async function activeStaffCount(db: Db, residenceId: string) {
   const { count } = await db.selectFrom('users').select((eb) => eb.fn.countAll<string>().as('count'))
     .where('residence_id', '=', residenceId).where('is_active', '=', true).where('password_hash', 'is not', null)
+    .where('role', '<>', 'intervenant')
     .executeTakeFirstOrThrow();
   return Number(count);
 }
@@ -281,7 +282,7 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
   async function assertColleagues(trx: Db, residenceId: string, ids: string[]) {
     if (ids.length === 0) return;
     const found = await trx.selectFrom('users').select('id')
-      .where('id', 'in', ids).where('residence_id', '=', residenceId).where('is_active', '=', true)
+      .where('id', 'in', ids).where('residence_id', '=', residenceId).where('is_active', '=', true).where('role', '<>', 'intervenant')
       .execute();
     if (found.length !== new Set(ids).size) {
       throw badRequest('invalid_member', 'Employé introuvable ou inactif dans cette résidence.');
@@ -700,7 +701,7 @@ const messageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       db.selectFrom('users as u').select(['u.id', 'u.first_name', 'u.last_name'])
         .where('u.residence_id', '=', residenceId).where('u.is_active', '=', true)
         .where('u.password_hash', 'is not', null)
-        .where('u.id', '<>', message.author_id)
+        .where('u.id', '<>', message.author_id).where('u.role', '<>', 'intervenant')
         .where(sql<boolean>`NOT EXISTS (SELECT 1 FROM message_acks a WHERE a.message_id = ${message.id} AND a.user_id = u.id)`)
         .orderBy(sql`u.last_name COLLATE "fr-CA-x-icu"`).orderBy(sql`u.first_name COLLATE "fr-CA-x-icu"`)
         .execute(),

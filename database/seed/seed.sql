@@ -25,6 +25,7 @@ VALUES ('00000000-0000-4000-8000-000000000001', 'Résidence des Érables (fictiv
 
 INSERT INTO users (residence_id, email, password_hash, first_name, last_name, role) VALUES
   (NULL, 'admin@exemple.test', '!seed', 'Admin', 'Plateforme', 'admin'),
+  (NULL, 'superadmin@exemple.test', '!seed', 'Super', 'Plateforme', 'super_admin'),
   ('00000000-0000-4000-8000-000000000001', 'responsable@exemple.test', '!seed', 'Sophie',  'Gagnon',   'responsable'),
   ('00000000-0000-4000-8000-000000000001', 'infirmiere@exemple.test',  '!seed', 'Nadia',   'Belkacem', 'infirmiere'),
   ('00000000-0000-4000-8000-000000000001', 'prepose1@exemple.test',    '!seed', 'Marc',    'Tremblay', 'prepose'),
@@ -304,6 +305,17 @@ WHERE r.residence_id = '00000000-0000-4000-8000-000000000002';
 INSERT INTO note_reads (residence_id, note_id, user_id, read_at)
 SELECT residence_id, id, author_id, created_at FROM notes
 ON CONFLICT (note_id, user_id) DO NOTHING;
+
+-- Intervenant externe (0022), créé en dernier : il n'a écrit aucune des notes
+-- ci-dessus. Il ne voit que les résidents des chambres 101 à 103.
+INSERT INTO users (residence_id, email, password_hash, first_name, last_name, role, created_at) VALUES
+  ('00000000-0000-4000-8000-000000000001', 'intervenant@exemple.test', '!seed', 'Paul', 'Desjardins', 'intervenant', now() - interval '3 months');
+INSERT INTO resident_intervenants (residence_id, resident_id, user_id, assigned_by, assigned_at)
+SELECT r.residence_id, r.id, u.id, m.id, now() - interval '3 months'
+FROM residents r
+JOIN users u ON u.email = 'intervenant@exemple.test'
+JOIN users m ON m.email = 'responsable@exemple.test'
+WHERE r.residence_id = u.residence_id AND r.room IN ('101', '102', '103');
 
 COMMIT;
 

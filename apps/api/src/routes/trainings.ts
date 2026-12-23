@@ -467,7 +467,8 @@ export const trainingRoutes = (storage: Storage): FastifyPluginAsyncTypebox => a
       if (t.status !== 'published') throw badRequest('training_not_published', 'Publiez la formation avant de l’assigner.');
       if (userIds.length) {
         const found = await trx.selectFrom('users').select('id')
-          .where('residence_id', '=', residenceId).where('id', 'in', userIds).where('is_active', '=', true).execute();
+          .where('residence_id', '=', residenceId).where('id', 'in', userIds).where('is_active', '=', true)
+          .where('role', '<>', 'intervenant').execute();
         if (found.length !== userIds.length) throw badRequest('invalid_user', 'Personne introuvable dans la résidence.');
       }
       const created: string[] = [];

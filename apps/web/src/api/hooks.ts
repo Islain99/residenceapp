@@ -1,7 +1,7 @@
 // Accès aux données : une fonction par lecture ou écriture de l'API.
 // Après une écriture, les listes concernées sont relues (invalidate).
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '../auth/session';
+import { isPlatformRole, useAuth } from '../auth/session';
 import i18n from '../i18n';
 import { api } from './client';
 import type {
@@ -93,7 +93,7 @@ export const useFeatures = () => {
   const { assistance, user } = useAuth();
   return useQuery({
     // Administration de la plateforme (hors assistance) : aucune résidence
-    enabled: user?.role !== 'admin' || Boolean(assistance),
+    enabled: !(user && isPlatformRole(user.role)) || Boolean(assistance),
     queryKey: ['features', assistance?.grantId ?? null],
     queryFn: () => api<{ features: Record<FeatureKey, FeatureLevel>; locked: string[] }>('/features'),
     staleTime: 30_000,
@@ -225,6 +225,18 @@ export function useUpdateAccount() {
     mutationFn: ({ id, ...input }: { id: string } & Partial<Omit<AccountInput, 'email'>> & { isActive?: boolean }) =>
       api<Account>(`/users/${id}`, { method: 'PATCH', body: input }),
     onSuccess: () => invalidate('accounts', 'staff', 'residence-features'),
+  });
+}
+
+// Résidents assignés à un intervenant externe
+export const useAssignedResidents = (userId: string) =>
+  useQuery({ queryKey: ['accounts', userId, 'residents'], queryFn: () => api<{ id: string }[]>(`/users/${userId}/residents`) });
+
+export function useAssignResidents(userId: string) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (residentIds: string[]) => api<{ id: string }[]>(`/users/${userId}/residents`, { method: 'PUT', body: { residentIds } }),
+    onSuccess: () => invalidate('accounts'),
   });
 }
 
@@ -590,9 +602,14 @@ export const useSetPlatformAccountActive = () =>
   usePlatformMutation(({ id, isActive }: { id: string; isActive: boolean }) =>
     api<PlatformAccount>(`/platform/users/${id}`, { method: 'PATCH', body: { isActive } }));
 
+export type AdminRole = 'admin' | 'super_admin';
 export const useInviteAdmin = () =>
-  usePlatformMutation((input: { email: string; firstName: string; lastName: string; locale?: 'fr' | 'en' }) =>
+  usePlatformMutation((input: { email: string; firstName: string; lastName: string; role: AdminRole; locale?: 'fr' | 'en' }) =>
     api<PlatformAccount>('/platform/admins', { method: 'POST', body: input }));
+
+export const useSetAdminRole = () =>
+  usePlatformMutation(({ id, role }: { id: string; role: AdminRole }) =>
+    api<PlatformAccount>(`/platform/admins/${id}`, { method: 'PATCH', body: { role } }));
 
 export const useEndAssistance = () =>
   usePlatformMutation((id: string) => api<void>(`/platform/assistance/${id}/end`, { method: 'POST' }));

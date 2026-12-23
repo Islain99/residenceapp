@@ -6,6 +6,8 @@
 //     Désactiver ferme immédiatement ses sessions et annule ses liens ouverts.
 //   * La responsable ne peut ni se désactiver ni changer son propre rôle
 //     (la résidence resterait sans responsable).
+//   * Intervenant externe : la responsable choisit ses résidents ; il ne voit
+//     rien d'autre (migration 0022). GET/PUT /users/:id/residents
 //   * Aucune suppression : un compte désactivé garde son historique.
 import { Type, type FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { sql, type Updateable } from 'kysely';
@@ -17,10 +19,11 @@ import { revokeExceptionsOnRoleChange } from '../lib/features.js';
 import { LocaleSchema } from '../lib/locale.js';
 import { badRequest, HttpError, notFound } from '../lib/errors.js';
 import type { Db } from '../lib/note-view.js';
-import { IdParams, Nullable, Text } from '../lib/schemas.js';
+import { ResidentRef, toResidentRef } from '../lib/resident-ref.js';
+import { IdParams, Nullable, Text, Uuid } from '../lib/schemas.js';
 import { transaction } from '../lib/rls.js';
 
-const StaffRole = Type.Union([Type.Literal('prepose'), Type.Literal('infirmiere'), Type.Literal('responsable')]);
+const StaffRole = Type.Union([Type.Literal('prepose'), Type.Literal('infirmiere'), Type.Literal('responsable'), Type.Literal('intervenant')]);
 
 const Account = Type.Object({
   id: Type.String(),
@@ -35,6 +38,7 @@ const Account = Type.Object({
   phone: Nullable(Type.String()),                 // saisi par l'employé dans son profil
   avatar: Nullable(Type.String()),                // avatar illustré choisi (null : initiales)
   avatarColor: Nullable(Type.String()),
+  assignedResidents: Type.Integer(),              // intervenant : résidents qu'il voit
 });
 
 function accountQuery(db: Db, residenceId: string) {
@@ -44,6 +48,9 @@ function accountQuery(db: Db, residenceId: string) {
       'u.id', 'u.email', 'u.first_name', 'u.last_name', 'u.role', 'u.is_active', 'u.last_login_at',
       'u.phone', 'u.avatar', 'u.avatar_color',
       sql<boolean>`u.password_hash IS NULL`.as('invited'),
+      eb.selectFrom('resident_intervenants as ri').innerJoin('residents as r', 'r.id', 'ri.resident_id')
+        .whereRef('ri.user_id', '=', 'u.id').where('ri.ended_at', 'is', null).where('r.status', '=', 'actif')
+        .select((c) => c.fn.countAll<string>().as('c')).as('assigned_residents'),
       eb.selectFrom('account_tokens as t').whereRef('t.user_id', '=', 'u.id')
         .where('t.purpose', '=', 'invite').where('t.used_at', 'is', null)
         .select((t) => t.fn.max('t.expires_at').as('e')).as('invitation_expires_at'),
@@ -65,6 +72,7 @@ const toAccount = (row: AccountRow) => ({
   phone: row.phone,
   avatar: row.avatar,
   avatarColor: row.avatar_color,
+  assignedResidents: Number(row.assigned_residents ?? 0),
 });
 
 const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
@@ -228,6 +236,78 @@ const userRoutes: FastifyPluginAsyncTypebox = async (app) => {
     });
     if (roleChanged) app.features.invalidate(residenceId);
     return findAccount(db, residenceId, request.params.id);
+  });
+
+  // ------------------------------------------------ Résidents d'un intervenant
+
+  async function assertIntervenant(db: Db, residenceId: string, id: string) {
+    const user = await db.selectFrom('users').select(['id', 'role'])
+      .where('id', '=', id).where('residence_id', '=', residenceId).executeTakeFirst();
+    if (!user) throw notFound('Employé introuvable.');
+    if (user.role !== 'intervenant') {
+      throw new HttpError(409, 'not_intervenant', 'Seul un intervenant a des résidents assignés.');
+    }
+  }
+
+  // Résidents actuels : un résident parti n'est plus visible, son assignation reprend s'il revient
+  const assignedTo = (db: Db, residenceId: string, userId: string) => db.selectFrom('resident_intervenants as ri')
+    .innerJoin('residents as r', 'r.id', 'ri.resident_id')
+    .select(['r.id', 'r.first_name', 'r.last_name', 'r.room'])
+    .where('ri.residence_id', '=', residenceId).where('ri.user_id', '=', userId)
+    .where('ri.ended_at', 'is', null).where('r.status', '=', 'actif')
+    .orderBy(sql`r.last_name COLLATE "fr-CA-x-icu"`).orderBy(sql`r.first_name COLLATE "fr-CA-x-icu"`)
+    .execute();
+
+  app.get('/users/:id/residents', {
+    schema: { params: IdParams, response: { 200: Type.Array(ResidentRef) } },
+  }, async (request) => {
+    const residenceId = residenceOf(request);
+    await assertIntervenant(request.db, residenceId, request.params.id);
+    return (await assignedTo(request.db, residenceId, request.params.id)).map(toResidentRef);
+  });
+
+  // Remplace la liste ; chaque ajout et chaque retrait est inscrit au journal
+  app.put('/users/:id/residents', {
+    schema: {
+      params: IdParams,
+      body: Type.Object({ residentIds: Type.Array(Uuid, { maxItems: 500 }) }),
+      response: { 200: Type.Array(ResidentRef) },
+    },
+  }, async (request) => {
+    const { db } = request;
+    const residenceId = residenceOf(request);
+    const userId = request.params.id;
+    const wanted = new Set(request.body.residentIds);
+    await transaction(db, async (trx) => {
+      // Verrou : deux enregistrements simultanés se suivent
+      await trx.selectFrom('users').select('id').where('id', '=', userId).where('residence_id', '=', residenceId)
+        .forUpdate().execute();
+      await assertIntervenant(trx, residenceId, userId);
+      const current = new Set((await assignedTo(trx, residenceId, userId)).map((r) => r.id));
+      const added = [...wanted].filter((id) => !current.has(id));
+      const removed = [...current].filter((id) => !wanted.has(id));
+      if (added.length) {
+        const found = await trx.selectFrom('residents').select('id')
+          .where('residence_id', '=', residenceId).where('id', 'in', added).where('status', '=', 'actif').execute();
+        if (found.length !== added.length) throw badRequest('invalid_resident', 'Résident introuvable.');
+        await trx.insertInto('resident_intervenants').values(added.map((id) => ({
+          residence_id: residenceId, resident_id: id, user_id: userId, assigned_by: request.user.sub,
+        }))).execute();
+      }
+      if (removed.length) {
+        await trx.updateTable('resident_intervenants').set({ ended_at: sql<Date>`now()`, ended_by: request.user.sub })
+          .where('user_id', '=', userId).where('resident_id', 'in', removed).where('ended_at', 'is', null).execute();
+      }
+      for (const [action, ids] of [['intervenant_assign', added], ['intervenant_unassign', removed]] as const) {
+        for (const id of ids) {
+          await audit(trx, {
+            action, entity: 'resident', entityId: id, userId: request.user.sub, residenceId,
+            details: { user_id: userId }, ip: request.ip,
+          });
+        }
+      }
+    });
+    return (await assignedTo(db, residenceId, userId)).map(toResidentRef);
   });
 };
 

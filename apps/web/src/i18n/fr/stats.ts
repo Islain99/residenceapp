@@ -144,7 +144,7 @@ export default {
     adoptionRow: '{{active7}} sur {{total}} cette semaine ({{percent}} %)',
     neverRow_one: '{{count}} jamais connecté',
     neverRow_other: '{{count}} jamais connectés',
-    roles: { prepose: 'Préposés', infirmiere: 'Infirmières', responsable: 'Responsables' },
+    roles: { prepose: 'Préposés', infirmiere: 'Infirmières', responsable: 'Responsables', intervenant: 'Intervenants externes' },
     modules: 'Usage des modules',
     modulesHint: 'Nombre d’utilisations sur la période. « Masqué » : le module n’est pas offert à la résidence.',
     residence: 'Résidence',

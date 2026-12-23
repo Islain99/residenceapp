@@ -39,7 +39,7 @@ describe('utilisation', () => {
     expect(a.counts.notes).toBeGreaterThan(0);
     expect(a.hidden).toEqual(expect.any(Array));
 
-    expect(u.adoption.map((r: { role: string }) => r.role)).toEqual(['prepose', 'infirmiere', 'responsable']);
+    expect(u.adoption.map((r: { role: string }) => r.role)).toEqual(['prepose', 'infirmiere', 'responsable', 'intervenant']);
     for (const r of u.adoption) {
       expect(r.active7).toBeLessThanOrEqual(r.active30);
       expect(r.active30 + r.never).toBeLessThanOrEqual(r.total);

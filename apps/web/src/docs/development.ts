@@ -51,7 +51,9 @@ export const OVERVIEW = {
     'Préposé : relève, journal, suivis, messagerie, agenda, son horaire, ses absences, les quarts offerts.',
     'Infirmière : tout ce que fait le préposé, plus les consignes prioritaires, les corrections, les résidents, le dossier de santé, l’analyse des incidents, les statistiques.',
     'Responsable : toute la résidence, son équipe, ses réglages, son journal d’audit ; double authentification obligatoire.',
+    'Intervenant (professionnel externe) : la fiche, les alertes de santé, les notes et les rendez-vous de ses seuls résidents assignés ; il peut leur écrire des notes.',
     'Administration de la plateforme : les résidences et leurs responsables, jamais leur contenu ; des chiffres seulement ; double authentification obligatoire.',
+    'Super administration : tout ce que fait l’administration, et elle seule gère les comptes administrateurs.',
   ],
 };
 
@@ -515,6 +517,24 @@ export const STEPS: DevStep[] = [
       ] },
     ],
     migrations: ['0018_formations'],
+    commits: [],
+  },
+  {
+    id: 'super-admin-intervenant', number: 29, title: 'Rôles super admin et intervenant', dates: '2026-12-23',
+    prs: [], branches: ['claude/project-thread-nk9egr'], status: 'review', area: 'plateforme',
+    goal: 'Contrôler qui administre la plateforme, et ouvrir à un professionnel externe les seuls dossiers dont il a besoin (Loi 25).',
+    sections: [
+      { title: 'Super admin', items: [
+        'Tous les droits de l’administrateur, sans accès aux dossiers ; lui seul invite, nomme, désactive un administrateur ou agit sur son compte.',
+        'Base déjà en service : le plus ancien administrateur actif devient super admin à la migration.',
+      ] },
+      { title: 'Intervenant externe', items: [
+        'Invité par la responsable, qui choisit ses résidents (Équipe › Résidents assignés). Aucun résident assigné : aucun dossier visible.',
+        'Fiche, alertes de santé, notes et rendez-vous de ces résidents ; il écrit des notes sur eux. Tout le reste lui est refusé d’office par l’API.',
+        'Isolation dans la base : la règle RLS de residents tient compte de l’assignation (app.intervenant_id). Assignations et retraits inscrits au journal d’audit.',
+      ] },
+    ],
+    migrations: ['0022_super_admin_intervenant'],
     commits: [],
   },
 ];

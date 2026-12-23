@@ -172,7 +172,7 @@ export default {
     },
     apply: 'Apply',
     module: 'Module',
-    roles: { prepose: 'Care attendant', infirmiere: 'Nurse', responsable: 'Manager' },
+    roles: { prepose: 'Care attendant', infirmiere: 'Nurse', responsable: 'Manager', intervenant: 'External professional' },
     levels: { off: 'Hidden', read: 'View only', full: 'Full' },
     modules: {
       handover: 'Handover', journal: 'Journal', priority: 'Priority instructions', followUps: 'Follow-ups',
@@ -313,5 +313,14 @@ export default {
     invite: '+ Invite an administrator',
     inviteTitle: 'Invite an administrator',
     invited: 'Invitation sent to {{email}} (valid for 72 hours).',
+    readOnly: 'They manage residences and their managers. Only a super administrator can invite or deactivate them.',
+    roles: { admin: 'Administrator', super_admin: 'Super administrator' },
+    superHint: 'On top of an administrator’s rights, they invite, appoint and deactivate the other administrators. No access to residents’ files.',
+    promote: 'Make super administrator',
+    demote: 'Remove the super administrator role',
+    confirm: {
+      super_admin: 'Make {{name}} a super administrator? They will be able to manage all administrators, including you.',
+      admin: 'Remove the super administrator role from {{name}}? They will remain an administrator.',
+    },
   },
 } satisfies Translation<typeof fr>;

@@ -133,7 +133,7 @@ const scheduleRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
   async function assertEmployee(trx: Db, residenceId: string, userId: string) {
     const user = await trx.selectFrom('users').select('id')
-      .where('id', '=', userId).where('residence_id', '=', residenceId).where('is_active', '=', true)
+      .where('id', '=', userId).where('residence_id', '=', residenceId).where('is_active', '=', true).where('role', '<>', 'intervenant')
       .executeTakeFirst();
     if (!user) throw badRequest('invalid_user', 'Employé introuvable ou désactivé dans cette résidence.');
   }

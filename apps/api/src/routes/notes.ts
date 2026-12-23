@@ -10,6 +10,7 @@
 //     (note_versions), retrait = statut « annulee » avec motif.
 //   * Création, correction, annulation et consultation sont auditées.
 import { Type, type FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
+import type { FastifyRequest } from 'fastify';
 import { sql, type Updateable } from 'kysely';
 import { authenticate, isSupervisor, residenceOf, type AccessTokenPayload, type Role } from '../auth.js';
 import type { Notes } from '../db/types.js';
@@ -48,6 +49,13 @@ const VersionBody = Type.Object({
     isPositive: Type.Boolean(),
   }),
 });
+
+// Intervenant externe : toujours une note sur un de ses résidents
+function assertResidentRequired(role: Role, residentId: string | null | undefined) {
+  if (role === 'intervenant' && !residentId) {
+    throw badRequest('resident_required', 'Choisissez un de vos résidents : une note générale est réservée à l’équipe.');
+  }
+}
 
 const ReadBody = Type.Object({ user: Person, readAt: Type.String() });
 
@@ -119,6 +127,13 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }
   app.addHook('preHandler', authenticate);
 
+  // Note d'un résident qu'un intervenant ne voit pas (ou plus) : introuvable
+  async function assertVisible(request: FastifyRequest<{ Params: { id: string } }>) {
+    if (request.user.role === 'intervenant') {
+      await findNote(request.db, residenceOf(request), request.user.sub, request.params.id);
+    }
+  }
+
   // Liste filtrée, la plus récente d'abord, paginée par curseur
   app.get('/notes', {
     schema: {
@@ -187,25 +202,29 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const residenceId = residenceOf(request);
     const note = await findNote(db, residenceId, request.user.sub, request.params.id);
     const priorityActive = note.isPriority && note.status === 'active';
+    // Intervenant externe : ni qui a lu la note, ni une version qui portait sur un autre résident
+    const external = request.user.role === 'intervenant';
     const showFollowUps = atLeast(await featureLevel(request, 'followUps'), 'read');   // Suivis masqués : pas de liste
     const [versions, followUps, reads, unreadBy] = await Promise.all([
       db.selectFrom('note_versions as v')
         .innerJoin('users as e', 'e.id', 'v.edited_by')
         .select(['v.edited_at', 'v.previous', 'e.id', 'e.first_name', 'e.last_name'])
         .where('v.note_id', '=', note.id)
+        .$if(external, (q) => q.where(sql<boolean>`v.previous->>'resident_id' = ${note.resident?.id ?? null}`))
         .orderBy('v.edited_at', 'desc')
         .execute(),
       showFollowUps ? orderFollowUps(followUpQuery(db, residenceId).where('f.note_id', '=', note.id)).execute() : [],
-      db.selectFrom('note_reads as nr')
+      external ? [] : db.selectFrom('note_reads as nr')
         .innerJoin('users as u', 'u.id', 'nr.user_id')
         .select(['nr.read_at', 'u.id', 'u.first_name', 'u.last_name'])
         .where('nr.note_id', '=', note.id)
         .orderBy('nr.read_at')
         .execute(),
-      !priorityActive ? [] : db.selectFrom('users as u')
+      !priorityActive || external ? [] : db.selectFrom('users as u')
         .select(['u.id', 'u.first_name', 'u.last_name'])
         .where('u.residence_id', '=', residenceId)
         .where('u.is_active', '=', true)
+        .where('u.role', '<>', 'intervenant')
         .where('u.password_hash', 'is not', null)   // invitation pas encore acceptée : pas concerné
         .where(({ not, exists, selectFrom }) => not(exists(selectFrom('note_reads as nr')
           .select(sql`1`.as('one'))
@@ -266,6 +285,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
+    assertResidentRequired(request.user.role, b.residentId);
     if (b.isPriority) {
       assertCanMarkPriority(request.user.role);
       await requireFeature(request, 'priority', 'full');
@@ -318,6 +338,8 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const { db } = request;
     const residenceId = residenceOf(request);
     const b = request.body;
+    if (b.residentId !== undefined) assertResidentRequired(request.user.role, b.residentId);
+    await assertVisible(request);
     let becamePriority = false;
     await transaction(db, async (trx) => {
       const note = await trx.selectFrom('notes').selectAll()
@@ -410,6 +432,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const residenceId = residenceOf(request);
     const reason = request.body.reason.trim();
     if (reason.length < 3) throw badRequest('invalid_reason', "Le motif d'annulation est obligatoire.");
+    await assertVisible(request);
 
     await transaction(db, async (trx) => {
       const note = await trx.selectFrom('notes').select(['id', 'author_id', 'created_at', 'status'])
@@ -436,6 +459,7 @@ const noteRoutes: FastifyPluginAsyncTypebox = async (app) => {
   }, async (request, reply) => {
     const { db } = request;
     const residenceId = residenceOf(request);
+    await assertVisible(request);
     const note = await db.selectFrom('notes').select('id')
       .where('id', '=', request.params.id).where('residence_id', '=', residenceId)
       .executeTakeFirst();

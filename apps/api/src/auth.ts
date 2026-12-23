@@ -5,7 +5,7 @@ import { audit } from './lib/audit.js';
 import { checkRouteFeatures } from './lib/feature-routes.js';
 import { forbidden, HttpError } from './lib/errors.js';
 
-export const ROLES = ['prepose', 'infirmiere', 'responsable', 'admin'] as const;
+export const ROLES = ['prepose', 'infirmiere', 'responsable', 'intervenant', 'admin', 'super_admin'] as const;
 export type Role = (typeof ROLES)[number];
 
 // Rôles qui encadrent l'équipe : corrigent toute note, gèrent les résidents,
@@ -13,8 +13,13 @@ export type Role = (typeof ROLES)[number];
 export const SUPERVISOR_ROLES: Role[] = ['infirmiere', 'responsable'];
 export const isSupervisor = (role: Role) => SUPERVISOR_ROLES.includes(role);
 
+// Administration de la plateforme (sans résidence). Le super admin fait tout ce
+// que fait l'admin ; lui seul gère les comptes administrateurs (routes/platform.ts).
+export const PLATFORM_ROLES = ['admin', 'super_admin'] as const satisfies Role[];
+export const isPlatformRole = (role: string) => (PLATFORM_ROLES as readonly string[]).includes(role);
+
 // Double authentification obligatoire (routes/auth.ts)
-export const MFA_ROLES: Role[] = ['responsable', 'admin'];
+export const MFA_ROLES: Role[] = ['responsable', ...PLATFORM_ROLES];
 
 // Contenu du jeton d'accès
 export interface AccessTokenPayload {
@@ -73,6 +78,8 @@ export async function authenticate(request: FastifyRequest): Promise<void> {
   // Le gestionnaire de la route s'exécutera dans la transaction de cette
   // résidence (lib/rls.ts) ; admin plateforme : aucune
   request.residenceId = request.user.rid;
+  // Intervenant externe : la base ne montre que ses résidents assignés
+  if (request.user.role === 'intervenant') request.intervenantId = request.user.sub;
 }
 
 // Résidence de l'utilisateur connecté : toute donnée métier est filtrée
@@ -83,10 +90,12 @@ export function residenceOf(request: FastifyRequest): string {
   return rid;
 }
 
+// « admin » accepte aussi le super admin, qui a tous ses droits
 export function requireRole(...roles: Role[]) {
+  const accepted: Role[] = roles.includes('admin') ? [...roles, 'super_admin'] : roles;
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     await authenticate(request);
-    if (!roles.includes(request.user.role)) {
+    if (!accepted.includes(request.user.role)) {
       return reply.code(403).send({ error: 'forbidden', message: 'Accès refusé pour ce rôle.' });
     }
   };
@@ -121,7 +130,7 @@ async function authenticateAssistance(request: FastifyRequest, grantId: string):
     .where('g.expires_at', '>', sql<Date>`now()`)
     .where('r.is_active', '=', true)
     .where('a.is_active', '=', true)
-    .where('a.role', '=', 'admin')
+    .where('a.role', 'in', [...PLATFORM_ROLES])
     .executeTakeFirst();
   if (!grant) throw new HttpError(401, 'assistance_ended', 'Accès d’assistance terminé ou retiré.');
 

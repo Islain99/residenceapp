@@ -31,7 +31,9 @@ export default {
     prepose: 'Préposé·e',
     infirmiere: 'Infirmière',
     responsable: 'Responsable',
+    intervenant: 'Intervenant externe',
     admin: 'Administration',
+    super_admin: 'Super administration',
   },
   language: {
     label: 'Langue',

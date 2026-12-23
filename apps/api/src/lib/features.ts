@@ -21,7 +21,7 @@ const RANK: Record<Level, number> = { off: 0, read: 1, full: 2 };
 export const atLeast = (level: Level, min: Level) => RANK[level] >= RANK[min];
 const lowest = (a: Level, b: Level): Level => (RANK[a] <= RANK[b] ? a : b);
 
-export const FEATURE_ROLES = ['prepose', 'infirmiere', 'responsable'] as const;
+export const FEATURE_ROLES = ['prepose', 'infirmiere', 'responsable', 'intervenant'] as const;
 export type FeatureRole = (typeof FEATURE_ROLES)[number];
 
 export const FEATURE_KEYS = [
@@ -41,61 +41,63 @@ interface FeatureDef {
   requiresAny?: Dependency[];                    // au moins une exigée
 }
 
-const ALL_FULL: Record<FeatureRole, Level> = { prepose: 'full', infirmiere: 'full', responsable: 'full' };
+// Intervenant externe : seulement le journal, les rendez-vous, la fiche et les
+// alertes de santé de ses résidents assignés. Tout le reste lui est fermé.
+const TEAM_FULL: Record<FeatureRole, Level> = { prepose: 'full', infirmiere: 'full', responsable: 'full', intervenant: 'off' };
 
 export const FEATURES: Record<Feature, FeatureDef> = {
   // Relève : rassemble le journal, les suivis, les rendez-vous et les annonces
-  handover: { levels: ['off', 'full'], ceiling: ALL_FULL, requires: [{ feature: 'journal', min: 'read' }] },
+  handover: { levels: ['off', 'full'], ceiling: TEAM_FULL, requires: [{ feature: 'journal', min: 'read' }] },
   // Journal (notes) : lire ; écrire, corriger, annuler
-  journal: { levels: ['off', 'read', 'full'], ceiling: ALL_FULL },
+  journal: { levels: ['off', 'read', 'full'], ceiling: { ...TEAM_FULL, intervenant: 'full' } },
   // Consignes prioritaires : marquer une note prioritaire (infirmière, responsable)
   priority: {
-    levels: ['off', 'full'], ceiling: { prepose: 'off', infirmiere: 'full', responsable: 'full' },
+    levels: ['off', 'full'], ceiling: { prepose: 'off', infirmiere: 'full', responsable: 'full', intervenant: 'off' },
     requires: [{ feature: 'journal', min: 'full' }],
   },
   // Suivis : lire ; prendre, fermer, créer (la création exige aussi le Journal en Complet)
-  followUps: { levels: ['off', 'read', 'full'], ceiling: ALL_FULL },
+  followUps: { levels: ['off', 'read', 'full'], ceiling: TEAM_FULL },
   // Messagerie : conversations privées, groupes, fil de l'équipe
-  messaging: { levels: ['off', 'full'], ceiling: ALL_FULL },
+  messaging: { levels: ['off', 'full'], ceiling: TEAM_FULL },
   // Annonces de la direction : lire et confirmer (read) ; publier (full)
   announcements: {
-    levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'full', responsable: 'full' },
+    levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'full', responsable: 'full', intervenant: 'off' },
     requiresAny: [{ feature: 'messaging', min: 'full' }, { feature: 'handover', min: 'full' }],
   },
   // Agenda : rendez-vous des résidents et activités
-  agenda: { levels: ['off', 'read', 'full'], ceiling: ALL_FULL },
+  agenda: { levels: ['off', 'read', 'full'], ceiling: { ...TEAM_FULL, intervenant: 'read' } },
   // Horaires : consulter les quarts ; les placer (responsable)
-  schedule: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'read', responsable: 'full' } },
+  schedule: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'read', responsable: 'full', intervenant: 'off' } },
   // Résidents : fiches (consulter ; gérer : infirmière, responsable)
-  residents: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'full', responsable: 'full' } },
+  residents: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'full', responsable: 'full', intervenant: 'read' } },
   // Statistiques d'un résident (infirmière, responsable)
   stats: {
-    levels: ['off', 'read'], ceiling: { prepose: 'off', infirmiere: 'read', responsable: 'read' },
+    levels: ['off', 'read'], ceiling: { prepose: 'off', infirmiere: 'read', responsable: 'read', intervenant: 'off' },
     requires: [{ feature: 'journal', min: 'read' }, { feature: 'residents', min: 'read' }],
   },
   // Dictée : bouton micro du journal (sur l'appareil seulement)
-  dictation: { levels: ['off', 'full'], ceiling: ALL_FULL, requires: [{ feature: 'journal', min: 'full' }] },
+  dictation: { levels: ['off', 'full'], ceiling: { ...TEAM_FULL, intervenant: 'full' }, requires: [{ feature: 'journal', min: 'full' }] },
   // Dossier de santé. Préposé (consultation) : seulement les alertes utiles au
   // quart (allergies, niveau de soins, risques, régime) ; infirmière et
   // responsable : profil complet (consulter ; modifier)
-  health: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'full', responsable: 'full' } },
+  health: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'full', responsable: 'full', intervenant: 'read' } },
   // Médicaments d'un résident : consulter la liste ; la tenir (infirmière, responsable)
-  medications: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'full', responsable: 'full' } },
+  medications: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'full', responsable: 'full', intervenant: 'off' } },
   // Administration des médicaments (FADM) : consulter ; inscrire les doses
-  mar: { levels: ['off', 'read', 'full'], ceiling: ALL_FULL, requires: [{ feature: 'medications', min: 'read' }] },
+  mar: { levels: ['off', 'read', 'full'], ceiling: TEAM_FULL, requires: [{ feature: 'medications', min: 'read' }] },
   // Documents joints au dossier (infirmière, responsable) : consulter ; ajouter, archiver
-  documents: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'off', infirmiere: 'full', responsable: 'full' } },
+  documents: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'off', infirmiere: 'full', responsable: 'full', intervenant: 'off' } },
   // Registre des incidents et accidents : consulter ; déclarer. L'analyse et la
   // fermeture restent à l'infirmière et à la responsable. Un préposé voit ses
   // propres déclarations.
-  incidents: { levels: ['off', 'read', 'full'], ceiling: ALL_FULL },
+  incidents: { levels: ['off', 'read', 'full'], ceiling: TEAM_FULL },
   // Absences et remplacements : consulter ses absences et les quarts offerts ;
   // demander, signaler, se dire disponible. Approuver, offrir et confirmer
   // restent à la responsable. Sans horaire dans l'application, pas d'absences.
-  absences: { levels: ['off', 'read', 'full'], ceiling: ALL_FULL, requires: [{ feature: 'schedule', min: 'read' }] },
+  absences: { levels: ['off', 'read', 'full'], ceiling: TEAM_FULL, requires: [{ feature: 'schedule', min: 'read' }] },
   // Formations : suivre ses formations (consultation) ; créer, assigner,
   // suivre l'équipe, inscrire une formation suivie ailleurs (responsable)
-  trainings: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'read', responsable: 'full' } },
+  trainings: { levels: ['off', 'read', 'full'], ceiling: { prepose: 'read', infirmiere: 'read', responsable: 'full', intervenant: 'off' } },
 };
 
 // Toujours actifs, jamais réglables : une résidence doit toujours pouvoir
@@ -110,7 +112,7 @@ export type EffectiveFeatures = Record<Feature, Level>;
 // Formules : modèles appliqués en un clic par l'administration, puis
 // ajustables. « Personnalisée » = des réglages qui ne correspondent à aucune.
 // ---------------------------------------------------------------------
-const offForAll = { prepose: 'off', infirmiere: 'off', responsable: 'off' } as const;
+const offForAll = { prepose: 'off', infirmiere: 'off', responsable: 'off', intervenant: 'off' } as const;
 
 export const FORMULAS = {
   complete: {},
@@ -186,10 +188,23 @@ export function settingsFromRows(rows: { feature: string; role: string; level: s
 }
 
 // Changement de rôle : les exceptions de la personne, décidées pour l'ancien
-// rôle, sont retirées (tracé). Vider ensuite le cache de la résidence.
+// rôle, sont retirées (tracé), et ses résidents assignés aussi (intervenant).
+// Vider ensuite le cache de la résidence.
 export async function revokeExceptionsOnRoleChange(trx: Db, opts: {
   userId: string; residenceId: string; actorId: string; from: string; to: string; ip?: string;
 }): Promise<number> {
+  if (opts.from === 'intervenant') {
+    const ended = await trx.updateTable('resident_intervenants')
+      .set({ ended_at: sql<Date>`now()`, ended_by: opts.actorId })
+      .where('user_id', '=', opts.userId).where('ended_at', 'is', null)
+      .returning('resident_id').execute();
+    for (const r of ended) {
+      await audit(trx, {
+        action: 'intervenant_unassign', entity: 'resident', entityId: r.resident_id, userId: opts.actorId,
+        residenceId: opts.residenceId, details: { user_id: opts.userId, reason: 'role_changed' }, ip: opts.ip ?? null,
+      });
+    }
+  }
   const revoked = await trx.updateTable('user_features')
     .set({ revoked_at: sql<Date>`now()`, revoked_by: opts.actorId, revoke_reason: 'role_changed' })
     .where('user_id', '=', opts.userId).where('revoked_at', 'is', null)
@@ -254,7 +269,7 @@ export class FeatureStore {
         .select(['f.user_id', 'f.feature', 'f.level'])
         .where('f.residence_id', '=', residenceId).where('f.revoked_at', 'is', null)
         .where('u.residence_id', '=', residenceId)
-        .where(sql<boolean>`u.role IN ('prepose', 'infirmiere', 'responsable')`)
+        .where('u.role', 'in', [...FEATURE_ROLES])
         .execute(),
     ]);
     const settings = settingsFromRows(roleRows);   // module retiré du catalogue : ignoré

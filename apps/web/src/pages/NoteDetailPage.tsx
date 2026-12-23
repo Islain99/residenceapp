@@ -35,6 +35,7 @@ function NoteView({ note }: { note: NoteDetail }) {
   const active = note.status === 'active';
   const { can } = useAccess();
   // Fonctionnalités activables : journal en consultation, suivis masqués ou en consultation
+  const external = user.role === 'intervenant';   // ne voit pas qui a lu la note
   const canWrite = can('journal', 'full');
   const canAddFollowUp = canWrite && can('followUps', 'full');
   const canModify = active && canWrite && (isSupervisor(user.role)
@@ -93,7 +94,7 @@ function NoteView({ note }: { note: NoteDetail }) {
         </section>
       )}
 
-      {note.isPriority && active && (
+      {!external && note.isPriority && active && (
         <section className="mt-8">
           <h2 className="mb-1 text-xl font-bold">{t('journal.note.notReadBy')}</h2>
           <p className="mb-3 text-sm text-muted">
@@ -109,7 +110,7 @@ function NoteView({ note }: { note: NoteDetail }) {
         </section>
       )}
 
-      <section className="mt-8">
+      {!external && <section className="mt-8">
         <h2 className="mb-3 text-xl font-bold">{t('journal.note.readBy')}</h2>
         {note.reads.length === 0 ? <p className="text-sm text-muted">{t('journal.note.nobodyRead')}</p> : (
           <ul className="flex flex-wrap gap-2">
@@ -124,7 +125,7 @@ function NoteView({ note }: { note: NoteDetail }) {
             })}
           </ul>
         )}
-      </section>
+      </section>}
 
       {note.versions.length > 0 && <History note={note} />}
 

@@ -4,6 +4,7 @@ import { sql, type Transaction } from 'kysely';
 import type { Database } from '../db/index.js';
 import type { DB } from '../db/types.js';
 import { notFound } from './errors.js';
+import { intervenantScope } from './rls.js';
 import { Nullable, Person } from './schemas.js';
 
 import type { Db } from '../db/index.js';
@@ -53,6 +54,7 @@ export function noteQuery(db: Db, residenceId: string, userId: string) {
     .leftJoin('residents as r', 'r.id', 'n.resident_id')
     .leftJoin('users as x', 'x.id', 'n.cancelled_by')
     .where('n.residence_id', '=', residenceId)
+    .where(intervenantScope('r.id'))
     .select((eb) => [
       'n.id', 'n.occurred_at', 'n.description', 'n.intervention', 'n.is_priority', 'n.is_positive',
       'n.status', 'n.cancel_reason', 'n.cancelled_at', 'n.created_at', 'n.updated_at', 'n.content_edited_at',

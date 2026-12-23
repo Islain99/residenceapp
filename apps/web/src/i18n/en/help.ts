@@ -12,7 +12,9 @@ export default {
     prepose: 'Care attendant',
     infirmiere: 'Nurse',
     responsable: 'Manager',
+    intervenant: 'External professional',
     admin: 'Platform administration',
+    super_admin: 'Super administration',
   },
   general: {
     title: 'For everyone',
@@ -128,7 +130,7 @@ export default {
       },
       team: {
         title: 'The team',
-        body: 'Administration › Team › “Invite an employee”: they get an email and choose their own password.\nChange a role; deactivate an account (their sessions close immediately).',
+        body: 'Administration › Team › “Invite an employee”: they get an email and choose their own password.\nExternal professional (physiotherapist, occupational therapist…): invite them with this role, then “Assigned residents”; they only see those.\nChange a role; deactivate an account (their sessions close immediately).',
       },
       settings: {
         title: 'Residence settings',
@@ -145,6 +147,28 @@ export default {
       assistance: {
         title: 'Assistance access',
         body: 'Administration › Assistance: let the platform team view the residence to fix a problem.\nLimited time, read-only, messaging excluded; every page viewed is written to the log. Can be withdrawn at any time.',
+      },
+    },
+    intervenant: {
+      intro: 'You are an external professional: you only see the residents the manager assigned to you.',
+      residents: {
+        title: 'Your residents',
+        body: 'Residents: each one’s file (room, emergency contact, special instructions) and health alerts (allergies, level of care, risks, diet).\nA resident is missing or no longer yours: ask the residence’s manager.',
+      },
+      notes: {
+        title: 'Writing a note',
+        body: 'Journal › “New note”, or from the resident’s file: always about one of your residents. The whole residence team reads it.\nYou can correct or cancel your note for 24 hours.',
+      },
+      appointments: {
+        title: 'Appointments',
+        body: 'Agenda: your residents’ appointments, view only.',
+      },
+    },
+    superAdmin: {
+      intro: 'You do everything platform administration does, and you also manage the administrators.',
+      admins: {
+        title: 'Administrators',
+        body: 'Invite an administrator or a super administrator, change their role, deactivate them, reset their two-factor authentication. An administrator can do none of this.\nNever on your own account: there is always at least one super administrator. Appointing a second one avoids getting locked out.\nLast resort (last super administrator without their phone): npm run mfa:reset on the server.',
       },
     },
     admin: {
@@ -168,10 +192,6 @@ export default {
       assistance: {
         title: 'Help a residence',
         body: 'Only if its manager grants you assistance access: “View (read-only)” on the dashboard.\nAn orange banner shows the rules; “End access” when you leave.',
-      },
-      admins: {
-        title: 'Administrators',
-        body: 'Invite another administrator; never deactivate yourself.\nLast resort (last admin without their phone): npm run mfa:reset on the server.',
       },
       usage: {
         title: 'Usage',
@@ -210,6 +230,7 @@ export default {
       messages: { title: 'Messages', body: 'Private messages, groups, the team thread and management announcements to confirm.' },
       agenda: { title: 'Agenda and schedule', body: 'Residents’ appointments and your work shifts. On a phone: in the “More” menu.' },
       residents: { title: 'Residents', body: 'Each resident’s file: room, emergency contact, special instructions and their notes.' },
+      residentsAssigned: { title: 'Your residents', body: 'The residents the manager assigned to you: their files, health alerts, notes and appointments.' },
       residentsSupervisor: { title: 'Manage residents', body: 'Add a resident, edit a file, read restricted notes and see statistics (trends by month or by year).' },
       admin: { title: 'Administration', body: 'Invite employees, set categories and shifts, read the audit log. On a phone: in the “More” menu.' },
       teamInvite: { title: 'Invite an employee', body: 'They get an email and choose their own password. Nobody else knows it.' },
@@ -220,7 +241,7 @@ export default {
       platformNew: { title: 'New residence', body: 'Name, type, time zone and its manager: she gets an email invitation, then builds her team.' },
       platformSecurity: { title: 'Security', body: 'Locked accounts, refused sign-ins, and the test email to check that invitations are sent.' },
       platformAudit: { title: 'Platform log', body: 'Every administrator action is written here, and in the log of the residence concerned.' },
-      platformAdmins: { title: 'Administrators', body: 'Invite another administrator. Each one sets up two-factor authentication at their first sign-in.' },
+      platformAdmins: { title: 'Administrators', body: 'The list of administrators. The super administrator invites them; each one sets up two-factor authentication at their first sign-in.' },
     },
   },
 } satisfies Translation<typeof fr>;

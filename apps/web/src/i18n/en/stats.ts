@@ -145,7 +145,7 @@ export default {
     adoptionRow: '{{active7}} of {{total}} this week ({{percent}} %)',
     neverRow_one: '{{count}} never logged in',
     neverRow_other: '{{count}} never logged in',
-    roles: { prepose: 'Care attendants', infirmiere: 'Nurses', responsable: 'Managers' },
+    roles: { prepose: 'Care attendants', infirmiere: 'Nurses', responsable: 'Managers', intervenant: 'External professionals' },
     modules: 'Module usage',
     modulesHint: 'Number of uses during the period. “Hidden”: the module isn’t offered to the residence.',
     residence: 'Residence',

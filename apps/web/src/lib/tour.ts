@@ -13,7 +13,7 @@ import { useUser } from '../auth/session';
 import { useAccess, type Need } from './access';
 
 export type TourStepKey = keyof typeof helpFr.tour.steps;
-export type TourId = 'prepose' | 'infirmiere' | 'responsable' | 'admin';
+export type TourId = 'prepose' | 'infirmiere' | 'responsable' | 'intervenant' | 'admin';
 
 export interface TourStep {
   key: TourStepKey;
@@ -64,6 +64,13 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { key: 'assistance', route: '/administration/equipe', targets: ['admin-tab-assistance'] },
     ...COMMON_END,
   ],
+  // Intervenant externe : ses résidents, leurs notes et leurs rendez-vous
+  intervenant: [
+    { key: 'welcome' },
+    { key: 'residentsAssigned', route: '/residents', targets: ['nav-residents'], needs: [['residents']] },
+    { key: 'journalNew', route: '/journal', targets: ['journal-new', 'nav-journal'], needs: [['journal', 'full']] },
+    ...COMMON_END,
+  ],
   admin: [
     { key: 'platformWelcome', route: '/plateforme' },
     { key: 'platformNew', route: '/plateforme', targets: ['platform-new'] },
@@ -75,7 +82,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
   ],
 };
 
-export const tourForRole = (role: Role): TourId => role;
+export const tourForRole = (role: Role): TourId => (role === 'super_admin' ? 'admin' : role);
 
 // ------------------------------------------------------------- État courant
 

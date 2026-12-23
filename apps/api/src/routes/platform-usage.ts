@@ -94,10 +94,10 @@ export const platformUsageRoutes: FastifyPluginAsyncTypebox = async (app) => {
     // Activité : une ligne (employé, instant) par signe de vie
     const signs = sql`
       SELECT t.user_id, t.created_at AS at FROM refresh_tokens t JOIN users u ON u.id = t.user_id
-        WHERE u.role <> 'admin' AND ${inResidence('u.residence_id')} AND t.created_at >= ${p.prev_from} AND t.created_at < ${p.to_ts}
+        WHERE u.residence_id IS NOT NULL AND ${inResidence('u.residence_id')} AND t.created_at >= ${p.prev_from} AND t.created_at < ${p.to_ts}
       UNION ALL
       SELECT l.user_id, l.at FROM audit_log l JOIN users u ON u.id = l.user_id
-        WHERE u.role <> 'admin' AND ${inResidence('u.residence_id')} AND l.at >= ${p.prev_from} AND l.at < ${p.to_ts}
+        WHERE u.residence_id IS NOT NULL AND ${inResidence('u.residence_id')} AND l.at >= ${p.prev_from} AND l.at < ${p.to_ts}
       UNION ALL
       SELECT n.author_id, n.created_at FROM notes n
         WHERE ${inResidence('n.residence_id')} AND n.created_at >= ${p.prev_from} AND n.created_at < ${p.to_ts}`;
@@ -165,7 +165,7 @@ export const platformUsageRoutes: FastifyPluginAsyncTypebox = async (app) => {
       sql<{ role: string; total: number; active7: number; active30: number; never: number }>`
         WITH seen AS (
           SELECT u.role, greatest(u.last_login_at, (SELECT max(t.created_at) FROM refresh_tokens t WHERE t.user_id = u.id)) AS last_seen
-          FROM users u WHERE u.role <> 'admin' AND u.is_active AND ${inResidence('u.residence_id')}
+          FROM users u WHERE u.residence_id IS NOT NULL AND u.is_active AND ${inResidence('u.residence_id')}
             AND u.residence_id IN (SELECT id FROM residences WHERE is_active)
         )
         SELECT role, count(*)::int AS total,
@@ -177,7 +177,7 @@ export const platformUsageRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
     const t = totals.rows[0]!;
     const zero = () => Object.fromEntries(USAGE_MODULES.map((m) => [m.key, 0])) as Record<(typeof USAGE_MODULES)[number]['key'], number>;
-    const ROLES = ['prepose', 'infirmiere', 'responsable'];
+    const ROLES = ['prepose', 'infirmiere', 'responsable', 'intervenant'];
     return {
       days, from: p.from_date, to: p.to_date, timezone: tz,
       activity: activity.rows.map((r) => ({ date: r.date, activeUsers: r.active_users, notes: r.notes, logins: r.logins })),

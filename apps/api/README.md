@@ -179,20 +179,24 @@ L'administration de la plateforme règle, pour chaque résidence, le niveau d'ac
 
 Niveau effectif d'une personne : son exception (`user_features`) si elle en a une, sinon le réglage de son rôle (`residence_features`), sinon la valeur par défaut (le comportement d'avant) ; ramené au plafond du rôle (un réglage ne donne jamais plus que le rôle), puis par les dépendances (Journal masqué → Relève, Dictée, Consignes et Statistiques masquées ; Résidents masqués → Statistiques masquées ; Annonces sans Messagerie ni Relève → masquées).
 
-| Module | Préposé·e | Infirmière | Responsable | Niveaux |
-| --- | --- | --- | --- | --- |
-| `handover` Relève | full | full | full | off · full |
-| `journal` Journal | full | full | full | off · read · full |
-| `priority` Consignes prioritaires | — | full | full | off · full |
-| `followUps` Suivis | full | full | full | off · read · full |
-| `messaging` Messagerie | full | full | full | off · full |
-| `announcements` Annonces | read | full | full | off · read · full |
-| `agenda` Agenda | full | full | full | off · read · full |
-| `schedule` Horaires | read | read | full | off · read · full |
-| `absences` Absences et remplacements (exige Horaires) | full | full | full | off · read · full |
-| `residents` Résidents | read | full | full | off · read · full |
-| `stats` Statistiques | — | read | read | off · read |
-| `dictation` Dictée | full | full | full | off · full |
+| Module | Préposé·e | Infirmière | Responsable | Intervenant | Niveaux |
+| --- | --- | --- | --- | --- | --- |
+| `handover` Relève | full | full | full | — | off · full |
+| `journal` Journal | full | full | full | full | off · read · full |
+| `priority` Consignes prioritaires | — | full | full | — | off · full |
+| `followUps` Suivis | full | full | full | — | off · read · full |
+| `messaging` Messagerie | full | full | full | — | off · full |
+| `announcements` Annonces | read | full | full | — | off · read · full |
+| `agenda` Agenda | full | full | full | read | off · read · full |
+| `schedule` Horaires | read | read | full | — | off · read · full |
+| `absences` Absences et remplacements (exige Horaires) | full | full | full | — | off · read · full |
+| `residents` Résidents | read | full | full | read | off · read · full |
+| `stats` Statistiques | — | read | read | — | off · read |
+| `dictation` Dictée | full | full | full | full | off · full |
+
+**Intervenant externe** (migration 0022) : il ne voit que ses résidents assignés et présents. `authenticate` pose `request.intervenantId`, la transaction de la route inscrit `app.intervenant_id`, et la règle RLS de `residents` s'en sert ; les vues qui joignent `residents` ajoutent `intervenantScope` (`src/lib/rls.ts`). Toute route au-dessus de son plafond lui est refusée d'office (403), même sans `requireRole`. Une nouvelle table lue par une route qui lui est ouverte doit donc passer par `residents`. Assignations (`resident_intervenants`), responsable seulement : `GET /users/:id/residents`, `PUT /users/:id/residents` `{ residentIds }` (remplace la liste ; tracé `intervenant_assign`, `intervenant_unassign`).
+
+**Super admin** (`super_admin`) : accepté partout où `admin` l'est (`requireRole('admin')`). Lui seul : `POST /platform/admins` (`role` : `admin` par défaut, ou `super_admin`), `PATCH /platform/admins/:id` `{ role }`, et toute action sur un compte administrateur (403 `super_admin_only` sinon). À la migration, le plus ancien administrateur actif le devient.
 
 Le tableau de bord de la plateforme indique la formule de chaque résidence et les modules masqués pour tous ses rôles (`formula`, `hiddenModules` dans `GET /platform/residences`).
 

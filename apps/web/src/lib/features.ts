@@ -6,7 +6,7 @@ import type {
   FeatureDef, FeatureFormula, FeatureGrid, FeatureKey, FeatureLevel, FeatureRole, FeatureSettings, PlatformFeatures,
 } from '../api/types';
 
-export const FEATURE_ROLES: FeatureRole[] = ['prepose', 'infirmiere', 'responsable'];
+export const FEATURE_ROLES: FeatureRole[] = ['prepose', 'infirmiere', 'responsable', 'intervenant'];
 
 // Regroupement des modules à l'écran (grille de la plateforme, tableau de
 // bord). Un module que l'API ajoute sans être listé ici va dans « Autres ».
