@@ -552,4 +552,20 @@ export const STEPS: DevStep[] = [
     migrations: ['0023_demandes_administrateurs'],
     commits: [],
   },
+  {
+    id: 'formations-lecteurs', number: 31, title: 'Formations : nouvelle présentation', dates: '2026-12-23',
+    prs: [], branches: ['feat/formations-lecteurs'], status: 'review', area: 'plateforme',
+    goal: 'Rendre les formations plus agréables à suivre : vidéos et documents dans de vrais lecteurs, avancement visible d’un coup d’œil.',
+    sections: [
+      { title: 'Ce qui a été fait', items: [
+        'Mes formations : la plus urgente en grand avec son avancement, les autres en cartes illustrées par catégorie.',
+        'Page d’une formation : lecteur à gauche, programme à droite (vignette par format, contenus consultés, questionnaire), contenu suivant proposé à la fin.',
+        'Lecteur vidéo et audio de l’application : reculer ou avancer de 10 secondes, vitesse, plein écran, raccourcis clavier. Message et téléchargement si le navigateur ne lit pas le format.',
+        'Lecteur PDF (PDF.js, servi par l’application, chargé au besoin) : pages, zoom, plein écran, texte sélectionnable ; même rendu sur téléphone. Repli sur l’aperçu du navigateur.',
+        'Correctif : à 90 % d’une vidéo, la page passait au contenu suivant avant la fin.',
+      ] },
+    ],
+    migrations: [],
+    commits: [],
+  },
 ];

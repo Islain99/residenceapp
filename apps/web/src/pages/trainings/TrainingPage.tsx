@@ -1,131 +1,195 @@
-// Suivre une formation : le contenu (lecteur PDF, audio, vidéo ; documents
-// Office à télécharger), le questionnaire, l'attestation.
+// Suivre une formation : le contenu (lecteurs vidéo, audio et PDF ;
+// documents Office à télécharger), le programme, le questionnaire, l'attestation.
 //
 // Un contenu compte comme consulté : à la fin d'une vidéo ou d'un audio (ou
 // 90 % de la durée), ou quand la personne confirme avoir lu un document.
 // La formation est réussie dès que tout est consulté et le questionnaire
 // réussi (l'API le décide).
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import {
   downloadCertificate, trainingFileUrl, useMarkViewed, useSubmitAttempt, useTraining,
 } from '../../api/trainings';
 import type { TrainingAttemptResult, TrainingFile, TrainingView } from '../../api/types';
-import { DueLine, KindIcon, Progress, StatusBadge, TrainingMeta } from '../../components/trainings/common';
+import { DueLine, FileTile, ProgressRing, StatusBadge, TrainingMeta } from '../../components/trainings/common';
+import { MediaPlayer } from '../../components/trainings/MediaPlayer';
+import { PlayerIcon } from '../../components/trainings/PlayerIcon';
 import { Badge, Button, Card, ErrorMessage, Loading, Spinner } from '../../components/ui';
 import { cx } from '../../lib/cx';
 import { formatSize } from '../../lib/trainings';
 
+// PDF.js est lourd : chargé seulement à l'ouverture d'un document
+const PdfReader = lazy(() => import('../../components/trainings/PdfReader'));
+
+const PILL = 'inline-flex min-h-11 items-center gap-2 rounded-full border border-muted/45 bg-surface px-5 text-sm font-semibold hover:border-primary hover:bg-info-soft';
+const NIGHT_PILL = 'inline-flex min-h-10 items-center rounded-full bg-white/15 px-4 text-sm font-semibold hover:bg-white/25';
+
 export function TrainingPage() {
-  const { t } = useTranslation();
   const { id = '' } = useParams();
   const query = useTraining(id);
-  const [selected, setSelected] = useState<string | null>(null);
-  const training = query.data;
-
   if (query.isPending) return <Loading />;
-  if (!training) return <ErrorMessage error={query.error} />;
-  // Sans choix : le premier contenu non consulté
-  const current = selected ?? (training.files.find((f) => !f.viewed) ?? training.files[0])?.id ?? null;
-  const file = training.files.find((f) => f.id === current) ?? null;
+  if (!query.data) return <ErrorMessage error={query.error} />;
+  return <Training key={id} training={query.data} />;
+}
+
+function Training({ training }: { training: TrainingView }) {
+  const { t } = useTranslation();
+  const { files } = training;
+  // Au départ, le premier contenu non consulté. Choix gardé ensuite : une vidéo
+  // comptée comme consultée à 90 % ne doit pas céder sa place avant la fin.
+  const [selected, setSelected] = useState(() => (files.find((f) => !f.viewed) ?? files[0])?.id);
+  const stage = useRef<HTMLDivElement>(null);
+  const file = files.find((f) => f.id === selected) ?? files[0];
+  const next = file && files[files.indexOf(file) + 1];
   const counted = training.status === 'published';
-  const allViewed = training.files.every((f) => f.viewed) || training.state.status === 'done';
+  const allViewed = files.every((f) => f.viewed) || training.state.status === 'done';
+  const hasQuiz = training.questions.length > 0;
+  const quizDone = training.state.passed || training.state.status === 'done';
+
+  const open = (id: string) => {
+    setSelected(id);
+    // Téléphone : la liste est sous le lecteur, on y remonte
+    stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
 
   return (
     <div>
       <Link to="/formations" className="mb-3 inline-block text-sm text-primary hover:underline">{t('trainings.view.back')}</Link>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">{training.title}</h1>
-            {counted && <StatusBadge status={training.state.status} />}
-          </div>
-          <TrainingMeta training={training} />
+      <Hero training={training} counted={counted} allViewed={allViewed} />
+
+      {training.status === 'draft' && <p role="status" className="mt-4 rounded-lg bg-priority-soft px-3 py-2 text-sm text-priority">{t('trainings.view.preview')}</p>}
+      {training.status === 'archived' && <p role="status" className="mt-4 rounded-lg bg-sunken px-3 py-2 text-sm text-muted">{t('trainings.view.archived')}</p>}
+
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div ref={stage} className="min-w-0 scroll-mt-24">
+          {file
+            ? (
+              <Viewer key={file.id} file={file} viewed={file.viewed} counted={counted}
+                next={next && <NextContent file={next} onOpen={() => open(next.id)} />}
+                nextAction={next
+                  ? <Button onClick={() => open(next.id)}>{t('trainings.view.upNext')} <PlayerIcon name="next" className="size-4" /></Button>
+                  : hasQuiz && !quizDone && allViewed && <a href="#quiz" className={PILL}>{t('trainings.view.toQuiz')} <PlayerIcon name="down" className="size-4" /></a>} />
+            )
+            : <p className="card px-5 py-6 text-muted">{t('trainings.view.noContent')}</p>}
         </div>
-        {training.canManage && (
-          <div className="flex gap-2">
-            <Link to={`/formations/${training.id}/modifier`} className="inline-flex min-h-10 items-center rounded-full border border-muted/45 bg-surface px-4 text-sm font-semibold hover:border-primary hover:bg-info-soft">
-              {t('trainings.view.manage')}
-            </Link>
-            {training.status === 'published' && (
-              <Link to={`/formations/${training.id}/equipe`} className="inline-flex min-h-10 items-center rounded-full border border-muted/45 bg-surface px-4 text-sm font-semibold hover:border-primary hover:bg-info-soft">
-                {t('trainings.view.team')}
-              </Link>
-            )}
-          </div>
+
+        {files.length > 0 && (
+          <Card className="p-3 lg:sticky lg:top-24">
+            <h2 className="px-2 pt-1 pb-2 text-lg font-semibold tracking-tight">{t('trainings.view.program')}</h2>
+            <ol className="enter flex flex-col gap-1">
+              {files.map((f) => {
+                const current = f.id === file?.id;
+                return (
+                  <li key={f.id}>
+                    <button type="button" onClick={() => open(f.id)} aria-current={current ? 'true' : undefined}
+                      className={cx('flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors', current ? 'bg-info-soft' : 'hover:bg-sunken')}>
+                      <FileTile file={f} />
+                      <span className="min-w-0 flex-1">
+                        <span className={cx('line-clamp-2 text-sm leading-snug', current ? 'font-semibold text-primary' : 'font-medium')}>{f.title}</span>
+                        <FileSize file={f} />
+                      </span>
+                      {counted && f.viewed && <Done label={t('trainings.view.viewed')} />}
+                    </button>
+                  </li>
+                );
+              })}
+              {hasQuiz && (
+                <li>
+                  <a href="#quiz" className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-sunken">
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-sunken text-muted">
+                      <PlayerIcon name={allViewed || !counted ? 'quiz' : 'lock'} />
+                    </span>
+                    <span className="flex-1 text-sm font-medium">{t('trainings.quiz.title')}</span>
+                    {counted && quizDone && <Done label={t('trainings.quizPassed')} />}
+                  </a>
+                </li>
+              )}
+            </ol>
+          </Card>
         )}
       </div>
 
-      {training.status === 'draft' && <p role="status" className="mb-4 rounded-lg bg-priority-soft px-3 py-2 text-sm text-priority">{t('trainings.view.preview')}</p>}
-      {training.status === 'archived' && <p role="status" className="mb-4 rounded-lg bg-sunken px-3 py-2 text-sm text-muted">{t('trainings.view.archived')}</p>}
-      {training.description && <p className="mb-4 max-w-3xl whitespace-pre-line text-sm">{training.description}</p>}
-
-      {counted && <StatusCard training={training} allViewed={allViewed} />}
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[18rem_1fr]">
-        <section aria-labelledby="content-title">
-          <h2 id="content-title" className="mb-2 text-xl font-bold">{t('trainings.view.content')}</h2>
-          {training.files.length === 0 && <p className="text-sm text-muted">{t('trainings.view.noContent')}</p>}
-          <ol className="flex flex-col gap-1">
-            {training.files.map((f, i) => (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelected(f.id)}
-                  aria-current={f.id === current ? 'true' : undefined}
-                  className={cx('flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm',
-                    f.id === current ? 'bg-info-soft text-primary' : 'hover:bg-sunken')}
-                >
-                  <span className="w-5 text-xs text-muted">{i + 1}.</span>
-                  <KindIcon kind={f.kind} />
-                  <span className="min-w-0 flex-1 truncate">{f.title}</span>
-                  {f.viewed && counted && <span className="text-positive" aria-label={t('trainings.view.viewed')}>✓</span>}
-                </button>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <div>
-          {file && <Viewer key={file.id} file={file} viewed={training.files.find((f) => f.id === file.id)?.viewed ?? false} counted={counted} />}
-        </div>
-      </div>
-
-      {training.questions.length > 0 && <Quiz training={training} unlocked={allViewed || !counted} counted={counted} />}
+      {hasQuiz && <Quiz training={training} unlocked={allViewed || !counted} counted={counted} />}
     </div>
   );
 }
 
-function StatusCard({ training, allViewed }: { training: TrainingView; allViewed: boolean }) {
+function Done({ label }: { label: string }) {
+  return (
+    <span role="img" aria-label={label} title={label} className="flex size-6 shrink-0 items-center justify-center rounded-full bg-positive-soft text-positive">
+      <PlayerIcon name="check" className="size-4" />
+    </span>
+  );
+}
+
+function FileSize({ file }: { file: TrainingFile }) {
+  const { i18n } = useTranslation();
+  return <span className="block text-xs text-muted">{formatSize(file.sizeBytes, i18n.language)}</span>;
+}
+
+function Hero({ training, counted, allViewed }: { training: TrainingView; counted: boolean; allViewed: boolean }) {
   const { t } = useTranslation();
   const s = training.state;
   const [error, setError] = useState<unknown>(null);
   const done = s.status === 'done';
   return (
-    <Card className={cx('flex flex-wrap items-center justify-between gap-3 p-4', done && 'border-positive')}>
-      <div className="space-y-1">
-        <p className="font-semibold">
-          {done ? t('trainings.view.completedTitle') : t('trainings.view.nextStep')}
-        </p>
-        <DueLine state={s} />
-        {!done && <p className="text-sm text-muted">{allViewed && s.hasQuiz ? t('trainings.view.allViewedQuiz') : t('trainings.view.viewAll')}</p>}
-        <Progress state={s} />
+    <header className="night flex flex-col gap-6 rounded-3xl p-6 shadow-card sm:flex-row sm:items-center sm:p-8">
+      <div className="min-w-0 flex-1 space-y-3">
+        {counted && <StatusBadge status={s.status} />}
+        <h1 className="text-3xl leading-tight font-bold tracking-[-0.02em] sm:text-4xl">{training.title}</h1>
+        {training.description && <p className="max-w-prose whitespace-pre-line text-side-text">{training.description}</p>}
+        <TrainingMeta training={training} night />
+        {counted && (
+          <div>
+            <DueLine state={s} night />
+            <p className="font-medium">
+              {done ? t('trainings.view.completedTitle') : allViewed && s.hasQuiz ? t('trainings.view.allViewedQuiz') : t('trainings.view.viewAll')}
+            </p>
+          </div>
+        )}
+        {(s.completion || training.canManage) && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {s.completion && (
+              <button type="button" onClick={() => { setError(null); downloadCertificate(s.completion!.id, training.title).catch(setError); }}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-side transition hover:bg-white/90 active:scale-[0.98]">
+                <PlayerIcon name="download" /> {t('trainings.certificate.download')}
+              </button>
+            )}
+            {training.canManage && <Link to={`/formations/${training.id}/modifier`} className={NIGHT_PILL}>{t('trainings.view.manage')}</Link>}
+            {training.canManage && counted && <Link to={`/formations/${training.id}/equipe`} className={NIGHT_PILL}>{t('trainings.view.team')}</Link>}
+          </div>
+        )}
         <ErrorMessage error={error} />
       </div>
-      {s.completion && (
-        <Button onClick={() => { setError(null); downloadCertificate(s.completion!.id, training.title).catch(setError); }}>
-          {t('trainings.certificate.download')}
-        </Button>
-      )}
-    </Card>
+      {counted && <ProgressRing state={s} />}
+    </header>
+  );
+}
+
+// Proposé à la fin d'une vidéo ou d'un audio
+function NextContent({ file, onOpen }: { file: TrainingFile; onOpen: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button type="button" onClick={onOpen} className="flex w-full max-w-md items-center gap-4 rounded-2xl bg-white p-3 text-left text-side shadow-2xl transition hover:scale-[1.02] active:scale-[0.99]">
+      <FileTile file={file} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm opacity-75">{t('trainings.view.upNext')}</span>
+        <span className="line-clamp-2 leading-snug font-semibold">{file.title}</span>
+      </span>
+      <PlayerIcon name="next" />
+    </button>
   );
 }
 
 // Lecteur d'un contenu : l'adresse signée est demandée à l'ouverture
-function Viewer({ file, viewed, counted }: { file: TrainingFile; viewed: boolean; counted: boolean }) {
-  const { t, i18n } = useTranslation();
+function Viewer({ file, viewed, counted, next, nextAction }: {
+  file: TrainingFile; viewed: boolean; counted: boolean; next?: ReactNode; nextAction?: ReactNode;
+}) {
+  const { t } = useTranslation();
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [failed, setFailed] = useState(false);   // lecteur de l'application inutilisable pour ce fichier
   const mark = useMarkViewed();
   const marked = useRef(viewed);
 
@@ -140,53 +204,59 @@ function Viewer({ file, viewed, counted }: { file: TrainingFile; viewed: boolean
     marked.current = true;
     mark.mutate(file.id, { onError: () => { marked.current = false; } });
   };
-  // Audio, vidéo : 90 % de la durée suffit (générique de fin, etc.)
-  const onTime = (e: React.SyntheticEvent<HTMLMediaElement>) => {
-    const media = e.currentTarget;
-    if (media.duration && media.currentTime / media.duration >= 0.9) markViewed();
-  };
 
+  const isDocument = file.kind === 'document';
   const isViewed = viewed || mark.isSuccess;
+  const loading = <div className="flex aspect-video items-center justify-center gap-2 bg-sunken text-sm text-muted"><Spinner small /> {t('trainings.view.loading')}</div>;
   return (
     <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <KindIcon kind={file.kind} className="h-5 w-5 text-muted" />
-          <h3 className="truncate font-semibold">{file.title}</h3>
-          <span className="text-xs text-muted">{formatSize(file.sizeBytes, i18n.language)}</span>
-        </div>
-        {isViewed && counted && <Badge tone="positive">{t('trainings.view.viewed')}</Badge>}
-      </div>
-      <div className="p-4">
-        {!url && !error && <p className="flex items-center gap-2 text-sm text-muted"><Spinner small /> {t('trainings.view.loading')}</p>}
-        <ErrorMessage error={error ?? mark.error} />
-        {url && file.kind === 'video' && (
-          <video src={url} controls preload="metadata" playsInline onTimeUpdate={onTime} onEnded={markViewed}
-            className="aspect-video w-full rounded-lg bg-black" />
-        )}
-        {url && file.kind === 'audio' && (
-          <audio src={url} controls preload="metadata" onTimeUpdate={onTime} onEnded={markViewed} className="w-full" />
-        )}
-        {url && file.kind === 'document' && file.inline && (
-          <iframe src={url} title={file.title} className="h-[70dvh] w-full rounded-lg border border-line bg-white" />
-        )}
-        {url && file.kind === 'document' && !file.inline && <p className="text-sm text-muted">{t('trainings.view.officeHint')}</p>}
+      {!url && !error && loading}
+      {url && file.kind !== 'document' && !failed && (
+        <MediaPlayer kind={file.kind} src={url} title={file.title} onSeen={markViewed} onUnplayable={() => setFailed(true)} ended={next} />
+      )}
+      {url && isDocument && file.inline && !failed && (
+        <Suspense fallback={loading}><PdfReader url={url} title={file.title} onFailed={() => setFailed(true)} /></Suspense>
+      )}
+      {/* Repli : l'aperçu PDF du navigateur */}
+      {url && isDocument && file.inline && failed && <iframe src={url} title={file.title} className="h-[75dvh] w-full bg-white" />}
+      {url && !file.inline && <FileSheet file={file} hint={t('trainings.view.officeHint')} />}
+      {url && !isDocument && failed && <FileSheet file={file} hint={t('trainings.view.unplayable')} />}
 
-        {url && (file.kind === 'document' || (counted && !isViewed)) && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {file.kind === 'document' && (
-              <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center rounded-full border border-muted/45 bg-surface px-4 text-sm font-semibold hover:border-primary hover:bg-info-soft">
-                {file.inline ? t('trainings.view.openNewTab') : t('trainings.view.download')}
-              </a>
-            )}
-            {counted && !isViewed && file.kind === 'document' && (
-              <Button variant="primary" busy={mark.isPending} onClick={markViewed}>{t('trainings.view.markRead')}</Button>
-            )}
-            {counted && !isViewed && file.kind !== 'document' && <span className="text-xs text-muted">{t('trainings.view.autoMark')}</span>}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5">
+        <div className="min-w-48 flex-1">
+          <h2 className="text-xl leading-snug font-bold tracking-tight">{file.title}</h2>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <FileSize file={file} />
+            {isViewed && counted && <Badge tone="positive">{t('trainings.view.viewed')}</Badge>}
+            {counted && !isViewed && !isDocument && !failed && <span className="text-xs text-muted">{t('trainings.view.autoMark')}</span>}
           </div>
-        )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {url && (isDocument || failed) && (
+            <a href={url} target="_blank" rel="noreferrer" className={PILL}>
+              <PlayerIcon name={isDocument && file.inline ? 'external' : 'download'} className="size-4" />
+              {isDocument && file.inline ? t('trainings.view.openNewTab') : t('trainings.view.download')}
+            </a>
+          )}
+          {url && counted && !isViewed && isDocument && (
+            <Button variant="primary" busy={mark.isPending} onClick={markViewed}><PlayerIcon name="check" className="size-4" /> {t('trainings.view.markRead')}</Button>
+          )}
+          {(isViewed || !counted) && nextAction}
+        </div>
+        {Boolean(error ?? mark.error) && <div className="w-full"><ErrorMessage error={error ?? mark.error} /></div>}
       </div>
     </Card>
+  );
+}
+
+// Fichier à ouvrir ailleurs (Word, PowerPoint, Excel, format non lu)
+function FileSheet({ file, hint }: { file: TrainingFile; hint: string }) {
+  return (
+    <div className="flex min-h-72 flex-col items-center justify-center gap-4 bg-sunken p-8 text-center">
+      <FileTile file={file} large />
+      <p className="font-medium break-all">{file.fileName}</p>
+      <p className="max-w-md text-sm text-muted">{hint}</p>
+    </div>
   );
 }
 
@@ -196,12 +266,13 @@ function Quiz({ training, unlocked, counted }: { training: TrainingView; unlocke
   const [answers, setAnswers] = useState<(number | null)[]>(() => training.questions.map(() => null));
   const [result, setResult] = useState<TrainingAttemptResult | null>(null);
   const done = training.state.status === 'done' && !result;
-  const complete = answers.every((a) => a !== null);
+  const answered = answers.filter((a) => a !== null).length;
+  const complete = answered === answers.length;
 
   const send = () => {
     if (!complete) return;
     submit.mutate(answers as number[], {
-      onSuccess: (r) => { setResult(r); window.scrollTo({ top: document.getElementById('quiz')?.offsetTop ?? 0, behavior: 'smooth' }); },
+      onSuccess: (r) => { setResult(r); document.getElementById('quiz')?.scrollIntoView({ behavior: 'smooth' }); },
     });
   };
   const retry = () => {
@@ -211,14 +282,14 @@ function Quiz({ training, unlocked, counted }: { training: TrainingView; unlocke
   };
 
   return (
-    <section id="quiz" aria-labelledby="quiz-title" className="mt-8">
-      <h2 id="quiz-title" className="text-xl font-bold">{t('trainings.quiz.title')}</h2>
+    <section id="quiz" aria-labelledby="quiz-title" className="mt-10 scroll-mt-24">
+      <h2 id="quiz-title" className="text-2xl font-bold tracking-tight">{t('trainings.quiz.title')}</h2>
       <p className="mb-3 text-sm text-muted">
         {t('trainings.quiz.intro', { count: training.questions.length, score: training.passingScore })}
         {training.lastAttempt && !result && ` · ${t('trainings.quiz.lastAttempt', { score: training.lastAttempt.score })}`}
       </p>
       {done && <p className="rounded-lg bg-positive-soft px-3 py-2 text-sm text-positive">{t('trainings.quizPassed')}</p>}
-      {!done && !unlocked && <p className="rounded-lg bg-sunken px-3 py-2 text-sm text-muted">{t('trainings.quiz.locked')}</p>}
+      {!done && !unlocked && <p className="card flex items-center gap-3 px-5 py-6 text-muted"><PlayerIcon name="lock" /> {t('trainings.quiz.locked')}</p>}
       {result && (
         <div role="status" className={cx('mb-4 rounded-lg px-3 py-2 text-sm', result.passed ? 'bg-positive-soft text-positive' : 'bg-danger-soft text-danger')}>
           <p className="font-semibold">
@@ -232,13 +303,14 @@ function Quiz({ training, unlocked, counted }: { training: TrainingView; unlocke
           {training.questions.map((q, qi) => {
             const r = result?.results[qi];
             return (
-              <Card key={q.id} className={cx('p-4', r && (r.correct ? 'border-positive' : 'border-danger'))}>
+              <Card key={q.id} className={cx('p-5 sm:p-6', r && (r.correct ? 'ring-2 ring-positive' : 'ring-2 ring-danger'))}>
                 <fieldset disabled={Boolean(result)}>
-                  <legend className="mb-2 font-medium">{qi + 1}. {q.prompt}</legend>
-                  <div className="flex flex-col gap-1">
+                  <legend className="mb-3 text-lg leading-snug font-semibold">{qi + 1}. {q.prompt}</legend>
+                  <div className="flex flex-col gap-2">
                     {q.options.map((o, oi) => (
-                      <label key={oi} className={cx('flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 hover:bg-sunken',
-                        r?.correctOption === oi && 'bg-positive-soft')}>
+                      <label key={oi} className={cx('flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2.5 transition-colors',
+                        !result && 'cursor-pointer hover:border-primary',
+                        r?.correctOption === oi ? 'border-positive bg-positive-soft' : answers[qi] === oi ? 'border-primary bg-info-soft' : 'border-line')}>
                         <input type="radio" name={`q-${q.id}`} checked={answers[qi] === oi}
                           onChange={() => setAnswers((a) => a.map((x, i) => (i === qi ? oi : x)))} className="h-4 w-4 accent-primary" />
                         <span className="text-sm">{o}</span>
@@ -262,7 +334,7 @@ function Quiz({ training, unlocked, counted }: { training: TrainingView; unlocke
                 {t('trainings.quiz.submit')}
               </Button>
             )}
-            {!result && !complete && <span className="text-sm text-muted">{t('trainings.quiz.answerAll')}</span>}
+            {!result && !complete && <span className="text-sm text-muted">{t('trainings.quiz.answerAll')} {t('trainings.quiz.answered', { done: answered, total: answers.length })}</span>}
             {result && !result.passed && <Button variant="primary" onClick={retry}>{t('trainings.quiz.retry')}</Button>}
           </div>
         </form>

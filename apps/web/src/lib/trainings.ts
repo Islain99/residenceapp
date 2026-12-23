@@ -1,5 +1,5 @@
 // Formations : petites règles d'affichage partagées par les pages.
-import type { TrainingCategory, TrainingStatus } from '../api/types';
+import type { TrainingCategory, TrainingFile, TrainingState, TrainingStatus } from '../api/types';
 import { formatWith } from './format';
 
 // Type à annoncer à l'API d'après l'extension (le navigateur ne connaît pas
@@ -40,3 +40,27 @@ export const daysUntil = (iso: string) => Math.ceil((Date.parse(iso) - Date.now(
 
 // Une date sans l'heure, dans la langue choisie
 export const longDate = (iso: string) => formatWith(new Date(iso), { day: 'numeric', month: 'long', year: 'numeric' });
+
+// Position dans une vidéo ou un audio : 4:07, 1:02:30
+export function clock(seconds: number) {
+  const s = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  const [h, m, r] = [Math.floor(s / 3600), Math.floor((s % 3600) / 60), String(s % 60).padStart(2, '0')];
+  return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
+}
+
+// Étapes d'une formation : chaque contenu, puis le questionnaire
+export function trainingSteps(state: TrainingState) {
+  const total = state.files + (state.hasQuiz ? 1 : 0);
+  const done = state.status === 'done' ? total : state.viewed + (state.passed ? 1 : 0);
+  return { total, done, percent: total ? Math.round((done / total) * 100) : 0 };
+}
+
+// Format d'un fichier, d'après son type (étiquette de sa vignette)
+export type FileFormat = 'pdf' | 'word' | 'slides' | 'sheet' | 'audio' | 'video';
+export function fileFormat(file: Pick<TrainingFile, 'kind' | 'mimeType'>): FileFormat {
+  if (file.kind !== 'document') return file.kind;
+  if (file.mimeType === MIME_BY_EXTENSION.docx) return 'word';
+  if (file.mimeType === MIME_BY_EXTENSION.pptx) return 'slides';
+  if (file.mimeType === MIME_BY_EXTENSION.xlsx) return 'sheet';
+  return 'pdf';
+}
