@@ -57,7 +57,9 @@ jobs:
           for i in $(seq 1 90); do
             if docker compose logs pg-primary 2>&1 | grep -q "init process complete" && \
                docker compose exec -T -u postgres pg-primary \
-                 psql -tAq -d residence -c "SELECT 1 FROM residences LIMIT 1" 2>/dev/null | grep -q 1; then
+                 psql -tAq -d residence -c "SELECT 1 FROM residences LIMIT 1" 2>/dev/null | grep -q 1 && \
+               docker compose exec -T -u postgres pg-primary \
+                 pgbackrest --stanza=residence check >/dev/null 2>&1; then
               echo "Base prête"; exit 0
             fi
             sleep 2
