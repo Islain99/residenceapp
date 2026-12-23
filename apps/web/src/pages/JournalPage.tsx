@@ -27,7 +27,7 @@ function byDay(notes: Note[]) {
 function Filter({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string | null) => void; children: ReactNode }) {
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value || null)}
-      className="min-h-10 min-w-0 cursor-pointer rounded-lg border border-muted/45 bg-surface px-3 text-base text-ink hover:border-ink/60 sm:max-w-56 sm:text-sm">
+      className="min-h-10 min-w-0 cursor-pointer rounded-full border border-muted/45 bg-surface px-4 text-base text-ink hover:border-ink/60 sm:max-w-56 sm:text-sm">
       {children}
     </select>
   );
@@ -59,6 +59,14 @@ export function JournalPage() {
     if (value) next.set(key, value); else next.delete(key);
     setParams(next, { replace: true });
   };
+
+  // Recherche lancée d'ailleurs (barre du haut, avis) : le champ suit l'adresse
+  const q = params.get('q') ?? '';
+  const [appliedQ, setAppliedQ] = useState(q);
+  if (q !== appliedQ) {
+    setAppliedQ(q);
+    if (q !== search.trim()) setSearch(q);
+  }
 
   // Recherche : appliquée 300 ms après la dernière frappe
   useEffect(() => {
@@ -112,10 +120,10 @@ export function JournalPage() {
       {notes.isPending ? <Loading /> : notes.isError ? <ErrorMessage error={notes.error} /> : items.length === 0 ? (
         <EmptyState>{filtered ? t('journal.journal.noMatch') : t('journal.journal.empty')}</EmptyState>
       ) : (
-        <div className="flex flex-col gap-9">
+        <div className="enter flex flex-col gap-7">
           {byDay(items).map((day) => (
             <section key={day.key} aria-label={day.title}>
-              <h2 className="mb-2 text-xl font-bold first-letter:uppercase">{day.title}</h2>
+              <h2 className="mb-3 pl-1 text-xl font-bold tracking-tight first-letter:uppercase">{day.title}</h2>
               <div>{day.notes.map((note) => <NoteCard key={note.id} note={note} showDay={false} />)}</div>
             </section>
           ))}

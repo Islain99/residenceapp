@@ -63,10 +63,10 @@ export function MarPage() {
     <>
       <PageHeader title={t('health.mar.title')} subtitle={t('health.mar.subtitle', { date: formatDate(date) })} />
       <div className="mb-5 flex flex-wrap items-end gap-2">
-        <Button className="min-h-11" aria-label={t('health.mar.previousDay')} onClick={() => setParam('date', shiftDate(date, -1))}><NavIcon name="gauche" className="size-5" /></Button>
+        <Button className="w-11 px-0" aria-label={t('health.mar.previousDay')} onClick={() => setParam('date', shiftDate(date, -1))}><NavIcon name="gauche" className="size-5" /></Button>
         <TextField label={t('health.mar.date')} type="date" value={date} required
           onChange={(e) => setParam('date', e.target.value)} />
-        <Button className="min-h-11" aria-label={t('health.mar.nextDay')} onClick={() => setParam('date', shiftDate(date, 1))}><NavIcon name="droite" className="size-5" /></Button>
+        <Button className="w-11 px-0" aria-label={t('health.mar.nextDay')} onClick={() => setParam('date', shiftDate(date, 1))}><NavIcon name="droite" className="size-5" /></Button>
         {!isToday && <Button className="min-h-11" onClick={() => setParam('date', '')}>{t('health.mar.today')}</Button>}
         <div className="min-w-56 flex-1 sm:max-w-xs">
           <SelectField label={t('health.mar.resident')} value={residentId} onChange={(e) => setParam('residentId', e.target.value)}>

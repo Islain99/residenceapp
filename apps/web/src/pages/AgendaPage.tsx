@@ -76,19 +76,19 @@ export function AgendaPage() {
 
       {appointments.isPending ? <Loading /> : appointments.isError ? <ErrorMessage error={appointments.error} /> : (
         // Une ligne par jour : la date dans la marge, les rendez-vous à côté
-        <div className="border-t border-line">
+        <div className="card px-5">
           {days.map((day) => {
             const items = byDay(day);
             const isToday = sameDay(day, today);
             return (
               <section key={day.toISOString()} aria-label={formatDayHeading(day)}
-                className="grid gap-x-6 border-b border-line py-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
+                className="grid gap-x-6 border-line py-4 not-last:border-b sm:grid-cols-[8rem_minmax(0,1fr)]">
                 <h3 className="flex items-baseline gap-2 sm:block">
-                  <span className={cx('text-3xl leading-none font-bold', isToday && 'inline-flex min-w-11 justify-center rounded-lg bg-primary px-1.5 py-1.5 text-on-primary')}>{day.getDate()}</span>
+                  <span className={cx('text-3xl leading-none font-bold', isToday && 'inline-flex min-w-11 justify-center rounded-xl btn-primary px-1.5 py-1.5')}>{day.getDate()}</span>
                   <span className={cx('first-letter:uppercase sm:mt-1.5 sm:block', isToday ? 'font-semibold' : 'text-muted')}>{formatWith(day, { weekday: 'long' })}</span>
                 </h3>
                 <div className="flex min-w-0 flex-col items-start">
-                  {items.length > 0 && <ul className="w-full border-0!">{items.map((a) => <AppointmentItem key={a.id} appointment={a} />)}</ul>}
+                  {items.length > 0 && <ul className="w-full">{items.map((a) => <AppointmentItem key={a.id} appointment={a} />)}</ul>}
                   {items.length === 0 && !can('agenda', 'full') && <p className="py-2 text-muted">{t('agenda.nothing')}</p>}
                   {can('agenda', 'full') && (
                     <Button variant="ghost" className="-ml-3 min-h-10 px-3"

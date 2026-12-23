@@ -66,7 +66,7 @@ function ResidenceCard({ residence: r }: { residence: PlatformResidence }) {
   const noResponsable = r.isActive && r.responsablesActive === 0;
   return (
     <li>
-      <Link to={`/plateforme/residences/${r.id}`} className="block rounded-xl border border-line bg-surface p-4 hover:border-primary">
+      <Link to={`/plateforme/residences/${r.id}`} className="block card p-4 hover:border-primary">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-semibold">{r.name}</h2>
           <Badge>{r.type}</Badge>
@@ -112,7 +112,7 @@ function OpenAssistance() {
   const { enter, busy, error } = useEnterAssistance();
   if (!open.data?.length) return null;
   return (
-    <Card className="mb-6 border-priority p-4">
+    <Card className="mb-6 bg-priority-soft! p-5">
       <h2 className="mb-2 font-semibold">{t('platform.home.openAssistance')}</h2>
       <ul className="flex flex-col gap-3">
         {open.data.map((g) => (

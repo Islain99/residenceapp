@@ -1,4 +1,4 @@
-// Relève de quart : page d'accueil. Ce qui s'est passé depuis ma dernière
+// Relève de quart : page d'accueil et tableau de bord. Ce qui s'est passé depuis ma dernière
 // relève, puis « J'ai pris connaissance ».
 //
 // Les consignes prioritaires se confirment une à une ; ensuite seulement,
@@ -6,14 +6,16 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccess } from '../lib/access';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { PushPrompt } from '../components/PushPrompt';
-import { useAckAnnouncement, useAcknowledgeHandover, useHandover, useMessagingSummary, useUncoveredShifts } from '../api/hooks';
+import { useAckAnnouncement, useAcknowledgeHandover, useCreateNote, useHandover, useMessagingSummary, useUncoveredShifts } from '../api/hooks';
 import { isSupervisor, useUser } from '../auth/session';
-import { AppointmentItem } from '../components/Appointments';
+import { DashCard, MyShiftCard, NextAppointments, ReadingGauge, StatCard, TeamOnShift, WeekBars } from '../components/dashboard';
 import { FollowUpItem } from '../components/FollowUps';
+import { NavIcon } from '../components/NavIcon';
 import { NoteCard } from '../components/NoteCard';
-import { Badge, Button, EmptyState, ErrorMessage, Loading } from '../components/ui';
+import { NoteForm } from '../components/NoteForm';
+import { Badge, Button, Card, Dialog, ErrorMessage, Loading, PageTitle } from '../components/ui';
 import { formatDate, formatDayHeading, formatWhen, fullName } from '../lib/format';
 import { formatShiftTimes } from '../lib/schedule';
 
@@ -25,6 +27,9 @@ export function HandoverPage() {
   const { can } = useAccess();   // sections des modules masqués : absentes
   const [done, setDone] = useState(false);
   const [today] = useState(() => new Date());
+  const [writing, setWriting] = useState(false);
+  const createNote = useCreateNote();
+  const navigate = useNavigate();
 
   if (handover.isPending) return <Loading />;
   if (handover.isError) return <ErrorMessage error={handover.error} />;
@@ -34,102 +39,115 @@ export function HandoverPage() {
   const others = h.notes.filter((n) => !n.isPriority);
   const pending = priority.filter((n) => !n.readByMe).length;   // consignes à confirmer d'abord
 
-  // Ce qui s'est passé, en une phrase ; ce qui est à zéro n'est pas dit
-  const overdue = h.followUps.some((f) => f.isOverdue);
-  const summary = [
-    { text: t('journal.handover.notes', { count: h.counts.notes }), className: 'font-semibold' },
-    ...(h.counts.priority ? [{ text: t('journal.handover.priority', { count: h.counts.priority }), className: 'font-semibold text-priority' }] : []),
-    ...(h.counts.unread ? [{ text: t('journal.handover.unread', { count: h.counts.unread }), className: 'font-semibold' }] : []),
-    ...(can('followUps') && h.followUps.length
-      ? [{ text: t('journal.handover.followUps', { count: h.followUps.length }), className: overdue ? 'font-semibold text-danger' : 'font-semibold' }] : []),
-  ];
-
   async function acknowledge() {
     await ack.mutateAsync(h.generatedAt);
     setDone(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  const overdueCount = h.followUps.filter((f) => f.isOverdue).length;
+
   return (
     <>
-      <header className="mb-8">
-        <p className="text-muted first-letter:uppercase">{formatDayHeading(today)}</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight md:text-5xl">{t('journal.handover.hello', { name: user.firstName })}</h1>
-        <p className="mt-4 text-lg">
-          {summary.map((part, i) => <span key={part.text}>{i > 0 && ', '}<span className={part.className}>{part.text}</span></span>)}
-          {'. '}
-          <span className="text-muted">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div>
+          <p className="mb-1 text-muted first-letter:uppercase">{formatDayHeading(today)}</p>
+          <PageTitle>{t('journal.handover.hello', { name: user.firstName })}</PageTitle>
+          <p className="mt-1.5 text-muted">
             {h.lastHandoverAt ? t('journal.handover.since', { when: formatWhen(h.since) }) : t('journal.handover.first')}
-          </span>
-        </p>
+          </p>
+        </div>
+        {can('journal', 'full') && (
+          <Button variant="primary" className="min-h-12 px-6 text-base" onClick={() => setWriting(true)}>{t('journal.journal.newNote')}</Button>
+        )}
       </header>
 
       {done && (
-        <p role="status" className="mb-6 rounded-lg bg-positive-soft px-4 py-3 font-medium text-positive">
+        <p role="status" className="mb-6 rounded-xl bg-positive-soft px-5 py-3 font-medium text-positive">
           {t('journal.handover.confirmed')}
         </p>
       )}
-
       <PushPrompt />
-      <AnnouncementsToConfirm />
 
-      {priority.length > 0 && (
-        <section className="mb-10">
-          <h2 className="text-2xl font-bold text-priority">{t('journal.handover.priorityTitle')}</h2>
-          <p className="mt-1 mb-3 text-muted">
-            {pending > 0
-              ? t('journal.handover.priorityPending', { count: pending })
-              : t('journal.handover.priorityAllRead')}
-          </p>
-          <div>{priority.map((n) => <NoteCard key={n.id} note={n} />)}</div>
-        </section>
-      )}
+      <div className="enter mb-4 grid grid-cols-2 gap-3 sm:gap-4 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none">
+        <StatCard hero title={t('journal.dash.statUnread')} value={h.counts.unread} to="/journal?unread=true"
+          note={t('journal.dash.ofNotes', { count: h.counts.notes })} />
+        <StatCard title={t('journal.dash.statPriority')} value={pending} to="/journal?priority=true"
+          note={priority.length === 0 ? t('journal.dash.noPriority') : pending ? t('journal.dash.ofPriority', { count: priority.length }) : t('journal.handover.priorityAllRead')} />
+        {can('followUps') && (
+          <StatCard title={t('journal.handover.followUpsTitle')} value={h.followUps.length} to="/suivis" alert={overdueCount > 0}
+            note={overdueCount ? t('journal.dash.overdue', { count: overdueCount }) : t('journal.dash.noneOverdue')} />
+        )}
+        {can('agenda') && (
+          <StatCard title={t('journal.dash.statAppointments')} value={h.appointments.length} to="/agenda" note={t('journal.dash.next24')} />
+        )}
+      </div>
 
-      {/* Grand écran : ce qui est à faire à droite, à côté des notes. Ailleurs,
-          ce qui est à faire passe avant les notes. */}
-      <div className="grid gap-x-12 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="xl:order-2">
-          {can('absences') && isSupervisor(user.role) && <ShiftsToFill />}
-
-          {can('followUps') && (
-            <section className="mb-10">
-              <h2 className="mb-3 text-xl font-bold">{t('journal.handover.followUpsTitle')}</h2>
-              {h.followUps.length === 0
-                ? <EmptyState>{t('journal.handover.noFollowUps')}</EmptyState>
-                : <ul>{h.followUps.map((f) => <FollowUpItem key={f.id} followUp={f} />)}</ul>}
-            </section>
+      {/* Grand écran : deux colonnes. Téléphone et tablette : une seule, où ce
+          qui est à confirmer et à faire passe avant les chiffres et les notes. */}
+      <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_25rem] xl:items-start">
+        <div className="enter contents min-w-0 flex-col gap-4 xl:flex">
+          <AnnouncementsToConfirm />
+          {priority.length > 0 && (
+            <Card className="order-1 p-5">
+              <h2 className="flex items-center gap-3 text-xl font-bold tracking-tight text-priority">
+                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-window text-side"><NavIcon name="incidents" className="size-5" /></span>
+                {t('journal.handover.priorityTitle')}
+              </h2>
+              <p className="mt-2 mb-3 text-muted">
+                {pending > 0
+                  ? t('journal.handover.priorityPending', { count: pending })
+                  : t('journal.handover.priorityAllRead')}
+              </p>
+              <div>{priority.map((n) => <NoteCard key={n.id} note={n} />)}</div>
+            </Card>
           )}
-
-          {h.appointments.length > 0 && (
-            <section className="mb-10">
-              <div className="mb-3 flex items-baseline justify-between gap-3">
-                <h2 className="text-xl font-bold">{t('journal.handover.appointments')}</h2>
-                {can('agenda') && <Link to="/agenda" className="shrink-0 text-primary hover:underline">{t('journal.handover.agendaLink')}</Link>}
-              </div>
-              <ul>{h.appointments.map((a) => <AppointmentItem key={a.id} appointment={a} showDate />)}</ul>
-            </section>
-          )}
+          <div className="order-6 grid gap-4 md:grid-cols-2">
+            {can('agenda') && <WeekBars />}
+            <ReadingGauge counts={h.counts} toConfirm={pending} />
+          </div>
+          <DashCard title={t('journal.handover.newNotes')} link={can('journal') ? { to: '/journal', label: t('shell.nav.journal') } : undefined} className="order-8">
+            {others.length === 0
+              ? <p className="text-muted">{t('journal.handover.noNewNotes')}</p>
+              : <div>{others.map((n) => <NoteCard key={n.id} note={n} />)}</div>}
+            {h.truncated && (
+              <p className="mt-3 text-muted">
+                {t('journal.handover.truncated')} <Link to="/journal" className="text-primary underline">{t('journal.handover.seeJournal')}</Link>
+              </p>
+            )}
+          </DashCard>
         </div>
 
-        <section className="mb-10">
-          <h2 className="mb-3 text-xl font-bold">{t('journal.handover.newNotes')}</h2>
-          {others.length === 0
-            ? <EmptyState>{t('journal.handover.noNewNotes')}</EmptyState>
-            : <div>{others.map((n) => <NoteCard key={n.id} note={n} />)}</div>}
-          {h.truncated && (
-            <p className="mt-3 text-muted">
-              {t('journal.handover.truncated')} <Link to="/journal" className="text-primary underline">{t('journal.handover.seeJournal')}</Link>
-            </p>
+        <div className="enter contents min-w-0 flex-col gap-4 xl:flex">
+          {can('absences') && isSupervisor(user.role) && <ShiftsToFill />}
+          <MyShiftCard className="order-3" />
+          {can('followUps') && (
+            <DashCard title={t('journal.handover.followUpsTitle')} link={{ to: '/suivis', label: t('shell.nav.followUps') }} className="order-4">
+              {h.followUps.length === 0
+                ? <p className="text-muted">{t('journal.handover.noFollowUps')}</p>
+                : <ul>{h.followUps.map((f) => <FollowUpItem key={f.id} followUp={f} />)}</ul>}
+            </DashCard>
           )}
-        </section>
+          <NextAppointments appointments={h.appointments} className="order-5" />
+          <TeamOnShift className="order-7" />
+        </div>
       </div>
+
+      <Dialog open={writing} onClose={() => setWriting(false)} title={t('journal.form.newNote')}>
+        <NoteForm submitLabel={t('journal.form.saveNote')} onCancel={() => setWriting(false)}
+          onSubmit={async (input) => {
+            const note = await createNote.mutateAsync(input);
+            setWriting(false);
+            void navigate(`/notes/${note.id}`);
+          }} />
+      </Dialog>
 
       {/* Téléphone : espace réservé sous la dernière note, que la barre fixe ne cache pas */}
       <div aria-hidden className="h-24 md:hidden" />
       {/* Barre de confirmation. Téléphone : fixée juste au-dessus de la barre du
           bas (--nav-h), même quand la relève est courte. Ordinateur : bande
-          collée au bas de l'écran en défilant. */}
-      <div className="fixed inset-x-0 bottom-[var(--nav-h)] z-[5] flex flex-col items-center gap-x-5 gap-y-1 border-t border-line bg-surface px-4 py-3 md:sticky md:inset-x-auto md:bottom-0 md:-mx-8 md:flex-row md:px-8 md:py-4">
+          flottante au bas de l'écran en défilant. */}
+      <div className="fixed inset-x-0 bottom-[var(--nav-h)] z-[5] flex flex-col items-center gap-x-5 gap-y-1 border-t border-line bg-surface px-4 py-3 md:sticky md:inset-x-auto md:bottom-4 md:mx-auto md:mt-4 md:w-fit md:flex-row md:rounded-full md:border md:py-2 md:pr-7 md:pl-2 md:shadow-[0_10px_34px_-8px_rgb(18_41_74/0.35)]">
         <Button data-tour="handover-ack" variant="primary" className="min-h-12 w-full shrink-0 px-6 text-base whitespace-nowrap sm:w-auto" busy={ack.isPending} disabled={pending > 0} onClick={acknowledge}>
           {t('journal.handover.acknowledge')}
         </Button>
@@ -154,9 +172,12 @@ function AnnouncementsToConfirm() {
   const pending = summary.data?.announcements ?? [];
   if (pending.length === 0) return null;
   return (
-    <section className="mb-10">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-2xl font-bold text-priority">{t('journal.handover.announcementsTitle')}</h2>
+    <Card className="p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className="flex items-center gap-3 text-xl font-bold tracking-tight text-priority">
+                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-window text-side"><NavIcon name="annonce" className="size-5" /></span>
+                {t('journal.handover.announcementsTitle')}
+              </h2>
         {can('messaging', 'full') && <Link to={`/messages/${pending[0]!.conversationId}`} className="shrink-0 text-primary hover:underline">{t('journal.handover.announcementsLink')}</Link>}
       </div>
       <ul>
@@ -171,7 +192,7 @@ function AnnouncementsToConfirm() {
         ))}
       </ul>
       <ErrorMessage error={ack.error} />
-    </section>
+    </Card>
   );
 }
 
@@ -185,9 +206,9 @@ function ShiftsToFill() {
   const soon = uncovered.data?.filter((s) => new Date(s.startsAt).getTime() - now < 24 * 3_600_000) ?? [];
   if (soon.length === 0) return null;
   return (
-    <section className="mb-10">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-xl font-bold text-danger">{t('absences.handover.title')}</h2>
+    <Card className="order-2 p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className="text-lg font-semibold tracking-tight text-danger">{t('absences.handover.title')}</h2>
         {user.role === 'responsable' && (
           <Link to="/horaires/absences?section=uncovered" className="shrink-0 text-primary hover:underline">{t('absences.handover.manage')}</Link>
         )}
@@ -204,6 +225,6 @@ function ShiftsToFill() {
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

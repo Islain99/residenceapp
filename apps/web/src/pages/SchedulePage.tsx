@@ -160,7 +160,7 @@ function MonthCalendar({ days, monthStart, shifts, today, mine, onOpenWeek }: {
         </p>
       )}
       {!mine && onOpenWeek && <p className="mb-4 text-sm text-muted">{t('schedule.clickDay')}</p>}
-      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="overflow-hidden card">
         <div className="grid grid-cols-7 border-b border-line text-center text-xs font-semibold text-muted" aria-hidden>
           {WEEKDAYS.map((d) => <span key={d} className="py-2">{t(`schedule.weekdays.${d}`)}</span>)}
         </div>
@@ -289,7 +289,7 @@ function TeamGrid({ days, shifts, today, editable, onEdit }: {
     .reduce((sum, s) => sum + shiftMinutes(s.startTime, s.endTime), 0);
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+    <div className="overflow-x-auto card">
       <table className="w-full min-w-[60rem] table-fixed border-collapse text-sm">
         <thead>
           <tr className="border-b border-line">

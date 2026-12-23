@@ -4,12 +4,14 @@ import { NavLink, Outlet } from 'react-router';
 import { useAuth, useUser } from '../auth/session';
 import { IdleLogout } from './IdleLogout';
 import type shellFr from '../i18n/fr/shell';
+import { useScrollToTop } from '../lib/scroll';
 import { cx } from '../lib/cx';
 import { fullName } from '../lib/format';
 import { Avatar } from './Avatar';
 import { NavIcon, type NavIconName } from './NavIcon';
 import { OfflineBanner } from './OfflineBanner';
 import { Sidebar } from './Sidebar';
+import { TopBar } from './TopBar';
 import { TourHost, TourOffer } from './Tour';
 
 const LINKS = [
@@ -24,6 +26,7 @@ const LINKS = [
 ] as const satisfies { to: string; label: keyof typeof shellFr.nav; icon: NavIconName; end: boolean }[];
 
 export function PlatformLayout() {
+  useScrollToTop();
   const { t } = useTranslation();
   const user = useUser();
   const { logout, platformNotice, clearPlatformNotice } = useAuth();
@@ -31,15 +34,15 @@ export function PlatformLayout() {
   const links = LINKS.map((l) => ({ to: l.to, end: l.end, icon: l.icon, label: t(`shell.nav.${l.label}`), tour: `nav-${l.label}` }));
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[6.5rem_minmax(0,1fr)] lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+    <div className="min-h-dvh md:grid md:grid-cols-[6.5rem_minmax(0,1fr)] md:gap-4 md:px-4 md:pb-4 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <IdleLogout />
-      {/* « Mon profil » est déjà au bas de la barre latérale */}
-      <Sidebar label={t('shell.nav.platformRole')} groups={[{ title: t('shell.nav.platform'), items: links.slice(0, -1) }]}
-        help="/plateforme/aide" profile="/plateforme/compte" role={t('shell.nav.platformRole')} />
+      {/* « Mon profil » est déjà dans la barre du haut */}
+      <Sidebar label={t('shell.nav.platformRole')} groups={[{ title: t('shell.nav.platform'), items: links.slice(0, -1) }]} />
 
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col">
       <header className="sticky top-0 z-10">
         <OfflineBanner />
+        <TopBar help="/plateforme/aide" profile="/plateforme/compte" role={t('shell.nav.platformRole')} />
         <div className="bg-side text-side-text md:hidden">
           <div className="flex h-14 items-center gap-1 px-4">
             <img src="/logo-dark.png" alt="" className="size-9 object-contain" />
@@ -66,7 +69,7 @@ export function PlatformLayout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-9">
+      <main className="page-panel"><div>
         {platformNotice && (
           <p role="status" className="mb-4 flex items-start justify-between gap-3 rounded-lg bg-info-soft px-4 py-3 text-sm text-primary">
             {platformNotice}
@@ -74,7 +77,7 @@ export function PlatformLayout() {
           </p>
         )}
         <Outlet />
-      </main>
+      </div></main>
       </div>
       <TourOffer />
       <TourHost />

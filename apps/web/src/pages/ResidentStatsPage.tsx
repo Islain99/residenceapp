@@ -171,7 +171,7 @@ function Health({ stats: s, previousLabel }: { stats: ResidentStats; previousLab
             hint={t('stats.health.notGivenDetail', { refused: d.refused, held: d.held, missed: d.missed })} />
         </>}
         {i && (
-          <div className="col-span-2 rounded-xl border border-line bg-surface p-4">
+          <div className="col-span-2 card p-4">
             <p className="text-sm text-muted">{t('stats.health.incidents')}</p>
             <p className="mt-1 text-3xl font-bold tabular-nums">
               {i.total}{i.falls > 0 && <span className="ml-2 text-base font-normal text-muted">{t('stats.health.falls', { count: i.falls })}</span>}
@@ -220,7 +220,7 @@ function Highlights({ stats: s, previousLabel }: { stats: ResidentStats; previou
   }
   if (facts.length === 0) return null;
   return (
-    <section aria-label={t('residents.stats.highlights')} className="rounded-xl border border-priority/40 bg-priority-soft p-4">
+    <section aria-label={t('residents.stats.highlights')} className="rounded-[1.25rem] bg-priority-soft p-5">
       <h2 className="mb-2 font-semibold">{t('residents.stats.watch')}</h2>
       <ul className="list-disc pl-5 text-sm">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
     </section>

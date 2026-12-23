@@ -5,7 +5,6 @@ import { NavLink } from 'react-router';
 import { usePlatformAccountAction, useSetPlatformAccountActive, type PlatformAccountAction } from '../api/hooks';
 import type { PlatformAccount } from '../api/types';
 import { useUser } from '../auth/session';
-import { cx } from '../lib/cx';
 import { formatWhen, fullName } from '../lib/format';
 import { Badge, Button, ErrorMessage } from './ui';
 
@@ -84,7 +83,7 @@ export function PlatformAccountRow({ account, onNotice }: { account: PlatformAcc
 
 export function Stat({ label, value, tone }: { label: string; value: number | string; tone?: 'danger' }) {
   return (
-    <div className={tone === 'danger' ? 'rounded-xl border border-danger bg-danger-soft p-4 text-danger' : 'rounded-xl border border-line bg-surface p-4'}>
+    <div className={tone === 'danger' ? 'rounded-[1.25rem] bg-danger-soft p-4 text-danger' : 'card p-4'}>
       <p className="text-2xl font-bold tabular-nums">{value}</p>
       <p className={tone === 'danger' ? 'text-sm' : 'text-sm text-muted'}>{label}</p>
     </div>
@@ -101,13 +100,10 @@ export function ResidenceTabs({ id }: { id: string }) {
     { to: `/plateforme/residences/${id}/absences`, label: t('absences.tabs.manage'), end: false },
   ];
   return (
-    <nav aria-label={t('platform.features.title')} className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label={t('platform.features.title')} className="tabs mb-6">
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end={tab.end} data-tour={tab.to.endsWith('/fonctionnalites') ? 'platform-features-tab' : undefined}
-          className={({ isActive }) => cx(
-            '-mb-px whitespace-nowrap border-b-3 px-3 py-3 font-medium',
-            isActive ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink',
-          )}>
+          >
           {tab.label}
         </NavLink>
       ))}

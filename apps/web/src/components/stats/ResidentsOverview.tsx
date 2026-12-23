@@ -139,7 +139,7 @@ function Watch({ rows }: { rows: Row[] }) {
   });
   return (
     <section aria-label={t('stats.residents.watch')}
-      className={cx('rounded-xl border p-4', flagged.length ? 'border-priority/40 bg-priority-soft' : 'border-line bg-surface')}>
+      className={cx('rounded-[1.25rem] p-5', flagged.length ? 'bg-priority-soft' : 'card')}>
       <h2 className="font-semibold">{t('stats.residents.watch')}</h2>
       <p className="mb-3 text-sm text-muted">{flagged.length ? t('stats.residents.watchHint') : t('stats.residents.watchNothing')}</p>
       {flagged.length > 0 && (

@@ -44,7 +44,7 @@ function NoteView({ note }: { note: NoteDetail }) {
     <>
       <Link to="/journal" className="mb-4 inline-block text-sm text-primary hover:underline">{t('journal.note.back')}</Link>
 
-      <Card className={note.isPriority && active ? 'border-l-4 border-l-priority p-5' : 'p-5'}>
+      <Card className="p-5">
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <ResidentLabel note={note} />
           <div className="flex flex-wrap gap-1.5"><NoteBadges note={note} /></div>

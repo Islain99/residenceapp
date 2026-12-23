@@ -49,7 +49,7 @@ function Matrix({ data, onPerson }: { data: TrainingTracking; onPerson: (p: Trai
   const people = data.people.filter((p) => p.items.length > 0);
   const short = (iso: string | null) => (iso ? formatWith(new Date(iso), { day: 'numeric', month: 'short' }) : '');
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+    <div className="overflow-x-auto card">
       <table className="w-full min-w-max border-collapse text-sm">
         <thead>
           <tr className="border-b border-line text-left">

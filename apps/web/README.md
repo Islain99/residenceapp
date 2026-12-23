@@ -24,7 +24,7 @@ Comptes fictifs : `responsable@exemple.test`, `infirmiere@exemple.test`, `prepos
 
 | Adresse | Écran |
 | --- | --- |
-| `/` | **Relève** : consignes prioritaires, suivis à faire, nouvelles notes depuis ma dernière relève, « J'ai pris connaissance » |
+| `/` | **Relève** et tableau de bord : chiffres du moment, consignes prioritaires, suivis à faire, mon quart, équipe en poste, rendez-vous, nouvelles notes depuis ma dernière relève, « J'ai pris connaissance » |
 | `/journal` | Journal : recherche (sans accents), filtres (résident, catégorie, statut, prioritaires, non lues) conservés dans l'adresse, nouvelle note |
 | `/notes/:id` | Note : marquer comme lue, ajouter un suivi, corriger, annuler (avec motif), qui l'a lue, historique des corrections |
 | `/suivis` | Suivis : pour moi, pour l'équipe, tous les ouverts, faits |
@@ -115,7 +115,9 @@ Navigation, boutons d'écriture, sections (relève, note, fiche résident), lien
 
 - **Couleurs** (`index.css`) : celles du logo. Bleu du toit pour la barre latérale et le bouton principal, sarcelle pour « nouveau » et « positif », ambre pour « prioritaire » et la page ouverte (la fenêtre allumée). Un seul bouton plein par écran ou par décision ; les autres sont contournés ou en texte.
 - **Police** : Atkinson Hyperlegible Next (Braille Institute, licence OFL), faite pour distinguer les lettres et chiffres proches. Livrée avec l'application, aucun appel à un service de polices.
-- **Listes** : des lignes séparées d'un filet (classe `row`), pas une carte par élément. Les cartes (`Card`) restent pour les formulaires et les graphiques.
+- **Cadre** : barre latérale bleu nuit (`Sidebar`) et panneau de la page (`.page-panel`), détachés des bords ; barre du haut (`TopBar`) avec la recherche, le thème, les avis, l'aide, le profil et la sortie. Sur téléphone : en-tête et barre du bas.
+- **Cartes** (classe `card`, composant `Card`) : tout le contenu y repose. Une liste est **une** carte dont les lignes portent la classe `row` (la carte s'ajoute d'elle-même). `night` : carte bleu nuit à anneaux, réservée au chiffre principal, à « Mon quart » et à la barre latérale. `card-lift` : carte cliquable qui se soulève.
+- **Tableau de bord** (`components/dashboard.tsx`, page Relève) : uniquement des données réelles de la résidence. Hachures = prévu ou pas encore fait. Ce qui est à confirmer passe avant les graphiques.
 - **Choix unique** : `Segmented` + `Chip` ; filtre à activer : `Chip` seul.
 - **Numéro de chambre** : `DoorPlate`, comme la plaque à côté de la porte.
 - **Pages publiques** (`PublicScreen`) : formulaire au centre d'anneaux animés (`PortalRings`), toujours sur bleu nuit ; les anneaux s'écartent à la connexion (0,65 s). Mot de passe refusé : ses points tombent comme des billes et se posent au bas de l'écran (`Marbles`). Aucune animation si l'appareil demande de les réduire.

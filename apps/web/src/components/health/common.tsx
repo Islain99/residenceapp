@@ -38,7 +38,7 @@ export function ResidentAlerts({ residentId }: { residentId: string }) {
   const mine = alerts.data?.[0];
   if (!mine) return null;
   return (
-    <div className="mt-4 rounded-lg border border-danger/30 bg-danger-soft/40 p-3">
+    <div className="mt-4 card p-5">
       <p className="mb-2 text-sm font-semibold text-danger">{t('health.alerts.title')}</p>
       <AlertChips alerts={mine} />
     </div>

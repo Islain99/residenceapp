@@ -53,7 +53,7 @@ export default function PlatformDocsPage() {
           { label: t('platform.docs.migrations'), value: migrations },
           { label: t('platform.docs.tests'), value: [...STEPS].reverse().find((s) => s.tests)?.tests?.replace(/\D+/g, '') ?? '—' },
         ].map((f) => (
-          <div key={f.label} className="rounded-xl border border-line bg-surface p-4">
+          <div key={f.label} className="card p-4">
             <p className="text-sm text-muted">{f.label}</p>
             <p className="mt-1 text-3xl font-bold tabular-nums">{f.value}</p>
           </div>
@@ -62,7 +62,7 @@ export default function PlatformDocsPage() {
 
       <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
         <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
-          <nav aria-label={t('platform.docs.contents')} className="rounded-xl border border-line bg-surface p-3 text-sm">
+          <nav aria-label={t('platform.docs.contents')} className="card p-3 text-sm">
             <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-muted">{t('platform.docs.contents')}</p>
             {!filtering && <a href="#vue-ensemble" className="block rounded-lg px-2 py-1.5 font-medium hover:bg-sunken">{t('platform.docs.overview')}</a>}
             <ol className="mt-1 flex flex-col">
@@ -130,7 +130,7 @@ function Step({ step: s }: { step: DevStep }) {
   const { t } = useTranslation();
   const [commitsOpen, setCommitsOpen] = useState(false);
   return (
-    <article id={anchor(s)} className="scroll-mt-20 rounded-xl border border-line bg-surface p-5" aria-labelledby={`${anchor(s)}-titre`}>
+    <article id={anchor(s)} className="scroll-mt-20 card p-5" aria-labelledby={`${anchor(s)}-titre`}>
       <header className="mb-3 flex flex-wrap items-start gap-x-3 gap-y-2">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-info-soft font-semibold text-primary tabular-nums">{s.number}</span>
         <div className="min-w-0 flex-1">

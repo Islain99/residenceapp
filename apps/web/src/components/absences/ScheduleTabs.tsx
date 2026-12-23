@@ -6,7 +6,6 @@ import { NavLink } from 'react-router';
 import { useShiftOffers } from '../../api/hooks';
 import { useUser } from '../../auth/session';
 import { useAccess } from '../../lib/access';
-import { cx } from '../../lib/cx';
 
 export function ScheduleTabs() {
   const { t } = useTranslation();
@@ -24,11 +23,10 @@ export function ScheduleTabs() {
     ...(manager ? [{ to: '/horaires/absences', label: t('absences.tabs.manage') }] : []),
   ];
   return (
-    <nav aria-label={t('absences.tabs.label')} className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label={t('absences.tabs.label')} className="tabs mb-6">
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end={'end' in tab}
-          className={({ isActive }) => cx('-mb-px flex items-center gap-2 whitespace-nowrap border-b-3 px-3 py-3 font-medium',
-            isActive ? 'border-primary text-ink' : 'border-transparent text-muted hover:text-ink')}>
+          >
           {tab.label}
           {'count' in tab && (tab.count ?? 0) > 0 && (
             <span className="rounded-full bg-primary px-1.5 text-xs text-on-primary">{tab.count}</span>

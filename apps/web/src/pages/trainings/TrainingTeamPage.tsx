@@ -43,11 +43,11 @@ export function TrainingTeamPage() {
           <TrainingMeta training={tr} />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to={`/formations/${id}`} className="inline-flex min-h-10 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-sunken">
+          <Link to={`/formations/${id}`} className="inline-flex min-h-10 items-center rounded-full border border-muted/45 bg-surface px-4 text-sm font-semibold hover:border-primary hover:bg-info-soft">
             {t('trainings.editor.preview')}
           </Link>
           {tr.canManage && (
-            <Link to={`/formations/${id}/modifier`} className="inline-flex min-h-10 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-sunken">
+            <Link to={`/formations/${id}/modifier`} className="inline-flex min-h-10 items-center rounded-full border border-muted/45 bg-surface px-4 text-sm font-semibold hover:border-primary hover:bg-info-soft">
               {t('trainings.view.manage')}
             </Link>
           )}

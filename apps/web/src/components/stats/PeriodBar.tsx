@@ -25,8 +25,8 @@ export function PeriodNav({ unit, start, go, fetching, extra }: {
   const { t } = useTranslation();
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2">
-      <Button aria-label={t('residents.stats.previousPeriod')} onClick={() => go({ date: shiftPeriod(unit, start, -1) })}><NavIcon name="gauche" className="size-5" /></Button>
-      <Button aria-label={t('residents.stats.nextPeriod')} onClick={() => go({ date: shiftPeriod(unit, start, 1) })}><NavIcon name="droite" className="size-5" /></Button>
+      <Button className="w-11 px-0" aria-label={t('residents.stats.previousPeriod')} onClick={() => go({ date: shiftPeriod(unit, start, -1) })}><NavIcon name="gauche" className="size-5" /></Button>
+      <Button className="w-11 px-0" aria-label={t('residents.stats.nextPeriod')} onClick={() => go({ date: shiftPeriod(unit, start, 1) })}><NavIcon name="droite" className="size-5" /></Button>
       <h2 className="ml-1 text-xl font-bold first-letter:uppercase">
         {periodLabel(unit, start)}
         {fetching && <span className="ml-2 text-sm font-normal text-muted">{t('residents.stats.updating')}</span>}

@@ -32,6 +32,23 @@ export default {
     platform: 'Platform',
     platformRole: 'Platform administration',
   },
+  top: {
+    search: 'Find a resident, a note…',
+    inJournal: 'Search the logbook for “{{text}}”',
+    noResident: 'No resident by that name.',
+    dark: 'Switch to dark theme',
+    light: 'Switch to light theme',
+    notices: 'To review',
+    noticesWaiting: 'To review: items are waiting for you',
+    nothing: 'Nothing is waiting for you. All caught up.',
+    items: {
+      priority_one: '{{count}} instruction to confirm', priority_other: '{{count}} instructions to confirm',
+      announcements_one: '{{count}} announcement to confirm', announcements_other: '{{count}} announcements to confirm',
+      overdue_one: '{{count}} overdue follow-up', overdue_other: '{{count}} overdue follow-ups',
+      unread_one: '{{count}} note to read', unread_other: '{{count}} notes to read',
+      messages_one: '{{count}} unread message', messages_other: '{{count}} unread messages',
+    },
+  },
   features: {
     offTitle: 'This feature isn’t turned on in your residence.',
     offBody: 'It may have been turned off by the platform administration, at your residence’s request. Questions: ask your manager.',

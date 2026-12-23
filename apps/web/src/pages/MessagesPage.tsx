@@ -22,9 +22,9 @@ export function MessagesPage() {
   const [creating, setCreating] = useState(false);
 
   return (
-    // Hauteur fixe : seul le fil défile (en-tête 56 px sur téléphone, barre du bas 64 px sur téléphone)
-    <div className="-my-6 flex h-[calc(100dvh-3.5rem-var(--nav-h))] gap-6 py-3 md:-my-9 md:h-dvh md:py-0">
-      <aside className={cx('flex min-h-0 w-full flex-col md:w-72 md:shrink-0 md:py-9 xl:w-88', id && 'hidden md:flex')}>
+    // Hauteur fixe : seul le fil défile (téléphone : en-tête et barre du bas ; ailleurs : barre du haut et marge)
+    <div className="-my-6 flex h-[calc(100dvh-3.5rem-var(--nav-h))] gap-4 py-3 md:-my-8 md:h-[calc(100dvh-5.75rem)] md:py-4">
+      <aside className={cx('flex min-h-0 w-full flex-col md:w-72 md:shrink-0 xl:w-88', id && 'hidden md:flex')}>
         <div className="mb-3 flex items-center justify-between">
           <h1 className="text-3xl font-bold tracking-tight">{t('messages.title')}</h1>
           {can('messaging', 'full') && <Button data-tour="messages-new" variant="primary" className="min-h-10" onClick={() => setCreating(true)}>{t('messages.new')}</Button>}
@@ -36,7 +36,7 @@ export function MessagesPage() {
         )}
       </aside>
 
-      <section className={cx('min-h-0 flex-1 flex-col border-line md:flex md:border-l md:py-6 md:pl-6', id ? 'flex' : 'hidden')}>
+      <section className={cx('min-h-0 min-w-0 flex-1 flex-col msg-thread md:flex md:px-5 md:py-2', id ? 'flex' : 'hidden')}>
         {id ? <ConversationView key={id} id={id} /> : (
           <div className="m-auto max-w-sm text-center text-muted">
             <p className="mb-3">{t('messages.choose')}</p>

@@ -31,6 +31,23 @@ export default {
     platform: 'Plateforme',
     platformRole: 'Administration de la plateforme',
   },
+  top: {
+    search: 'Chercher un résident, une note…',
+    inJournal: 'Chercher « {{text}} » dans le journal',
+    noResident: 'Aucun résident de ce nom.',
+    dark: 'Passer au thème sombre',
+    light: 'Passer au thème clair',
+    notices: 'À voir',
+    noticesWaiting: 'À voir : des éléments vous attendent',
+    nothing: 'Rien ne vous attend. Tout est à jour.',
+    items: {
+      priority_one: '{{count}} consigne à confirmer', priority_other: '{{count}} consignes à confirmer',
+      announcements_one: '{{count}} annonce à confirmer', announcements_other: '{{count}} annonces à confirmer',
+      overdue_one: '{{count}} suivi en retard', overdue_other: '{{count}} suivis en retard',
+      unread_one: '{{count}} note à lire', unread_other: '{{count}} notes à lire',
+      messages_one: '{{count}} message non lu', messages_other: '{{count}} messages non lus',
+    },
+  },
   features: {
     offTitle: 'Cette fonction n’est pas activée dans votre résidence.',
     offBody: 'Elle a pu être désactivée par l’administration de la plateforme, à la demande de votre résidence. Une question : adressez-vous à votre responsable.',
