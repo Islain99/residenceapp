@@ -12,12 +12,14 @@ import { NavIcon, type NavIconName } from './NavIcon';
 import { OfflineBanner } from './OfflineBanner';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
+import { SupportBadge } from './support';
 import { TourHost, TourOffer } from './Tour';
 
 const LINKS = [
   { to: '/plateforme', label: 'residences', icon: 'residence', end: true },
   { to: '/plateforme/utilisation', label: 'usage', icon: 'statistiques', end: false },
   { to: '/plateforme/formations', label: 'trainings', icon: 'formations', end: false },
+  { to: '/plateforme/demandes', label: 'requests', icon: 'courriel', end: false },
   { to: '/plateforme/documentation', label: 'documentation', icon: 'journal', end: false },
   { to: '/plateforme/securite', label: 'security', icon: 'securite', end: false },
   { to: '/plateforme/journal', label: 'platformAudit', icon: 'releve', end: false },
@@ -31,7 +33,8 @@ export function PlatformLayout() {
   const user = useUser();
   const { logout, platformNotice, clearPlatformNotice } = useAuth();
 
-  const links = LINKS.map((l) => ({ to: l.to, end: l.end, icon: l.icon, label: t(`shell.nav.${l.label}`), tour: `nav-${l.label}` }));
+  const links = LINKS.map((l) => ({ to: l.to, end: l.end, icon: l.icon, label: t(`shell.nav.${l.label}`), tour: `nav-${l.label}`,
+    badge: l.label === 'requests' ? <SupportBadge side="platform" /> : undefined }));
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[6.5rem_minmax(0,1fr)] md:gap-4 md:px-4 md:pb-4 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
@@ -60,9 +63,9 @@ export function PlatformLayout() {
           <nav aria-label={t('shell.nav.platformRole')} className="flex gap-1 overflow-x-auto px-2 pb-2">
             {links.map((link) => (
               <NavLink key={link.to} to={link.to} end={link.end} data-tour={link.tour}
-                className={({ isActive }) => cx('flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium',
+                className={({ isActive }) => cx('flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-medium',
                   isActive ? 'bg-side-hover text-white' : 'hover:text-white')}>
-                {link.label}
+                {link.label}{link.badge}
               </NavLink>
             ))}
           </nav>

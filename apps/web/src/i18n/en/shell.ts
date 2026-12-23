@@ -18,6 +18,7 @@ export default {
     usage: 'Usage',
     documentation: 'Documentation',
     admin: 'Administration',
+    contact: 'Contact',
     groupShift: 'My shift',
     groupResidents: 'Residents',
     groupTeam: 'Team',
@@ -29,6 +30,7 @@ export default {
     security: 'Security',
     platformAudit: 'Log',
     admins: 'Administrators',
+    requests: 'Requests',
     platform: 'Platform',
     platformRole: 'Platform administration',
   },
@@ -47,6 +49,7 @@ export default {
       overdue_one: '{{count}} overdue follow-up', overdue_other: '{{count}} overdue follow-ups',
       unread_one: '{{count}} note to read', unread_other: '{{count}} notes to read',
       messages_one: '{{count}} unread message', messages_other: '{{count}} unread messages',
+      support_one: '{{count}} reply from the administrators', support_other: '{{count}} replies from the administrators',
     },
   },
   features: {
@@ -59,6 +62,8 @@ export default {
     unread_other: '{{count}} unread',
     messages_one: '{{count}} unread message',
     messages_other: '{{count}} unread messages',
+    support_one: '{{count}} request with news',
+    support_other: '{{count}} requests with news',
   },
   assistance: {
     role: 'Support (view only)',

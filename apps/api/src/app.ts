@@ -46,6 +46,7 @@ import statsRoutes from './routes/stats.js';
 import { storageLocalRoutes } from './routes/storage-local.js';
 import { trainingRoutes } from './routes/trainings.js';
 import { platformTrainingRoutes } from './routes/platform-trainings.js';
+import supportRoutes from './routes/support.js';
 import userRoutes from './routes/users.js';
 
 declare module 'fastify' {
@@ -232,6 +233,7 @@ export async function buildApp(
   await app.register(statsRoutes);
   await app.register(residenceStatsRoutes);
   await app.register(assistanceRoutes);
+  await app.register(supportRoutes);
   await app.register(platformRoutes);
   await app.register(pushRoutes);
   await app.register(featureRoutes);

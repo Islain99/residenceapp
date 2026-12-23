@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useHandover, useMessagingSummary, useResidents } from '../api/hooks';
+import { useSupportUnread } from '../api/support';
 import { useAuth, useUser } from '../auth/session';
 import { PAGE_NEEDS, useAccess } from '../lib/access';
 import { cx } from '../lib/cx';
@@ -129,12 +130,14 @@ export function NoticeTray() {
   const messages = useMessagingSummary(allowedAny(PAGE_NEEDS['/messages']!)).data;
   const toConfirm = handover?.notes.filter((n) => n.isPriority && !n.readByMe).length ?? 0;
   const announcements = messages?.announcements ?? [];
-  const items: { key: 'priority' | 'announcements' | 'overdue' | 'unread' | 'messages'; count: number; to: string; icon: NavIconName; urgent?: boolean }[] = [
+  const replies = useSupportUnread('residence');
+  const items: { key: 'priority' | 'announcements' | 'overdue' | 'unread' | 'messages' | 'support'; count: number; to: string; icon: NavIconName; urgent?: boolean }[] = [
     { key: 'priority' as const, count: toConfirm, to: '/', icon: 'incidents' as const, urgent: true },
     { key: 'announcements' as const, count: announcements.length, to: '/', icon: 'annonce' as const, urgent: true },
     { key: 'overdue' as const, count: allowed('followUps') ? handover?.followUps.filter((f) => f.isOverdue).length ?? 0 : 0, to: '/suivis', icon: 'suivis' as const, urgent: true },
     { key: 'unread' as const, count: (handover?.counts.unread ?? 0) - toConfirm, to: '/journal?unread=true', icon: 'journal' as const },
     { key: 'messages' as const, count: messages?.unread ?? 0, to: '/messages', icon: 'messages' as const },
+    { key: 'support' as const, count: replies, to: '/contact', icon: 'courriel' as const },
   ].filter((i) => i.count > 0);
   return (
     <div ref={ref} className="relative">

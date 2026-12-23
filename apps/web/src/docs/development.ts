@@ -537,4 +537,19 @@ export const STEPS: DevStep[] = [
     migrations: ['0022_super_admin_intervenant'],
     commits: [],
   },
+  {
+    id: 'demandes-administrateurs', number: 30, title: 'Écrire aux administrateurs', dates: '2026-12-23',
+    prs: [], branches: ['feat/contact-administrateurs'], status: 'review', area: 'plateforme',
+    goal: 'Permettre à toute personne d’une résidence de signaler un problème ou de faire une proposition aux administrateurs de la plateforme, et d’en suivre la réponse.',
+    sections: [
+      { title: 'Ce qui a été fait', items: [
+        'Résidence › Contact, pour tous les rôles : nouvelle demande (problème ou proposition), liste de ses demandes, échange de messages. Écrire dans une demande fermée la rouvre.',
+        'Plateforme › Demandes, pour tous les administrateurs : filtres par état, type et résidence, réponse, fermeture et réouverture.',
+        'Pastille dans le menu des deux côtés, et avis push sans contenu : aux administrateurs pour un nouveau message, à l’auteur pour une réponse.',
+        'Demande privée : ni les collègues ni la responsable ne la voient. Elle est inscrite au journal de la plateforme, sans son contenu, et non à celui de la résidence. Fermée en accès d’assistance.',
+      ] },
+    ],
+    migrations: ['0023_demandes_administrateurs'],
+    commits: [],
+  },
 ];

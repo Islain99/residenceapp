@@ -16,6 +16,7 @@ import { NavIcon, type NavIconName } from './NavIcon';
 import { OfflineBanner } from './OfflineBanner';
 import { Sidebar } from './Sidebar';
 import { NoticeTray, QuickSearch, TopBar } from './TopBar';
+import { SupportBadge } from './support';
 import { TourHost, TourOffer } from './Tour';
 
 type NavLabel = keyof typeof shellFr.nav;
@@ -39,6 +40,8 @@ const GROUPS: { title: 'groupShift' | 'groupResidents' | 'groupTeam'; items: Nav
     { to: '/horaires', label: 'schedule', icon: 'horaires' },
     { to: '/formations', label: 'trainings', icon: 'formations' },
     { to: '/statistiques', label: 'statistics', icon: 'statistiques' },
+    // Écrire aux administrateurs de la plateforme : tous les rôles
+    { to: '/contact', label: 'contact', icon: 'courriel' },
     // Responsable : équipe, catégories, quarts, journal d'audit
     { to: '/administration', label: 'admin', icon: 'admin' },
   ] },
@@ -47,10 +50,12 @@ const GROUPS: { title: 'groupShift' | 'groupResidents' | 'groupTeam'; items: Nav
 // Téléphone : les 5 écrans du quotidien en bas, le reste dans « Plus »
 const MOBILE_MAIN = ['/', '/journal', '/suivis', '/messages', '/residents'];
 
-// Pastille : non lues de la relève, ou messages non lus + annonces à confirmer
+// Pastille : non lues de la relève, messages non lus + annonces à confirmer, ou
+// réponses des administrateurs
 function NavBadge({ to }: { to: string }) {
   if (to === '/') return <HandoverBadge />;
   if (to === '/messages') return <MessagesBadge />;
+  if (to === '/contact') return <SupportBadge side="residence" />;
   return null;
 }
 
@@ -174,8 +179,9 @@ export function Layout() {
   const { logout, assistance } = useAuth();
   const { canAny } = useAccess();
   // Modules masqués pour cette personne (fonctionnalités activables) ; en
-  // assistance, la messagerie reste privée (l'API la refuse aussi)
+  // assistance, la messagerie et les demandes restent privées (l'API les refuse aussi)
   const shown = (l: NavItem) => (l.to === '/administration' ? user.role === 'responsable'
+    : l.to === '/contact' ? !assistance
     : canAny(PAGE_NEEDS[l.to]!) && !(assistance && l.to === '/messages')
       && (l.to !== '/statistiques' || isSupervisor(user.role)));
   const groups = GROUPS.map((g) => ({ title: g.title, items: g.items.filter(shown) }));
@@ -202,7 +208,7 @@ export function Layout() {
           title: t(`shell.nav.${g.title}`),
           items: g.items.map((l) => ({
             to: l.to, icon: l.icon, end: l.to === '/', label: t(`shell.nav.${l.label}`), tour: `nav-${l.label}`,
-            badge: l.to === '/' || l.to === '/messages' ? <NavBadge to={l.to} /> : undefined,
+            badge: ['/', '/messages', '/contact'].includes(l.to) ? <NavBadge to={l.to} /> : undefined,
           })),
         }))}
         card={<HandoverCard />}
@@ -255,6 +261,7 @@ export function Layout() {
                 >
                   <NavIcon name={link.icon} className="size-5 shrink-0" />
                   {link.label}
+                  {link.to === '/contact' && <span className="ml-auto"><NavBadge to={link.to} /></span>}
                 </NavLink>
               ))}
             </div>
@@ -273,7 +280,8 @@ export function Layout() {
           </NavLink>
         ))}
         <button type="button" aria-expanded={moreOpen} aria-controls="menu-plus" onClick={() => setMoreOpen(!moreOpen)} className="min-w-0" data-tour="nav-more">
-          <MobileTab icon="plus" label={t('shell.nav.more')} active={moreOpen || inMore} />
+          <MobileTab icon="plus" label={t('shell.nav.more')} active={moreOpen || inMore}
+            badge={assistance ? undefined : <SupportBadge side="residence" />} />
         </button>
       </nav>
     </div>

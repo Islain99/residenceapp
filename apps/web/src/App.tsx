@@ -12,6 +12,7 @@ import { HelpPage } from './pages/HelpPage';
 import { AgendaPage } from './pages/AgendaPage';
 import { AssistancePage } from './pages/AssistancePage';
 import { AuditPage } from './pages/AuditPage';
+import { ContactPage } from './pages/ContactPage';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { FollowUpsPage } from './pages/FollowUpsPage';
 import { HandoverPage } from './pages/HandoverPage';
@@ -50,6 +51,7 @@ import { TrainingsPage } from './pages/trainings/TrainingsPage';
 import { TrainingTeamPage } from './pages/trainings/TrainingTeamPage';
 import { TrainingTrackingPage } from './pages/trainings/TrainingTrackingPage';
 import { PlatformResidenceUsagePage } from './pages/platform/PlatformResidenceUsagePage';
+import { PlatformSupportPage } from './pages/platform/PlatformSupportPage';
 import { PlatformUsagePage } from './pages/platform/PlatformUsagePage';
 
 // Documentation du développement : chargée à part (son contenu est volumineux)
@@ -112,6 +114,8 @@ const router = createBrowserRouter([
           { path: 'utilisation', element: <PlatformUsagePage /> },
           { path: 'formations', element: <PlatformTrainingsPage /> },
           { path: 'formations/:id', element: <PlatformTrainingPage /> },
+          { path: 'demandes', element: <PlatformSupportPage /> },
+          { path: 'demandes/:id', element: <PlatformSupportPage /> },
           { path: 'documentation', element: <Suspense fallback={<Loading />}><PlatformDocsPage /></Suspense> },
           { path: 'securite', element: <PlatformSecurityPage /> },
           { path: 'journal', element: <PlatformAuditPage /> },
@@ -147,6 +151,8 @@ const router = createBrowserRouter([
           { path: 'formations', element: <FeatureGate needs={PAGE_NEEDS['/formations']!}><TrainingsPage /></FeatureGate> },
           { path: 'formations/:id', element: <FeatureGate needs={PAGE_NEEDS['/formations']!}><TrainingPage /></FeatureGate> },
           { path: 'compte', element: <AccountPage /> },
+          { path: 'contact', element: <ContactPage /> },
+          { path: 'contact/:id', element: <ContactPage /> },
           { path: 'aide', element: <HelpPage /> },
           {
             element: <RequireResponsable />,

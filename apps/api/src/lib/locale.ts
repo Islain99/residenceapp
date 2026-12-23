@@ -159,6 +159,9 @@ export const PUSH_TEXT = {
     trainingDueSoon: { title: 'Formation à terminer', body: 'Une formation arrive à échéance dans les prochains jours.' },
     trainingOverdue: { title: 'Formation en retard', body: 'Une formation assignée a dépassé son échéance.' },
     trainingExpiring: { title: 'Certification à renouveler', body: 'Une de vos certifications expire bientôt. Ouvrez l’application pour la renouveler.' },
+    supportNew: { title: 'Nouvelle demande', body: 'Une personne a écrit aux administrateurs. Ouvrez l’application pour la lire.' },
+    supportFollowUp: { title: 'Demande : nouveau message', body: 'Une demande a reçu un nouveau message. Ouvrez l’application pour le lire.' },
+    supportReply: { title: 'Réponse des administrateurs', body: 'Votre demande a reçu une réponse. Ouvrez l’application pour la lire.' },
     test: { title: 'Notifications activées', body: 'Vous recevrez ici les avis de Havria.' },
   },
   en: {
@@ -185,6 +188,9 @@ export const PUSH_TEXT = {
     trainingDueSoon: { title: 'Training due soon', body: 'A training is due in the next few days.' },
     trainingOverdue: { title: 'Training overdue', body: 'An assigned training is past its due date.' },
     trainingExpiring: { title: 'Certification to renew', body: 'One of your certifications expires soon. Open the app to renew it.' },
+    supportNew: { title: 'New request', body: 'Someone wrote to the administrators. Open the app to read it.' },
+    supportFollowUp: { title: 'Request: new message', body: 'A request has a new message. Open the app to read it.' },
+    supportReply: { title: 'Reply from the administrators', body: 'Your request got a reply. Open the app to read it.' },
     test: { title: 'Notifications on', body: 'You’ll get Havria alerts here.' },
   },
 } satisfies Localized<unknown>;

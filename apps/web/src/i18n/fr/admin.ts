@@ -186,6 +186,7 @@ export default {
       unassign: 'a retiré une assignation de',
       record: 'a inscrit',
       revoke: 'a annulé',
+      reply: 'a répondu à',
     },
     entities: {
       resident: 'le dossier d’un résident',
@@ -218,6 +219,7 @@ export default {
       absence_blackout: 'une période bloquée',
       vacation: 'une banque de vacances',
       shift_offer: 'une offre de quart',
+      support_request: 'une demande aux administrateurs',
     },
     reasons: {
       bad_password: 'mauvais mot de passe',

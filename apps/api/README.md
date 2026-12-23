@@ -498,7 +498,24 @@ Rôle `admin` (compte sans résidence). L'administrateur gère **les résidences
 | `GET /platform/usage?days=30\|90&residenceId=` | Utilisation (des chiffres seulement) : par jour, employés actifs (session, note ou action au journal ce jour-là), notes, connexions ; totaux et période précédente de même durée ; usage de chaque module par résidence (notes, relèves, suivis, messages, annonces, rendez-vous, quarts, absences, doses, incidents, documents) avec les modules masqués ; adoption par rôle (vus dans les 7 et 30 jours, jamais connectés). Jours au fuseau de la résidence choisie, sinon `America/Toronto` |
 | `GET /platform/audit` | Journal de la plateforme : actions des admins et événements sans résidence (`residenceId`, `action`, curseur). L'activité d'une résidence reste dans son journal |
 
-Chaque action d'un admin sur une résidence figure **aussi** au journal de cette résidence (la responsable la voit).
+Chaque action d'un admin sur une résidence figure **aussi** au journal de cette résidence (la responsable la voit), sauf les réponses aux demandes (« Écrire aux administrateurs »).
+
+### Écrire aux administrateurs
+
+Toute personne d'une résidence (l'intervenant externe aussi) écrit aux administrateurs : un problème (`problem`) ou une proposition (`suggestion`). Chacun ne voit que ses propres demandes ; la responsable ne voit pas celles de son équipe. Tables `support_requests` et `support_messages` (migration 0023 ; un message ne se modifie pas).
+
+| Route | Rôle |
+| --- | --- |
+| `GET /support-requests` · `/summary` · `/:id` | Mes demandes (`limit`, `offset`) · nombre avec du nouveau · une demande et ses messages |
+| `POST /support-requests` | `{ kind, subject, body }` |
+| `POST /support-requests/:id/messages` · `/read` | `{ body }` ; rouvre une demande fermée · marquer comme lue |
+| `GET /platform/support-requests` · `/summary` · `/:id` | Admin : toutes les demandes (`status=active\|closed\|all`, `kind`, `residenceId`, `limit`, `offset`) |
+| `POST /platform/support-requests/:id/messages` · `/read` | Admin : répondre (« ouverte » devient « en cours ») · marquer comme lue, pour tous les administrateurs |
+| `PATCH /platform/support-requests/:id` | Admin : `{ status: open \| in_progress \| closed }` |
+
+- Avis push sans contenu : aux administrateurs actifs pour un nouveau message, à l'auteur pour une réponse (pas de réglage dans les préférences).
+- Audit (`support_request` : `create`, `reply`, `update`) au journal de la **plateforme** seulement, sans objet ni texte : l'inscrire à celui de la résidence révélerait la demande à la responsable.
+- Refusé en accès d'assistance (403 `assistance_forbidden`).
 
 ### Accès d'assistance
 
@@ -516,7 +533,7 @@ Seule la responsable peut ouvrir la résidence à l'administrateur, pour régler
 Avec ce jeton (`asst` dans le JWT), l'admin voit la résidence comme sa responsable, avec ces limites, revérifiées à **chaque** requête (`auth.ts`) :
 
 - lecture seule : toute requête autre que GET est refusée dès sa réception (403 `assistance_read_only`) ;
-- jamais la messagerie ni l'export d'un dossier (403 `assistance_forbidden`) ;
+- jamais la messagerie, les demandes aux administrateurs ni l'export d'un dossier (403 `assistance_forbidden`) ;
 - accès retiré ou expiré, résidence suspendue, admin désactivé : 401 `assistance_ended` tout de suite ;
 - chaque page consultée est inscrite au journal de la résidence (`assistance_view`, une ligne par page et par tranche de 5 minutes), au nom de l'admin.
 

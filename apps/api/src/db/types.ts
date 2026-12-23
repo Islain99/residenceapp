@@ -567,6 +567,28 @@ export interface ShiftTypes {
   start_time: string;
 }
 
+export interface SupportMessages {
+  author_id: string;
+  body: string;
+  created_at: Generated<Timestamp>;
+  from_admin: boolean;
+  id: Generated<string>;
+  request_id: string;
+}
+
+export interface SupportRequests {
+  admin_unread: Generated<boolean>;
+  author_unread: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: Generated<string>;
+  kind: string;
+  last_message_at: Generated<Timestamp>;
+  residence_id: string;
+  status: Generated<string>;
+  subject: string;
+}
+
 export interface TrainingAssignments {
   created_at: Generated<Timestamp>;
   created_by: string;
@@ -773,6 +795,8 @@ export interface DB {
   shift_offers: ShiftOffers;
   shift_types: ShiftTypes;
   shifts: Shifts;
+  support_messages: SupportMessages;
+  support_requests: SupportRequests;
   training_assignments: TrainingAssignments;
   training_attempts: TrainingAttempts;
   training_completions: TrainingCompletions;

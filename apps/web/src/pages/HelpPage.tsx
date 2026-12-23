@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Role } from '../api/types';
-import { useAuth, useUser } from '../auth/session';
+import { isPlatformRole, useAuth, useUser } from '../auth/session';
 import { Button, Card, Chip, PageHeader } from '../components/ui';
 import type helpFr from '../i18n/fr/help';
 import { useAccess, type Need } from '../lib/access';
@@ -17,7 +17,7 @@ const SECTIONS: { [R in keyof Guides]: Exclude<keyof Guides[R], 'intro'>[] } = {
   infirmiere: ['priority', 'corrections', 'residents', 'health', 'incidents', 'statistics', 'announcements'],
   responsable: ['security', 'absences', 'trainings', 'team', 'settings', 'features', 'compliance', 'assistance'],
   intervenant: ['residents', 'notes', 'appointments'],
-  admin: ['residences', 'usage', 'trainings', 'features', 'security', 'audit', 'assistance', 'documentation'],
+  admin: ['residences', 'usage', 'trainings', 'features', 'requests', 'security', 'audit', 'assistance', 'documentation'],
   superAdmin: ['admins'],
 };
 
@@ -59,7 +59,7 @@ const SECTION_NEEDS: Record<string, Need[]> = {
   'infirmiere.incidents': [['incidents']],
 };
 
-const GENERAL = ['install', 'notifications', 'shared', 'privacy', 'language'] as const;
+const GENERAL = ['install', 'notifications', 'shared', 'privacy', 'contact', 'language'] as const;
 const ROLES: Role[] = ['prepose', 'infirmiere', 'responsable', 'intervenant', 'admin', 'super_admin'];
 
 // Corps de texte : une ligne = un point de liste
@@ -120,7 +120,7 @@ export function HelpPage() {
         <section>
           <h2 className="mb-3 text-xl font-bold">{t('help.general.title')}</h2>
           <div className="grid gap-3 md:grid-cols-2">
-            {GENERAL.map((key) => (
+            {GENERAL.filter((key) => key !== 'contact' || !isPlatformRole(role)).map((key) => (
               <Card key={key} className="p-4">
                 <h3 className="mb-2 font-semibold">{t(`help.general.${key}.title`)}</h3>
                 <Lines text={t(`help.general.${key}.body`)} />

@@ -105,7 +105,9 @@ describe('intervenant : résidents assignés seulement', () => {
 
   it('toute autre route de la résidence est refusée', async () => {
     const open = new Set(['GET /note-categories', 'GET /notes', 'GET /notes/:id', 'GET /residents', 'GET /residents/:id',
-      'GET /appointments', 'GET /appointments/:id', 'GET /health-alerts', 'GET /features', 'GET /storage/local', 'GET /health']);
+      'GET /appointments', 'GET /appointments/:id', 'GET /health-alerts', 'GET /features', 'GET /storage/local', 'GET /health',
+      // Écrire aux administrateurs : ses propres demandes seulement (support.test.ts)
+      'GET /support-requests', 'GET /support-requests/summary', 'GET /support-requests/:id']);
     const reached: string[] = [];
     for (const key of Object.keys(ROUTE_FEATURES)) {
       const [method, url] = key.split(' ') as ['GET', string];
