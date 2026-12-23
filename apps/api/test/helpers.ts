@@ -36,7 +36,7 @@ export async function buildTestApp(overrides: Parameters<typeof loadConfig>[0] =
   // (secret connu des tests)
   await app.db.updateTable('users')
     .set({ mfa_secret: encryptSecret(config, TEST_MFA_SECRET), mfa_enabled_at: new Date() })
-    .where('email', 'in', ['responsable@exemple.test', 'responsable2@exemple.test', 'admin@exemple.test'])
+    .where('email', 'in', ['responsable@exemple.test', 'responsable2@exemple.test', 'admin@exemple.test', 'superadmin@exemple.test'])
     .where('mfa_enabled_at', 'is', null)
     .execute();
   return app;

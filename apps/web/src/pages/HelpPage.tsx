@@ -16,7 +16,9 @@ const SECTIONS: { [R in keyof Guides]: Exclude<keyof Guides[R], 'intro'>[] } = {
   prepose: ['handover', 'notes', 'followUps', 'messages', 'agenda', 'residents', 'medications', 'incidents', 'absences', 'trainings'],
   infirmiere: ['priority', 'corrections', 'residents', 'health', 'incidents', 'statistics', 'announcements'],
   responsable: ['security', 'absences', 'trainings', 'team', 'settings', 'features', 'compliance', 'assistance'],
-  admin: ['residences', 'usage', 'trainings', 'features', 'security', 'audit', 'assistance', 'admins', 'documentation'],
+  intervenant: ['residents', 'notes', 'appointments'],
+  admin: ['residences', 'usage', 'trainings', 'features', 'security', 'audit', 'assistance', 'documentation'],
+  superAdmin: ['admins'],
 };
 
 // Ce que chaque rôle doit lire : l'infirmière fait tout ce que fait le
@@ -25,7 +27,9 @@ const READS: Record<Role, (keyof Guides)[]> = {
   prepose: ['prepose'],
   infirmiere: ['infirmiere', 'prepose'],
   responsable: ['responsable', 'infirmiere', 'prepose'],
+  intervenant: ['intervenant'],
   admin: ['admin'],
+  super_admin: ['superAdmin', 'admin'],
 };
 
 // Sections d'un module (fonctionnalités activables) : masquées dans les guides
@@ -41,6 +45,9 @@ const SECTION_NEEDS: Record<string, Need[]> = {
   'prepose.incidents': [['incidents', 'full']],
   'prepose.absences': [['absences']],
   'prepose.trainings': [['trainings']],
+  'intervenant.residents': [['residents']],
+  'intervenant.notes': [['journal']],
+  'intervenant.appointments': [['agenda']],
   'infirmiere.statistics': [['stats'], ['incidents']],
   'responsable.absences': [['absences']],
   'responsable.trainings': [['trainings', 'full']],
@@ -53,7 +60,7 @@ const SECTION_NEEDS: Record<string, Need[]> = {
 };
 
 const GENERAL = ['install', 'notifications', 'shared', 'privacy', 'language'] as const;
-const ROLES: Role[] = ['prepose', 'infirmiere', 'responsable', 'admin'];
+const ROLES: Role[] = ['prepose', 'infirmiere', 'responsable', 'intervenant', 'admin', 'super_admin'];
 
 // Corps de texte : une ligne = un point de liste
 function Lines({ text }: { text: string }) {
@@ -96,7 +103,7 @@ export function HelpPage() {
       <div className="flex flex-col gap-6">
         {READS[role].map((guide, index) => (
           <section key={guide}>
-            <h2 className="mb-1 text-xl font-bold">{t(`help.roles.${guide}`)}</h2>
+            <h2 className="mb-1 text-xl font-bold">{t(`help.roles.${guide === 'superAdmin' ? 'super_admin' : guide}`)}</h2>
             <p className="mb-3 text-sm text-muted">{t(`help.guides.${guide}.intro`)}</p>
             <div className="grid gap-3 md:grid-cols-2">
               {SECTIONS[guide].filter((section) => shown(guide, String(section))).map((section) => (

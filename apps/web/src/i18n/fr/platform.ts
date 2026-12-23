@@ -170,7 +170,7 @@ export default {
     },
     apply: 'Appliquer',
     module: 'Module',
-    roles: { prepose: 'Préposé·e', infirmiere: 'Infirmière', responsable: 'Responsable' },
+    roles: { prepose: 'Préposé·e', infirmiere: 'Infirmière', responsable: 'Responsable', intervenant: 'Intervenant externe' },
     levels: { off: 'Masqué', read: 'Consultation', full: 'Complet' },
     modules: {
       handover: 'Relève', journal: 'Journal', priority: 'Consignes prioritaires', followUps: 'Suivis',
@@ -311,5 +311,14 @@ export default {
     invite: '+ Inviter un administrateur',
     inviteTitle: 'Inviter un administrateur',
     invited: 'Invitation envoyée à {{email}} (valable 72 heures).',
+    readOnly: 'Ils gèrent les résidences et leurs responsables. Seul un super administrateur peut en inviter ou en désactiver.',
+    roles: { admin: 'Administrateur', super_admin: 'Super administrateur' },
+    superHint: 'En plus des droits d’un administrateur, il invite, nomme et désactive les autres administrateurs. Aucun accès aux dossiers des résidents.',
+    promote: 'Nommer super administrateur',
+    demote: 'Retirer le rôle de super administrateur',
+    confirm: {
+      super_admin: 'Nommer {{name}} super administrateur ? Cette personne pourra gérer tous les administrateurs, vous compris.',
+      admin: 'Retirer le rôle de super administrateur à {{name}} ? Cette personne restera administrateur.',
+    },
   },
 };

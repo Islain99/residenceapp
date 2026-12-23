@@ -490,6 +490,17 @@ export interface ResidentDocuments {
   uploaded_by: string;
 }
 
+export interface ResidentIntervenants {
+  assigned_at: Generated<Timestamp>;
+  assigned_by: string;
+  ended_at: Timestamp | null;
+  ended_by: string | null;
+  id: Generated<string>;
+  residence_id: string;
+  resident_id: string;
+  user_id: string;
+}
+
 export interface Residents {
   admitted_at: string | null;
   birth_date: string | null;
@@ -756,6 +767,7 @@ export interface DB {
   residences: Residences;
   resident_document_files: ResidentDocumentFiles;
   resident_documents: ResidentDocuments;
+  resident_intervenants: ResidentIntervenants;
   residents: Residents;
   shift_offer_responses: ShiftOfferResponses;
   shift_offers: ShiftOffers;

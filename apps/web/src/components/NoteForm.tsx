@@ -25,6 +25,7 @@ export function NoteForm({ note, defaultResidentId, onSubmit, onCancel, submitLa
   const { can } = useAccess();
   // Fonctionnalités activables : consignes prioritaires et dictée peuvent être désactivées
   const canMarkPriority = isSupervisor(user.role) && can('priority', 'full');
+  const external = user.role === 'intervenant';
   const dictation = can('dictation', 'full');
   const categories = useCategories();
   const residents = useResidents('actif');
@@ -69,8 +70,9 @@ export function NoteForm({ note, defaultResidentId, onSubmit, onCancel, submitLa
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField label={t('journal.form.resident')} value={residentId} onChange={(e) => setResidentId(e.target.value)}>
-          <option value="">{t('journal.form.general')}</option>
+        <SelectField label={t('journal.form.resident')} required={external} value={residentId} onChange={(e) => setResidentId(e.target.value)}>
+          {/* Intervenant externe : toujours un de ses résidents (règle de l'API) */}
+          <option value="" disabled={external}>{external ? t('common.choose') : t('journal.form.general')}</option>
           {residentOptions.map((r) => (
             <option key={r.id} value={r.id}>{fullName(r)}{r.room ? `, ${t('journal.note.room', { room: r.room })}` : ''}</option>
           ))}

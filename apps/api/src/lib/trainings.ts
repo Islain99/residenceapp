@@ -267,7 +267,7 @@ export async function personOf(db: Db, residenceId: string, userId: string): Pro
 
 export async function residencePeople(db: Db, residenceId: string): Promise<Person[]> {
   const rows = await db.selectFrom('users').select(['id', 'first_name', 'last_name', 'role', 'created_at'])
-    .where('residence_id', '=', residenceId).where('is_active', '=', true)
+    .where('residence_id', '=', residenceId).where('is_active', '=', true).where('role', '<>', 'intervenant')
     .orderBy('last_name').orderBy('first_name').execute();
   return rows.map((u) => ({ id: u.id, firstName: u.first_name, lastName: u.last_name, role: u.role, createdAt: u.created_at }));
 }

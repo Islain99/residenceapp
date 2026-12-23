@@ -10,7 +10,8 @@
 // (requireFeature) : marquer une note prioritaire, publier dans les annonces,
 // conversations visibles selon la Messagerie et les Annonces.
 import type { FastifyRequest } from 'fastify';
-import { HttpError } from './errors.js';
+import { isPlatformRole } from '../auth.js';
+import { forbidden, HttpError } from './errors.js';
 import { atLeast, FEATURES, type Feature, type FeatureRole, type Level } from './features.js';
 
 interface Need { feature: Feature; min: Level }
@@ -53,6 +54,8 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'POST /users': 'always',
   'POST /users/:id/invite': 'always',
   'PATCH /users/:id': 'always',
+  'GET /users/:id/residents': 'always',           // résidents d'un intervenant
+  'PUT /users/:id/residents': 'always',
   'GET /audit': 'always',
   'GET /residents/:id/export': 'always',          // droit d'accès (Loi 25)
   'GET /admin/conversations': 'always',           // plainte : consultation par la responsable
@@ -251,11 +254,23 @@ function refuse(levels: Record<Feature, Level>, needs: Need[]): never {
   throw new FeatureDisabled(levels[missing.feature] !== 'off', missing.feature);
 }
 
+// Routes toujours actives, mais pas pour un intervenant externe (les autres
+// routes d'administration exigent déjà la responsable)
+const INTERVENANT_BLOCKED = ['GET /staff'];
+
 // Contrôle d'une route pour la personne connectée (authenticate)
 export async function checkRouteFeatures(request: FastifyRequest): Promise<void> {
   const residenceId = request.user.rid;
-  if (!residenceId || request.user.role === 'admin') return;   // plateforme : aucune donnée de résidence
-  const rule = ruleFor(request.method, request.routeOptions.url ?? '');
+  if (!residenceId || isPlatformRole(request.user.role)) return;   // plateforme : aucune donnée de résidence
+  const route = request.routeOptions.url ?? '';
+  const rule = ruleFor(request.method, route);
+  // Intervenant externe : refusé d'office partout où son rôle ne va pas, sans
+  // compter sur le contrôle de chaque route
+  if (request.user.role === 'intervenant') {
+    const allowed = rule === 'always' ? !INTERVENANT_BLOCKED.includes(routeKey(request.method, route))
+      : rule !== undefined && ('all' in rule ? rule.all.every((n) => reachable('intervenant', n)) : rule.any.some((n) => reachable('intervenant', n)));
+    if (!allowed) throw forbidden('Accès refusé pour ce rôle.');
+  }
   if (!rule || rule === 'always') return;
   const role = request.user.role as FeatureRole;
   const needs = ('all' in rule ? rule.all : rule.any).filter((n) => reachable(role, n));

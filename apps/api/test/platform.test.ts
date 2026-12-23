@@ -9,7 +9,7 @@ let counter = 0;
 
 beforeAll(async () => {
   app = await buildTestApp();
-  tokens = await loginAll(app, ['admin', 'responsable', 'prepose1']);
+  tokens = await loginAll(app, ['admin', 'superadmin', 'responsable', 'prepose1']);
   call = caller(app, tokens);
 });
 
@@ -189,13 +189,13 @@ describe('sécurité', () => {
 describe('administrateurs et journal de la plateforme', () => {
   it('inviter un administrateur ; jamais se désactiver soi-même', async () => {
     const email = unique('admin');
-    const res = await call('admin', 'POST', '/platform/admins', { email, firstName: 'Frank', lastName: 'Admin' });
+    const res = await call('superadmin', 'POST', '/platform/admins', { email, firstName: 'Frank', lastName: 'Admin' });
     expect(res.json()).toMatchObject({ role: 'admin', status: 'invited' });
     expect(lastMail().text).toContain('l’administration de la plateforme');
     const admins = (await call('admin', 'GET', '/platform/admins')).json();
     const me = admins.find((a: { email: string }) => a.email === 'admin@exemple.test');
     expect((await call('admin', 'PATCH', `/platform/users/${me.id}`, { isActive: false })).json().error).toBe('cannot_modify_self');
-    expect((await call('admin', 'PATCH', `/platform/users/${res.json().id}`, { isActive: false })).json().status).toBe('inactive');
+    expect((await call('superadmin', 'PATCH', `/platform/users/${res.json().id}`, { isActive: false })).json().status).toBe('inactive');
   });
 
   it('le journal montre les actions des admins, jamais l’activité d’une résidence', async () => {
@@ -305,7 +305,7 @@ describe('courriels', () => {
       expect(res.json().error).toBe('mail_failed');
       expect(res.json().message).toContain('unrecognised IP address');
       // Invitation : même refus clair, rien n'est créé
-      const invite = await call('admin', 'POST', '/platform/admins', { email: 'frank.refus@exemple.test', firstName: 'Frank', lastName: 'Test' });
+      const invite = await call('superadmin', 'POST', '/platform/admins', { email: 'frank.refus@exemple.test', firstName: 'Frank', lastName: 'Test' });
       expect(invite.statusCode).toBe(502);
       expect(invite.json().error).toBe('mail_failed');
       expect(await app.db.selectFrom('users').select('id').where('email', '=', 'frank.refus@exemple.test').executeTakeFirst()).toBeUndefined();

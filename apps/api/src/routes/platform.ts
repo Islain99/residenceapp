@@ -1,4 +1,5 @@
-// Administration de la plateforme — réservé au rôle « admin » (sans résidence).
+// Administration de la plateforme — réservé aux rôles « admin » et « super_admin »
+// (sans résidence). Seul le super admin gère les comptes administrateurs.
 //
 // L'administrateur gère les résidences et leurs responsables, surveille la
 // sécurité et tient le journal de la plateforme. Il ne voit JAMAIS le contenu
@@ -17,7 +18,9 @@
 //                POST /platform/users/:id/reset-mfa   double authentification à reconfigurer
 //                POST /platform/users/:id/unlock      débloquer après trop d'essais
 //                POST /platform/users/:id/revoke-sessions  fermer toutes ses sessions
-//   Admins       GET/POST /platform/admins
+//   Admins       GET  /platform/admins
+//                POST /platform/admins                inviter (super admin)
+//                PATCH /platform/admins/:id           nommer super admin ou admin (super admin)
 //   Sécurité     GET  /platform/security
 //   Journal      GET  /platform/audit                 actions des admins + événements sans résidence
 //   Assistance   GET  /platform/assistance            accès ouverts
@@ -28,7 +31,7 @@
 // réinitialisation par courriel. Rien n'est supprimé.
 import { Type, type FastifyPluginAsyncTypebox } from '@fastify/type-provider-typebox';
 import { sql, type Updateable } from 'kysely';
-import { requireRole, type AccessTokenPayload } from '../auth.js';
+import { isPlatformRole, PLATFORM_ROLES, requireRole, type AccessTokenPayload } from '../auth.js';
 import type { Users } from '../db/types.js';
 import { invalidateAccountTokens, inviteMail, issueAccountToken, resetMail } from '../lib/account-tokens.js';
 import { formulaOf, hiddenFeatures, revokeExceptionsOnRoleChange, settingsFromRows } from '../lib/features.js';
@@ -90,6 +93,8 @@ const NewPerson = Type.Object({
   lastName: Text(100),
   locale: Type.Optional(LocaleSchema),   // langue des courriels et des notifications (français par défaut)
 });
+
+const AdminRole = Type.Union([Type.Literal('admin'), Type.Literal('super_admin')]);
 
 const n = (v: string | number | bigint | null | undefined) => Number(v ?? 0);
 const iso = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString() : null);
@@ -214,15 +219,24 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
     return person;
   }
 
-  // Compte géré par la plateforme : responsable ou admin (les autres : la responsable)
-  async function managedAccount(trx: Db, id: string) {
+  // Comptes administrateurs : le super admin seulement
+  function assertSuperAdmin(role: string) {
+    if (role !== 'super_admin') {
+      throw new HttpError(403, 'super_admin_only', 'Seul un super administrateur gère les comptes administrateurs.');
+    }
+  }
+
+  // Compte géré par la plateforme : responsable, ou administrateur (super admin
+  // seulement, sauf son propre compte) ; les autres : la responsable
+  async function managedAccount(trx: Db, id: string, actor: AccessTokenPayload) {
     const user = await trx.selectFrom('users as u').leftJoin('residences as r', 'r.id', 'u.residence_id')
       .select(['u.id', 'u.email', 'u.first_name', 'u.locale', 'u.role', 'u.is_active', 'u.password_hash', 'u.residence_id', 'r.name as residence_name'])
       .where('u.id', '=', id).forUpdate('u').executeTakeFirst();
     if (!user) throw notFound('Compte introuvable.');
-    if (user.role !== 'responsable' && user.role !== 'admin') {
+    if (user.role !== 'responsable' && !isPlatformRole(user.role)) {
       throw new HttpError(409, 'not_managed', 'Ce compte est géré par la responsable de la résidence.');
     }
+    if (isPlatformRole(user.role) && user.id !== actor.sub) assertSuperAdmin(actor.role);
     return user;
   }
 
@@ -297,7 +311,7 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
       accountQuery(db).where('u.residence_id', '=', residence.id).where('u.role', '=', 'responsable')
         .orderBy('u.is_active', 'desc').orderBy('u.last_name').execute(),
       db.selectFrom('users').select(['id', 'first_name', 'last_name', 'role'])
-        .where('residence_id', '=', residence.id).where('is_active', '=', true).where('role', '!=', 'responsable')
+        .where('residence_id', '=', residence.id).where('is_active', '=', true).where('role', 'not in', ['responsable', 'intervenant'])
         .orderBy('last_name').orderBy('first_name').execute(),
       grantQuery(db).where('g.residence_id', '=', residence.id).orderBy('g.granted_at', 'desc').limit(10).execute(),
     ]);
@@ -384,6 +398,7 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
         if (!user) throw notFound('Employé introuvable dans cette résidence.');
         if (!user.is_active) throw new HttpError(409, 'inactive_account', 'Compte désactivé.');
         if (user.role === 'responsable') throw new HttpError(409, 'already_responsable', 'Cet employé est déjà responsable.');
+        if (user.role === 'intervenant') throw notFound('Employé introuvable dans cette résidence.');   // externe
         await trx.updateTable('users').set({ role: 'responsable' }).where('id', '=', user.id).execute();
         await revokeExceptionsOnRoleChange(trx, {
           userId: user.id, residenceId: residence.id, actorId: request.user.sub, from: user.role, to: 'responsable', ip: request.ip,
@@ -428,18 +443,18 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
       throw badRequest('cannot_modify_self', 'Vous ne pouvez pas désactiver votre propre compte.');
     }
     await db.transaction().execute(async (trx) => {
-      const user = await managedAccount(trx, request.params.id);
+      const user = await managedAccount(trx, request.params.id, request.user);
       if (user.is_active === isActive) return;
       if (!isActive) {
-        // Jamais sans responsable (résidence) ni sans administrateur (plateforme)
+        // Jamais sans responsable (résidence) ni sans super admin (plateforme)
         let others = trx.selectFrom('users').select((c) => c.fn.countAll<string>().as('c'))
           .where('id', '!=', user.id).where('is_active', '=', true).where('role', '=', user.role);
         others = user.residence_id ? others.where('residence_id', '=', user.residence_id) : others.where('residence_id', 'is', null);
         const { c } = await others.executeTakeFirstOrThrow();
-        if (n(c) === 0) {
-          throw new HttpError(409, user.role === 'admin' ? 'last_admin' : 'last_responsable',
-            user.role === 'admin'
-              ? 'C’est le dernier administrateur actif : en inviter un autre d’abord.'
+        if (n(c) === 0 && user.role !== 'admin') {
+          throw new HttpError(409, user.role === 'super_admin' ? 'last_super_admin' : 'last_responsable',
+            user.role === 'super_admin'
+              ? 'C’est le dernier super administrateur actif : en nommer un autre d’abord.'
               : 'C’est la dernière responsable active : inviter ou nommer sa remplaçante d’abord.');
         }
       }
@@ -461,7 +476,7 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
     schema: { params: IdParams, response: { 200: Account } },
   }, async (request) => {
     await db.transaction().execute(async (trx) => {
-      const user = await managedAccount(trx, request.params.id);
+      const user = await managedAccount(trx, request.params.id, request.user);
       if (!user.is_active) throw new HttpError(409, 'inactive_account', 'Compte désactivé : le réactiver d’abord.');
       if (user.password_hash !== null) {
         throw new HttpError(409, 'already_active', 'Ce compte est déjà activé : envoyer plutôt un lien de réinitialisation.');
@@ -479,7 +494,7 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
     schema: { params: IdParams, response: { 200: Account } },
   }, async (request) => {
     await db.transaction().execute(async (trx) => {
-      const user = await managedAccount(trx, request.params.id);
+      const user = await managedAccount(trx, request.params.id, request.user);
       if (!user.is_active) throw new HttpError(409, 'inactive_account', 'Compte désactivé : le réactiver d’abord.');
       if (user.password_hash === null) {
         throw new HttpError(409, 'not_activated', 'Invitation pas encore acceptée : renvoyer plutôt l’invitation.');
@@ -507,7 +522,7 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
       throw badRequest('cannot_modify_self', 'Un autre administrateur doit le faire pour vous.');
     }
     await db.transaction().execute(async (trx) => {
-      const user = await managedAccount(trx, request.params.id);
+      const user = await managedAccount(trx, request.params.id, request.user);
       await trx.updateTable('users').set({ mfa_secret: null, mfa_enabled_at: null, mfa_last_step: null })
         .where('id', '=', user.id).execute();
       await trx.updateTable('mfa_backup_codes').set({ revoked_at: sql<Date>`now()` })
@@ -522,10 +537,17 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
     return findAccount(request.params.id);
   });
 
-  // Tout compte (sécurité) : débloquer, fermer les sessions
+  // Tout compte (sécurité) : débloquer, fermer les sessions. Un compte
+  // administrateur : le super admin seulement.
+  async function assertMayHandle(id: string, actor: AccessTokenPayload) {
+    const user = await db.selectFrom('users').select('role').where('id', '=', id).executeTakeFirst();
+    if (user && isPlatformRole(user.role)) assertSuperAdmin(actor.role);
+  }
+
   app.post('/platform/users/:id/unlock', {
     schema: { params: IdParams, response: { 200: Account } },
   }, async (request) => {
+    await assertMayHandle(request.params.id, request.user);
     const user = await db.updateTable('users').set({ locked_until: null, failed_login_count: 0 })
       .where('id', '=', request.params.id).returning(['id', 'residence_id']).executeTakeFirst();
     if (!user) throw notFound('Compte introuvable.');
@@ -542,6 +564,7 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
     if (request.params.id === request.user.sub) {
       throw badRequest('cannot_modify_self', 'Pour fermer vos propres sessions : se déconnecter.');
     }
+    await assertMayHandle(request.params.id, request.user);
     return db.transaction().execute(async (trx) => {
       const user = await trx.selectFrom('users').select(['id', 'residence_id'])
         .where('id', '=', request.params.id).executeTakeFirst();
@@ -562,28 +585,61 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.get('/platform/admins', {
     schema: { response: { 200: Type.Array(Account) } },
   }, async () => {
-    const rows = await accountQuery(db).where('u.role', '=', 'admin')
+    const rows = await accountQuery(db).where('u.role', 'in', [...PLATFORM_ROLES])
       .orderBy('u.is_active', 'desc').orderBy('u.last_name').execute();
     return rows.map(toAccount);
   });
 
   app.post('/platform/admins', {
-    schema: { body: NewPerson, response: { 201: Account } },
+    schema: {
+      body: Type.Intersect([NewPerson, Type.Object({ role: Type.Optional(AdminRole) })]),
+      response: { 201: Account },
+    },
   }, async (request, reply) => {
+    assertSuperAdmin(request.user.role);
+    const role = request.body.role ?? 'admin';
     const person = cleanPerson(request.body);
     const id = await db.transaction().execute(async (trx) => {
       await ensureEmailFree(trx, person.email);
       const user = await trx.insertInto('users')
-        .values({ ...person, residence_id: null, role: 'admin', password_hash: null })
+        .values({ ...person, residence_id: null, role, password_hash: null })
         .returning(['id', 'email', 'first_name', 'locale']).executeTakeFirstOrThrow();
       await audit(trx, {
         action: 'create', entity: 'user', entityId: user.id, userId: request.user.sub,
-        details: { role: 'admin' }, ip: request.ip,
+        details: { role }, ip: request.ip,
       });
       await sendInvite(trx, user, null, request.user.sub);
       return user.id;
     });
     return reply.code(201).send(await findAccount(id));
+  });
+
+  // Nommer super admin, ou revenir à admin. Jamais soi-même : il reste donc
+  // toujours au moins un super admin (celui qui fait le changement).
+  app.patch('/platform/admins/:id', {
+    schema: { params: IdParams, body: Type.Object({ role: AdminRole }), response: { 200: Account } },
+  }, async (request) => {
+    assertSuperAdmin(request.user.role);
+    if (request.params.id === request.user.sub) {
+      throw badRequest('cannot_modify_self', 'Un autre super administrateur doit le faire pour vous.');
+    }
+    const { role } = request.body;
+    await db.transaction().execute(async (trx) => {
+      // Tous les super admins verrouillés, dans le même ordre : deux personnes ne
+      // peuvent pas se retirer le rôle l'une à l'autre en même temps
+      const supers = await trx.selectFrom('users').select('id').where('role', '=', 'super_admin')
+        .where('is_active', '=', true).orderBy('id').forUpdate().execute();
+      if (!supers.some((s) => s.id === request.user.sub)) assertSuperAdmin('admin');
+      const user = await managedAccount(trx, request.params.id, request.user);
+      if (!isPlatformRole(user.role)) throw notFound('Compte introuvable.');
+      if (user.role === role) return;
+      await trx.updateTable('users').set({ role }).where('id', '=', user.id).execute();
+      await audit(trx, {
+        action: 'update', entity: 'user', entityId: user.id, userId: request.user.sub,
+        details: { fields: ['role'], from: user.role, to: role }, ip: request.ip,
+      });
+    });
+    return findAccount(request.params.id);
   });
 
   // ---------------------------------------------------------------- Courriels
@@ -711,7 +767,7 @@ const platformRoutes: FastifyPluginAsyncTypebox = async (app) => {
                'r.id as rid', 'r.name as rname'])
       // Actions des administrateurs, et événements sans résidence ; jamais
       // le reste de l'activité d'une résidence (c'est son journal à elle)
-      .where((eb) => eb.or([eb('l.residence_id', 'is', null), eb('u.role', '=', 'admin')]));
+      .where((eb) => eb.or([eb('l.residence_id', 'is', null), eb('u.role', 'in', [...PLATFORM_ROLES])]));
     if (q.action) query = query.where('l.action', '=', q.action);
     if (q.residenceId) query = query.where('l.residence_id', '=', q.residenceId);
     if (q.cursor) query = query.where('l.id', '<', q.cursor);

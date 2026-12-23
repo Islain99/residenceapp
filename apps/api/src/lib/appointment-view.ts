@@ -1,6 +1,7 @@
 // Lecture d'un rendez-vous tel que renvoyé au client (agenda, relève, fiche résident).
 import { Type } from '@fastify/type-provider-typebox';
 import type { Db } from './note-view.js';
+import { intervenantScope } from './rls.js';
 import { Nullable, Person } from './schemas.js';
 
 export const KINDS = ['medical', 'transport', 'visite', 'activite', 'reunion', 'autre'] as const;
@@ -33,6 +34,7 @@ export function appointmentQuery(db: Db, residenceId: string) {
     .leftJoin('residents as r', 'r.id', 'a.resident_id')
     .leftJoin('users as x', 'x.id', 'a.cancelled_by')
     .where('a.residence_id', '=', residenceId)
+    .where(intervenantScope('r.id'))
     .select([
       'a.id', 'a.kind', 'a.title', 'a.location', 'a.starts_at', 'a.ends_at', 'a.details', 'a.status',
       'a.cancel_reason', 'a.cancelled_at', 'a.created_at', 'a.updated_at',

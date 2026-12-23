@@ -2,15 +2,15 @@
 // changer le rôle, désactiver / réactiver.
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAccounts, useInviteAccount, useResendInvite, useUpdateAccount, useResidenceFeatures } from '../api/hooks';
+import { useAccounts, useAssignedResidents, useAssignResidents, useInviteAccount, useResidents, useResendInvite, useUpdateAccount, useResidenceFeatures } from '../api/hooks';
 import type { Account, AccountInput } from '../api/types';
 import { useUser } from '../auth/session';
 import { currentLanguage, LANGS } from '../i18n';
 import { Avatar } from '../components/Avatar';
-import { Badge, Button, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, SelectField, TextField } from '../components/ui';
+import { Badge, Button, Checkbox, Dialog, EmptyState, ErrorMessage, Loading, PageHeader, SelectField, TextField } from '../components/ui';
 import { formatWhen, fullName } from '../lib/format';
 
-const ROLES: AccountInput['role'][] = ['prepose', 'infirmiere', 'responsable'];
+const ROLES: AccountInput['role'][] = ['prepose', 'infirmiere', 'responsable', 'intervenant'];
 
 const STATUS_TONE = { invited: 'priority', active: 'positive', inactive: 'neutral' } as const;
 
@@ -53,6 +53,8 @@ function AccountRow({ account, onNotice }: { account: Account; onNotice: (messag
   const update = useUpdateAccount();
   const self = account.id === me.id;
   const [openedAt] = useState(() => Date.now());
+  const external = account.role === 'intervenant';
+  const [assigning, setAssigning] = useState(false);
   const tone = STATUS_TONE[account.status];
   // Exceptions de fonctionnalités de cette personne (réglées par la plateforme)
   const features = useResidenceFeatures();
@@ -81,6 +83,11 @@ function AccountRow({ account, onNotice }: { account: Account; onNotice: (messag
                   : t('admin.team.expired')
                 : account.lastLoginAt ? t('admin.team.lastLogin', { when: formatWhen(account.lastLoginAt) }) : t('admin.team.neverLoggedIn')}
             </p>
+            {external && (
+              <p className={account.assignedResidents ? 'text-xs text-muted' : 'text-xs text-priority'}>
+                {account.assignedResidents ? t('admin.team.assigned', { count: account.assignedResidents }) : t('admin.team.noneAssigned')}
+              </p>
+            )}
             {exceptions.length > 0 && (
               <p className="text-xs text-primary">
                 {t('admin.team.exceptions', {
@@ -101,6 +108,7 @@ function AccountRow({ account, onNotice }: { account: Account; onNotice: (messag
           >
             {ROLES.map((r) => <option key={r} value={r}>{t(`common.roles.${r}`)}</option>)}
           </select>
+          {external && account.isActive && <Button onClick={() => setAssigning(true)}>{t('admin.team.assign')}</Button>}
           {account.status === 'invited' && (
             <Button busy={resend.isPending} onClick={() => resend.mutate(account.id, {
               onSuccess: () => onNotice(t('admin.team.resent', { email: account.email })),
@@ -119,7 +127,51 @@ function AccountRow({ account, onNotice }: { account: Account; onNotice: (messag
         </div>
       </div>
       <ErrorMessage error={resend.error ?? update.error} />
+      <Dialog open={assigning} onClose={() => setAssigning(false)} title={t('admin.team.assignTitle', { name: fullName(account) })}>
+        {assigning && <AssignForm userId={account.id} onDone={() => setAssigning(false)} />}
+      </Dialog>
     </li>
+  );
+}
+
+// Résidents qu'un intervenant externe peut voir
+function AssignForm({ userId, onDone }: { userId: string; onDone: () => void }) {
+  const { t } = useTranslation();
+  const residents = useResidents('actif');
+  const assigned = useAssignedResidents(userId);
+  const save = useAssignResidents(userId);
+  const [changed, setChanged] = useState<string[] | null>(null);   // null : liste enregistrée, pas encore modifiée
+  const [search, setSearch] = useState('');
+  if (residents.isPending || assigned.isPending) return <Loading />;
+  if (residents.isError || assigned.isError) return <ErrorMessage error={residents.error ?? assigned.error} />;
+  const chosen = changed ?? assigned.data.map((r) => r.id);
+  const q = search.trim().toLowerCase();
+  const visible = residents.data.filter((r) => fullName(r).toLowerCase().includes(q) || r.room?.toLowerCase().includes(q));
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    await save.mutateAsync(chosen);
+    onDone();
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-sm text-muted">{t('admin.team.assignHint')}</p>
+      <TextField label={t('admin.team.assignSearch')} value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="max-h-72 overflow-y-auto rounded-lg border border-line px-3">
+        {visible.length === 0 && <p className="py-3 text-sm text-muted">{t('admin.team.assignNoMatch')}</p>}
+        {visible.map((r) => (
+          <Checkbox key={r.id} label={r.room ? `${fullName(r)} (${r.room})` : fullName(r)} checked={chosen.includes(r.id)}
+            onChange={(e) => setChanged(e.target.checked ? [...chosen, r.id] : chosen.filter((id) => id !== r.id))} />
+        ))}
+      </div>
+      <ErrorMessage error={save.error} />
+      <div className="flex items-center justify-end gap-2">
+        <span className="mr-auto text-sm text-muted">{t('admin.team.assignCount', { count: chosen.length })}</span>
+        <Button onClick={onDone}>{t('common.cancel')}</Button>
+        <Button type="submit" variant="primary" busy={save.isPending}>{t('common.save')}</Button>
+      </div>
+    </form>
   );
 }
 
@@ -152,6 +204,7 @@ function InviteForm({ onDone }: { onDone: (email?: string) => void }) {
           {LANGS.map((l) => <option key={l} value={l}>{t(`common.language.${l}`)}</option>)}
         </SelectField>
       </div>
+      {v.role === 'intervenant' && <p className="text-sm text-muted">{t('admin.team.intervenantHint')}</p>}
       <ErrorMessage error={invite.error} />
       <div className="flex justify-end gap-2">
         <Button onClick={() => onDone()}>{t('common.cancel')}</Button>

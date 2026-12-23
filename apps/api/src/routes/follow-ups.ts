@@ -18,7 +18,7 @@ import { transaction } from '../lib/rls.js';
 
 async function assertAssignee(db: Db, residenceId: string, userId: string): Promise<void> {
   const found = await db.selectFrom('users').select('id')
-    .where('id', '=', userId).where('residence_id', '=', residenceId).where('is_active', '=', true)
+    .where('id', '=', userId).where('residence_id', '=', residenceId).where('is_active', '=', true).where('role', '<>', 'intervenant')
     .executeTakeFirst();
   if (!found) throw badRequest('invalid_assignee', 'Employé introuvable ou inactif dans cette résidence.');
 }

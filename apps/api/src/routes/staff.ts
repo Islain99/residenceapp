@@ -2,7 +2,8 @@ import { Type, type FastifyPluginAsyncTypebox } from '@fastify/type-provider-typ
 import { sql } from 'kysely';
 import { authenticate, residenceOf } from '../auth.js';
 
-// Employés actifs de la résidence (assignation des suivis). Ni courriel ni
+// Employés actifs de la résidence (assignation des suivis), sans les
+// intervenants externes. Ni courriel ni
 // date de connexion : seulement ce qu'il faut pour choisir quelqu'un.
 const staffRoutes: FastifyPluginAsyncTypebox = async (app) => {
   app.get('/staff', {
@@ -19,6 +20,7 @@ const staffRoutes: FastifyPluginAsyncTypebox = async (app) => {
       .select(['id', 'first_name', 'last_name', 'role'])
       .where('residence_id', '=', residenceOf(request))
       .where('is_active', '=', true)
+      .where('role', '<>', 'intervenant')
       .orderBy(sql`last_name COLLATE "fr-CA-x-icu"`)
       .orderBy(sql`first_name COLLATE "fr-CA-x-icu"`)
       .execute();

@@ -12,6 +12,7 @@
 import webpush from 'web-push';
 import { sql } from 'kysely';
 import type { FastifyBaseLogger } from 'fastify';
+import { isPlatformRole } from '../auth.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db/index.js';
 import { atLeast, type Feature, type FeatureRole, type FeatureStore, type Level } from './features.js';
@@ -189,7 +190,7 @@ export class Notifier {
     targets: T[], kind: NotificationKind | null): Promise<T[]> {
     if (!kind || !this.features) return targets;
     const [feature, min] = KIND_FEATURE[kind];
-    const keep = await Promise.all(targets.map(async (t) => !t.residence_id || t.role === 'admin'
+    const keep = await Promise.all(targets.map(async (t) => !t.residence_id || isPlatformRole(t.role)
       || atLeast(await this.features!.level(t.residence_id, t.user_id, t.role as FeatureRole, feature), min)));
     return targets.filter((_, i) => keep[i]);
   }
@@ -224,9 +225,10 @@ export class Notifier {
     return ids.filter((id) => id !== exclude);
   }
 
+  // Équipe de la résidence : sans les intervenants externes
   async activeStaff(residenceId: string, exclude?: string): Promise<string[]> {
     const rows = await this.db.selectFrom('users').select('id')
-      .where('residence_id', '=', residenceId).where('is_active', '=', true).execute();
+      .where('residence_id', '=', residenceId).where('role', '<>', 'intervenant').where('is_active', '=', true).execute();
     return rows.map((r) => r.id).filter((id) => id !== exclude);
   }
 

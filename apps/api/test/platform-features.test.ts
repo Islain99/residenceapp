@@ -198,6 +198,6 @@ describe('exceptions pour une personne', () => {
   it('liste des employés pour choisir une personne (sans administrateur)', async () => {
     const staff = (await get()).json().staff as { role: string }[];
     expect(staff.length).toBeGreaterThan(2);
-    expect(staff.every((u) => ['prepose', 'infirmiere', 'responsable'].includes(u.role))).toBe(true);
+    expect(staff.every((u) => ['prepose', 'infirmiere', 'responsable', 'intervenant'].includes(u.role))).toBe(true);
   });
 });

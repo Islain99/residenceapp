@@ -29,6 +29,10 @@
 // connexion ne retourne au pool. Il ne peut donc pas fuiter vers la requête
 // suivante qui reprend cette connexion (vérifié par test/rls.test.ts).
 //
+// Intervenant externe (migration 0022) : « app.intervenant_id » est inscrit en
+// plus, et residents ne montre alors que ses résidents assignés. Les vues qui
+// joignent residents (notes, rendez-vous) ajoutent intervenantScope.
+//
 // Hors d'une route (tâches de fond, scripts, routes publiques) :
 // withResidence(db, residenceId, fn) ouvre la même transaction à la main.
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -46,6 +50,8 @@ declare module 'fastify' {
     db: Db;
     // Résidence de la personne authentifiée (posée par authenticate)
     residenceId: string | null;
+    // Intervenant externe : limité à ses résidents assignés (posé par authenticate)
+    intervenantId: string | null;
   }
 }
 
@@ -106,13 +112,21 @@ export async function transaction<T>(db: Db, fn: (trx: Trx) => Promise<T>): Prom
 }
 
 // Transaction de la résidence (réutilise la transaction en cours, s'il y en a une)
-export async function withResidence<T>(db: Db, residenceId: string, fn: (trx: Trx) => Promise<T>): Promise<T> {
+export async function withResidence<T>(db: Db, residenceId: string, fn: (trx: Trx) => Promise<T>,
+  intervenantId: string | null = null): Promise<T> {
   const run = async (trx: Trx) => {
-    await sql`SELECT set_config('app.residence_id', ${residenceId}, true)`.execute(trx);
+    await sql`SELECT set_config('app.residence_id', ${residenceId}, true),
+      set_config('app.intervenant_id', ${intervenantId ?? ''}, true)`.execute(trx);
     return fn(trx);
   };
   return db.isTransaction ? run(db as Trx) : inScope(() => db.transaction().execute(run));
 }
+
+// Condition à ajouter à une vue qui joint residents (alias donné) sans être
+// elle-même sous RLS : pour un intervenant, seulement les lignes d'un résident
+// qu'il voit ; une ligne sans résident (note générale) lui reste cachée.
+export const intervenantScope = (residentId: string) =>
+  sql<boolean>`(coalesce(current_setting('app.intervenant_id', true), '') = '' OR ${sql.ref(residentId)} IS NOT NULL)`;
 
 // --- Transaction de résidence pour chaque route --------------------------
 const WRAPPED = Symbol('residence-transaction');
@@ -120,6 +134,7 @@ const WRAPPED = Symbol('residence-transaction');
 export function residenceTransactions(app: FastifyInstance): void {
   app.decorateRequest('db', null as unknown as Db);
   app.decorateRequest('residenceId', null);
+  app.decorateRequest('intervenantId', null);
   app.addHook('onRequest', async (request) => {
     request.db = app.db;
   });
@@ -153,7 +168,7 @@ export function residenceTransactions(app: FastifyInstance): void {
           } finally {
             request.db = app.db;   // transaction terminée : plus utilisable ensuite
           }
-        });
+        }, request.intervenantId);
       } finally {
         // Méthodes d'origine (prototype)
         delete patched.send;

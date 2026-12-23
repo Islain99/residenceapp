@@ -21,7 +21,8 @@
 - **Mon profil** : chacun choisit son avatar (galerie de personnages illustrés, ou ses initiales ; affiché en haut à droite), modifie son nom et son téléphone, et change son mot de passe (avec l'actuel ; option « déconnecter mes autres appareils » ; avis par courriel).
 - **Messagerie** : messages privés, groupes, fil de toute l'équipe et annonces de la direction avec confirmation de lecture. Un message se corrige ou se retire pendant 15 minutes, rien n'est supprimé.
 - **Administration** : catégories de notes, journal d'audit (qui a consulté quoi), export complet du dossier d'un résident (Loi 25).
-- **Plateforme** (plusieurs résidences) : l'administrateur crée les résidences et leurs responsables, suspend une résidence, débloque un compte, surveille la sécurité ; il ne voit que des chiffres. La responsable peut lui accorder un **accès d'assistance** limité dans le temps, en lecture seule et tracé.
+- **Intervenants externes** (physiothérapeute, ergothérapeute…) : invités par la responsable, qui choisit leurs résidents ; ils ne voient aucun autre dossier.
+- **Plateforme** (plusieurs résidences) : l'administrateur crée les résidences et leurs responsables, suspend une résidence, débloque un compte, surveille la sécurité ; il ne voit que des chiffres. Le **super administrateur** a les mêmes droits et gère, lui seul, les comptes administrateurs. La responsable peut lui accorder un **accès d'assistance** limité dans le temps, en lecture seule et tracé.
 
 Sur téléphone et tablette, l'application s'installe comme une application (PWA) et envoie des **notifications** (consignes prioritaires pendant le quart, messages, annonces, suivis), sans jamais afficher de nom de résident ni de contenu. Les responsables et l'administration se connectent avec la **double authentification** (application d'authentification + codes de secours). Une session se ferme après 3 heures sans activité (15 minutes sur un appareil partagé) et au plus tard 12 heures après la connexion ; l'administration de la plateforme règle ces durées. Aucune donnée de résident n'est gardée hors connexion.
 
@@ -93,6 +94,8 @@ Mot de passe pour tous : **`Residence2026!`**
 | `responsable@exemple.test` | Responsable | Administration : équipe, catégories, journal d'audit, export d'un dossier (Loi 25) ; tout ce que fait l'infirmière |
 | `infirmiere@exemple.test` | Infirmière | Consignes prioritaires, corriger ou annuler toute note, gérer les résidents, lire les notes réservées |
 | `prepose1@exemple.test` … `prepose4@exemple.test` | Préposé·e | Relève, notes, suivis ; corriger sa propre note pendant 24 h |
+| `intervenant@exemple.test` | Intervenant externe | Rien de plus : seulement la fiche, les alertes de santé, les notes et les rendez-vous de ses résidents assignés (chambres 101 à 103) ; écrire des notes sur eux |
+| `superadmin@exemple.test` | Super administrateur | Tout ce que fait l'administrateur plateforme ; lui seul gère les administrateurs |
 | `admin@exemple.test` | Administrateur plateforme | Tableau de bord de la plateforme (`/plateforme`) : résidences, responsables, sécurité, journal ; une résidence seulement avec un accès d'assistance |
 | `responsable2@exemple.test`, `prepose5@exemple.test` | Responsable, préposé | Deuxième résidence fictive (Manoir du Fleuve) |
 

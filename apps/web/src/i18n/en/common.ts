@@ -33,7 +33,9 @@ export default {
     prepose: 'Care attendant',
     infirmiere: 'Nurse',
     responsable: 'Manager',
+    intervenant: 'External professional',
     admin: 'Administration',
+    super_admin: 'Super administration',
   },
   language: {
     label: 'Language',

@@ -11,7 +11,9 @@ export default {
     prepose: 'Préposé·e',
     infirmiere: 'Infirmière',
     responsable: 'Responsable',
+    intervenant: 'Intervenant externe',
     admin: 'Administration de la plateforme',
+    super_admin: 'Super administration',
   },
   general: {
     title: 'Pour tout le monde',
@@ -127,7 +129,7 @@ export default {
       },
       team: {
         title: 'L’équipe',
-        body: 'Administration › Équipe › « Inviter un employé » : il reçoit un courriel et choisit lui-même son mot de passe.\nChanger un rôle ; désactiver un compte (ses sessions se ferment tout de suite).',
+        body: 'Administration › Équipe › « Inviter un employé » : il reçoit un courriel et choisit lui-même son mot de passe.\nIntervenant externe (physiothérapeute, ergothérapeute…) : l’inviter avec ce rôle, puis « Résidents assignés » ; il ne voit que ceux-là.\nChanger un rôle ; désactiver un compte (ses sessions se ferment tout de suite).',
       },
       settings: {
         title: 'Réglages de la résidence',
@@ -144,6 +146,28 @@ export default {
       assistance: {
         title: 'Accès d’assistance',
         body: 'Administration › Assistance : permettre à l’équipe de la plateforme de consulter la résidence pour régler un problème.\nDurée limitée, lecture seule, messagerie exclue ; chaque page consultée est inscrite au journal. Retirable à tout moment.',
+      },
+    },
+    intervenant: {
+      intro: 'Vous êtes un professionnel externe : vous voyez seulement les résidents que la responsable vous a assignés.',
+      residents: {
+        title: 'Vos résidents',
+        body: 'Résidents : la fiche de chacun (chambre, contact d’urgence, consignes particulières) et ses alertes de santé (allergies, niveau de soins, risques, régime).\nUn résident manque ou n’est plus suivi : demander à la responsable de la résidence.',
+      },
+      notes: {
+        title: 'Écrire une note',
+        body: 'Journal › « Nouvelle note », ou depuis la fiche du résident : toujours sur un de vos résidents. Toute l’équipe de la résidence la lit.\nVous pouvez corriger ou annuler votre note pendant 24 heures.',
+      },
+      appointments: {
+        title: 'Les rendez-vous',
+        body: 'Agenda : les rendez-vous de vos résidents, en consultation.',
+      },
+    },
+    superAdmin: {
+      intro: 'Vous faites tout ce que fait l’administration, et vous gérez en plus les administrateurs.',
+      admins: {
+        title: 'Administrateurs',
+        body: 'Inviter un administrateur ou un super administrateur, changer son rôle, le désactiver, réinitialiser sa double authentification. Un administrateur ne peut rien de tout cela.\nJamais sur son propre compte : il reste toujours au moins un super administrateur. En nommer un deuxième évite de rester bloqué.\nDernier recours (dernier super administrateur sans téléphone) : npm run mfa:reset sur le serveur.',
       },
     },
     admin: {
@@ -167,10 +191,6 @@ export default {
       assistance: {
         title: 'Aider une résidence',
         body: 'Seulement si sa responsable vous accorde un accès d’assistance : « Consulter (lecture seule) » sur le tableau de bord.\nUn bandeau orange rappelle les règles ; « Terminer l’accès » en sortant.',
-      },
-      admins: {
-        title: 'Administrateurs',
-        body: 'Inviter un autre administrateur ; jamais se désactiver soi-même.\nDernier recours (dernier admin sans téléphone) : npm run mfa:reset sur le serveur.',
       },
       usage: {
         title: 'Utilisation',
@@ -209,6 +229,7 @@ export default {
       messages: { title: 'Les messages', body: 'Messages privés, groupes, fil de l’équipe et annonces de la direction à confirmer.' },
       agenda: { title: 'Agenda et horaires', body: 'Rendez-vous des résidents et vos quarts de travail. Sur téléphone : dans le menu « Plus ».' },
       residents: { title: 'Les résidents', body: 'La fiche de chaque résident : chambre, contact d’urgence, consignes particulières et ses notes.' },
+      residentsAssigned: { title: 'Vos résidents', body: 'Les résidents que la responsable vous a assignés : leur fiche, leurs alertes de santé, leurs notes et leurs rendez-vous.' },
       residentsSupervisor: { title: 'Gérer les résidents', body: 'Ajouter un résident, modifier une fiche, lire les notes réservées et voir les statistiques (tendances par mois ou par année).' },
       admin: { title: 'L’administration', body: 'Inviter les employés, régler les catégories et les quarts, lire le journal d’audit. Sur téléphone : dans le menu « Plus ».' },
       teamInvite: { title: 'Inviter un employé', body: 'Il reçoit un courriel et choisit lui-même son mot de passe. Personne d’autre ne le connaît.' },
@@ -219,7 +240,7 @@ export default {
       platformNew: { title: 'Nouvelle résidence', body: 'Nom, type, fuseau horaire et sa responsable : elle reçoit une invitation par courriel, puis crée son équipe.' },
       platformSecurity: { title: 'Sécurité', body: 'Comptes bloqués, connexions refusées, et le courriel d’essai pour vérifier l’envoi des invitations.' },
       platformAudit: { title: 'Journal de la plateforme', body: 'Chaque action d’un administrateur est inscrite ici, et au journal de la résidence concernée.' },
-      platformAdmins: { title: 'Administrateurs', body: 'Inviter un autre administrateur. Chacun configure sa double authentification à sa première connexion.' },
+      platformAdmins: { title: 'Administrateurs', body: 'La liste des administrateurs. Le super administrateur les invite ; chacun configure sa double authentification à sa première connexion.' },
     },
   },
 };

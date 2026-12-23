@@ -37,10 +37,10 @@ import { IdParams, Nullable, Person } from '../lib/schemas.js';
 import { FeatureValue, LevelSchema } from './features.js';
 
 // Clés validées à la main (modules et rôles du catalogue) : la forme reste simple
-const RoleLevels = Type.Partial(Type.Object({ prepose: LevelSchema, infirmiere: LevelSchema, responsable: LevelSchema }));
+const RoleLevels = Type.Partial(Type.Object({ prepose: LevelSchema, infirmiere: LevelSchema, responsable: LevelSchema, intervenant: LevelSchema }));
 const Settings = Type.Record(Type.String({ maxLength: 40 }), RoleLevels);
 const Levels = Type.Record(Type.String(), LevelSchema);
-const Grid = Type.Object({ prepose: Levels, infirmiere: Levels, responsable: Levels });
+const Grid = Type.Object({ prepose: Levels, infirmiere: Levels, responsable: Levels, intervenant: Levels });
 const Need = Type.Object({ feature: FeatureValue, min: LevelSchema });
 
 const ExceptionBody = Type.Object({
@@ -63,7 +63,7 @@ const FeaturesBody = Type.Object({
   catalogue: Type.Array(Type.Object({
     key: FeatureValue,
     levels: Type.Array(LevelSchema),
-    ceiling: Type.Object({ prepose: LevelSchema, infirmiere: LevelSchema, responsable: LevelSchema }),
+    ceiling: Type.Object({ prepose: LevelSchema, infirmiere: LevelSchema, responsable: LevelSchema, intervenant: LevelSchema }),
     requires: Type.Array(Need),
     requiresAny: Type.Array(Need),
   })),

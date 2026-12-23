@@ -1,6 +1,6 @@
 // Formes des réponses de l'API (apps/api/src/routes, apps/api/src/lib).
 
-export type Role = 'prepose' | 'infirmiere' | 'responsable' | 'admin';
+export type Role = 'prepose' | 'infirmiere' | 'responsable' | 'intervenant' | 'admin' | 'super_admin';
 
 export interface User {
   id: string;
@@ -180,13 +180,14 @@ export interface Account extends StaffMember {
   phone: string | null;
   avatar: string | null;
   avatarColor: string | null;
+  assignedResidents: number;   // intervenant : résidents qu'il voit
 }
 
 export interface AccountInput {
   email: string;
   firstName: string;
   lastName: string;
-  role: Exclude<Role, 'admin'>;
+  role: FeatureRole;
   locale?: 'fr' | 'en';    // langue des courriels et des notifications (français par défaut)
 }
 
@@ -329,7 +330,7 @@ export interface PlatformUsage {
   activity: { date: string; activeUsers: number; notes: number; logins: number }[];
   totals: { activeUsers: number; notes: number; logins: number; previousActiveUsers: number; previousNotes: number; previousLogins: number };
   modules: { residenceId: string; name: string; staffActive: number; counts: Record<UsageModule, number>; previous: Record<UsageModule, number>; hidden: UsageModule[] }[];
-  adoption: { role: 'prepose' | 'infirmiere' | 'responsable'; total: number; active7: number; active30: number; never: number }[];
+  adoption: { role: FeatureRole; total: number; active7: number; active30: number; never: number }[];
 }
 
 // ---------------------------------------------------------------------
@@ -434,7 +435,7 @@ export type FeatureKey = 'handover' | 'journal' | 'priority' | 'followUps' | 'me
   | 'agenda' | 'schedule' | 'residents' | 'stats' | 'dictation'
   | 'health' | 'medications' | 'mar' | 'documents' | 'incidents' | 'absences' | 'trainings';
 export type FeatureLevel = 'off' | 'read' | 'full';
-export type FeatureRole = 'prepose' | 'infirmiere' | 'responsable';
+export type FeatureRole = 'prepose' | 'infirmiere' | 'responsable' | 'intervenant';
 export type FeatureFormula = 'complete' | 'essential' | 'nurseJournal' | 'custom';
 export type FeatureSettings = Partial<Record<FeatureKey, Partial<Record<FeatureRole, FeatureLevel>>>>;
 export type FeatureGrid = Record<FeatureRole, Record<FeatureKey, FeatureLevel>>;

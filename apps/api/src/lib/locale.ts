@@ -115,7 +115,7 @@ export const FEATURE_TEXT = {
       health: 'Dossier de santé', medications: 'Médicaments', mar: 'Administration des médicaments',
       documents: 'Documents', incidents: 'Incidents et accidents', absences: 'Absences et remplacements', trainings: 'Formations',
     },
-    roles: { prepose: 'Préposés', infirmiere: 'Infirmières', responsable: 'Responsables' },
+    roles: { prepose: 'Préposés', infirmiere: 'Infirmières', responsable: 'Responsables', intervenant: 'Intervenants' },
     levels: { off: 'Masqué', read: 'Consultation', full: 'Complet' },
   },
   en: {
@@ -126,7 +126,7 @@ export const FEATURE_TEXT = {
       health: 'Health record', medications: 'Medications', mar: 'Medication administration',
       documents: 'Documents', incidents: 'Incidents and accidents', absences: 'Absences and replacements', trainings: 'Training',
     },
-    roles: { prepose: 'Care attendants', infirmiere: 'Nurses', responsable: 'Managers' },
+    roles: { prepose: 'Care attendants', infirmiere: 'Nurses', responsable: 'Managers', intervenant: 'External professionals' },
     levels: { off: 'Hidden', read: 'View only', full: 'Full' },
   },
 } satisfies Localized<unknown>;
