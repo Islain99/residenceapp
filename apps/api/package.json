@@ -26,6 +26,7 @@
     "@fastify/rate-limit": "^11.2.0",
     "@fastify/type-provider-typebox": "^6.1.0",
     "@node-rs/argon2": "^2.2.2",
+    "@zip.js/zip.js": "^2.27.0",
     "fastify": "^5.12.5",
     "kysely": "^0.29.6",
     "nodemailer": "^10.0.16",

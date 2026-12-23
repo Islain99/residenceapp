@@ -30,6 +30,7 @@ import { sql, type Selectable } from 'kysely';
 import { authenticate, isSupervisor, requireRole, residenceOf, SUPERVISOR_ROLES } from '../auth.js';
 import type { Incidents } from '../db/types.js';
 import { audit } from '../lib/audit.js';
+import { CSV_BOM, csvLine } from '../lib/csv.js';
 import { badRequest, forbidden, HttpError, notFound } from '../lib/errors.js';
 import { pushIn } from '../lib/locale.js';
 import type { Db } from '../lib/note-view.js';
@@ -169,14 +170,6 @@ function notFuture(value: string | null | undefined, code: string, message: stri
   if (value && new Date(value).getTime() > Date.now() + 5 * 60_000) throw badRequest(code, message);
 }
 
-// CSV : séparateur « ; » (Excel en français), guillemets doublés, BOM UTF-8
-const csvCell = (value: unknown) => {
-  const text = value === null || value === undefined ? '' : String(value);
-  // Une cellule qui commence par = + - @ serait lue comme une formule par un tableur
-  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return /[;"\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
-
 const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
 
   async function loadVisible(db: Db, request: { user: { sub: string; role: string } }, residenceId: string, id: string) {
@@ -292,13 +285,13 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       'Description', 'Mesures immédiates', 'Conséquences', 'Témoins', 'Famille avisée le', 'Personne avisée',
       'Médecin avisé le', 'Déclaré par', 'Déclaré le', 'État', 'Analyse', 'Mesures de prévention', 'Fermé par',
       'Fermé le', 'Motif d’annulation'];
-    const lines = rows.map((i) => [
+    const lines = rows.map((i) => csvLine([
       reference(i.year, i.number), local(i.occurred_at), i.type, i.severity, isAccident(i.severity) ? 'accident' : 'incident',
       name(i.r_first, i.r_last), i.r_room, i.location, i.description, i.immediate_actions, i.consequences, i.witnesses,
       local(i.family_notified_at), i.family_notified_whom, local(i.physician_notified_at), name(i.d_first, i.d_last),
       local(i.declared_at), i.status, i.analysis, i.preventive_measures, name(i.cl_first, i.cl_last), local(i.closed_at),
       i.cancel_reason,
-    ].map(csvCell).join(';'));
+    ]));
     await audit(db, {
       action: 'export', entity: 'incident_register', userId: request.user.sub, residenceId,
       details: { year, count: rows.length }, ip: request.ip,
@@ -307,7 +300,7 @@ const incidentRoutes: FastifyPluginAsyncTypebox = async (app) => {
       .header('content-type', 'text/csv; charset=utf-8')
       .header('content-disposition', `attachment; filename="registre-incidents-accidents-${year}.csv"`)
       .header('cache-control', 'private, no-store')
-      .send(`﻿${[header.map(csvCell).join(';'), ...lines].join('\r\n')}\r\n`);
+      .send(CSV_BOM + csvLine(header) + lines.join(''));
   });
 
   app.get('/incidents/:id', {

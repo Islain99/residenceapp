@@ -11,6 +11,7 @@ export default {
     messaging: 'Messaging',
     features: 'Features',
     assistance: 'Support',
+    export: 'Export',
     audit: 'Audit log',
   },
   features: {
@@ -152,6 +153,7 @@ export default {
       password_reset: 'changed their password',
       password_change: 'changed their password',
       password_change_failed: 'password change refused (wrong current password)',
+      export_password_failed: 'residence export refused (incorrect password)',
       profile_update: 'updated their profile',
       deactivate: 'deactivated',
       reactivate: 'reactivated',
@@ -209,6 +211,7 @@ export default {
       document: 'a document',
       incident: 'an incident or accident',
       incident_register: 'the incident register',
+      residence_export: 'the full residence export',
       absence: 'an absence',
       absence_settings: 'the absence settings',
       training: 'a training',
@@ -306,5 +309,9 @@ export default {
     outcomes: { refused: 'refused', held: 'held', missed: 'missed' },
     healthHistoryView: 'viewed a health profile’s history',
     registerExport: 'exported the {{year}} incident register',
+    residenceExport: 'requested a full export of the residence',
+    residenceExportMessaging: 'requested a full export of the residence, employee conversations included (reason: {{reason}})',
+    residenceExportDownload: 'downloaded the full residence export',
+    residenceExportDelete: 'deleted the file of a residence export',
   },
 } satisfies Translation<typeof fr>;

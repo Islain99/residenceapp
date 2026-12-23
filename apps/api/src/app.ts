@@ -10,6 +10,7 @@ import { HttpError } from './lib/errors.js';
 import { FeatureStore } from './lib/features.js';
 import { mailerFromConfig, type Mailer } from './lib/mailer.js';
 import { LocalStorage, storageFromConfig, type Storage } from './lib/storage.js';
+import { ResidenceExporter } from './lib/residence-export/exporter.js';
 import { runTrainingJobs } from './lib/training-jobs.js';
 import { Notifier, webPushSender, type PushSender } from './lib/notifier.js';
 import { residenceTransactions } from './lib/rls.js';
@@ -36,6 +37,7 @@ import profileRoutes from './routes/profile.js';
 import platformRoutes from './routes/platform.js';
 import platformFeatureRoutes from './routes/platform-features.js';
 import pushRoutes from './routes/push.js';
+import residenceExportRoutes from './routes/residence-exports.js';
 import residentRoutes from './routes/residents.js';
 import scheduleRoutes from './routes/schedule.js';
 import staffRoutes from './routes/staff.js';
@@ -58,6 +60,7 @@ declare module 'fastify' {
     features: FeatureStore;
     routeKeys: Set<string>;
     storage: Storage;
+    exporter: ResidenceExporter;
   }
 }
 
@@ -96,6 +99,9 @@ export async function buildApp(
   app.decorate('notifier', new Notifier(db, pushSender, app.log, features));
   // Fichiers des formations (lib/storage.ts)
   app.decorate('storage', storage);
+  // Export complet d'une résidence, préparé en arrière-plan
+  const exporter = new ResidenceExporter(app);
+  app.decorate('exporter', exporter);
   if (storage.driver === 'local' && config.NODE_ENV === 'production') {
     app.log.warn('STORAGE_DRIVER=local en production : les fichiers des formations passent par l’API et un disque non durable');
   }
@@ -131,7 +137,19 @@ export async function buildApp(
       trainingJobs.unref();
     });
   }
+  // Exports : fichiers expirés supprimés, préparations interrompues déclarées échouées
+  let exportJobs: NodeJS.Timeout | undefined;
+  if (config.EXPORT_JOBS_INTERVAL_SECONDS > 0 && config.NODE_ENV !== 'test') {
+    app.addHook('onReady', async () => {
+      exportJobs = setInterval(() => {
+        exporter.cleanUp().catch((err: unknown) => app.log.error({ err }, 'exports : nettoyage'));
+      }, config.EXPORT_JOBS_INTERVAL_SECONDS * 1000);
+      exportJobs.unref();
+    });
+  }
   app.addHook('onClose', async () => {
+    clearInterval(exportJobs);
+    await exporter.stop();
     clearInterval(reminders);
     clearInterval(absenceJobs);
     clearInterval(trainingJobs);
@@ -221,6 +239,7 @@ export async function buildApp(
   await app.register(noteRoutes);
   await app.register(followUpRoutes);
   await app.register(residentRoutes);
+  await app.register(residenceExportRoutes);
   await app.register(handoverRoutes);
   await app.register(staffRoutes);
   await app.register(messageRoutes);

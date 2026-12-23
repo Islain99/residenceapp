@@ -53,7 +53,8 @@ const ConfigSchema = Type.Object({
   // Absences : offres expirées, confirmation automatique d'un remplaçant,
   // rappel « quart non comblé » ; vérification toutes les N secondes (0 : jamais)
   ABSENCE_JOBS_INTERVAL_SECONDS: Type.Integer({ minimum: 0, default: 60 }),
-  // Fichiers des formations (documents, audios, vidéos) : stockage objet.
+  // Fichiers des formations (documents, audios, vidéos) et exports d'une
+  // résidence : stockage objet.
   //   s3    : bucket compatible S3 (AWS, Cloudflare R2, Railway Buckets,
   //           MinIO…). Le navigateur envoie et lit les fichiers directement
   //           dans le bucket (adresses signées) : rien ne passe par Vercel.
@@ -72,6 +73,10 @@ const ConfigSchema = Type.Object({
   // Rappels des formations (échéance proche, en retard, certification qui
   // expire) : vérification toutes les N secondes (0 : jamais)
   TRAINING_JOBS_INTERVAL_SECONDS: Type.Integer({ minimum: 0, default: 3600 }),
+  // Export complet d'une résidence : jours avant la suppression automatique du
+  // fichier, et vérification toutes les N secondes (0 : jamais)
+  EXPORT_KEEP_DAYS: Type.Integer({ minimum: 1, maximum: 30, default: 7 }),
+  EXPORT_JOBS_INTERVAL_SECONDS: Type.Integer({ minimum: 0, default: 900 }),
 });
 
 export type Config = Static<typeof ConfigSchema>;

@@ -568,4 +568,19 @@ export const STEPS: DevStep[] = [
     migrations: [],
     commits: [],
   },
+  {
+    id: 'export-residence', number: 32, title: 'Export complet d’une résidence', dates: '2026-12-23',
+    prs: [], branches: ['feat/export-residence'], status: 'review', area: 'plateforme',
+    goal: 'Rendre à une résidence toutes ses données, lisibles sans l’application, à la fin du contrat ou en tout temps. Première étape de la gestion des fins de contrat.',
+    sections: [
+      { title: 'Ce qui a été fait', items: [
+        'Administration › Export (responsable, mot de passe redemandé) : un ZIP chiffré en AES-256 avec un PDF par résident, ses documents joints et ses consultations, les registres en CSV et JSON, et un inventaire avec l’empreinte de chaque fichier.',
+        'Préparé en arrière-plan à partir d’un seul instantané de la base, gardé dans le stockage objet, supprimé après 7 jours. Le mot de passe du fichier est montré une fois et n’est enregistré nulle part.',
+        'Échanges entre employés : exclus par défaut ; inclus seulement avec un motif inscrit au journal. Demandes aux administrateurs et secrets de connexion : jamais.',
+        'Un test vérifie que chaque table de la base est exportée ou écartée avec une raison : une nouvelle table ne peut pas être oubliée.',
+      ] },
+    ],
+    migrations: ['0024_export_residence'],
+    commits: [],
+  },
 ];

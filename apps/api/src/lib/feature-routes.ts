@@ -58,6 +58,10 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'PUT /users/:id/residents': 'always',
   'GET /audit': 'always',
   'GET /residents/:id/export': 'always',          // droit d'accès (Loi 25)
+  'GET /residence-exports': 'always',             // export complet de la résidence
+  'POST /residence-exports': 'always',
+  'GET /residence-exports/:id/url': 'always',
+  'POST /residence-exports/:id/delete': 'always',
   'GET /admin/conversations': 'always',           // plainte : consultation par la responsable
   'POST /admin/conversations/:id/consult': 'always',
   'GET /assistance': 'always',

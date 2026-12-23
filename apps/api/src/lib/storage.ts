@@ -1,4 +1,5 @@
-// Stockage des fichiers des formations (documents, audios, vidéos).
+// Stockage des fichiers : formations (documents, audios, vidéos) et exports
+// d'une résidence (lib/residence-export/).
 //
 // Les fichiers ne passent jamais par l'API ni par Vercel (limite de taille
 // des requêtes relayées) : l'API délivre des adresses signées, de courte
@@ -12,9 +13,11 @@
 // Après l'envoi, l'API vérifie l'objet (taille, premiers octets) avant de le
 // rendre visible (routes/trainings.ts).
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { mkdir, open, stat } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { copyFile, mkdir, open, rm, stat } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import type { Readable } from 'node:stream';
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { Config } from '../config.js';
 
@@ -38,6 +41,10 @@ export interface Storage {
   downloadUrl(key: string, options: DownloadOptions): Promise<string>;
   size(key: string): Promise<number | null>;             // null : objet absent
   readStart(key: string, bytes: number): Promise<Buffer>;
+  // Fichiers écrits et lus par l'API elle-même (export d'une résidence)
+  read(key: string): Promise<AsyncIterable<Uint8Array> | null>;   // null si l'objet est absent
+  writeFile(key: string, path: string, contentType: string): Promise<void>;
+  remove(key: string): Promise<void>;                    // sans erreur si l'objet est absent
 }
 
 const UPLOAD_SECONDS = 60 * 60;      // envoi d'un gros fichier sur un réseau lent
@@ -101,6 +108,27 @@ class S3Storage implements Storage {
   async readStart(key: string, bytes: number): Promise<Buffer> {
     const res = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: `bytes=0-${bytes - 1}` }));
     return Buffer.from(await res.Body!.transformToByteArray());
+  }
+
+  async read(key: string): Promise<AsyncIterable<Uint8Array> | null> {
+    try {
+      const res = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+      return res.Body as Readable;
+    } catch (err) {
+      if ((err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404) return null;
+      throw err;
+    }
+  }
+
+  async writeFile(key: string, path: string, contentType: string): Promise<void> {
+    await this.client.send(new PutObjectCommand({
+      Bucket: this.bucket, Key: key, ContentType: contentType,
+      ContentLength: (await stat(path)).size, Body: createReadStream(path),
+    }));
+  }
+
+  async remove(key: string): Promise<void> {
+    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 }
 
@@ -188,6 +216,24 @@ export class LocalStorage implements Storage {
     } finally {
       await handle.close();
     }
+  }
+
+  async read(key: string): Promise<AsyncIterable<Uint8Array> | null> {
+    try {
+      return (await open(this.path(key), 'r')).createReadStream();
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw err;
+    }
+  }
+
+  async writeFile(key: string, path: string): Promise<void> {
+    await this.prepare(key);
+    await copyFile(path, this.path(key));
+  }
+
+  async remove(key: string): Promise<void> {
+    await rm(this.path(key), { force: true });
   }
 }
 
