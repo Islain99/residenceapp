@@ -112,9 +112,10 @@ export function requireRole(...roles: Role[]) {
 //   * chaque consultation est inscrite au journal de la résidence
 //     (une ligne par page consultée et par tranche de 5 minutes).
 // ---------------------------------------------------------------------
-// Ni le contenu des documents joints au dossier d'un résident
+// Ni le contenu des documents joints au dossier d'un résident, ni les demandes
+// aux administrateurs (chacun voit les siennes, hors assistance)
 const ASSISTANCE_BLOCKED = [/^\/conversations/, /^\/messages/, /^\/messaging/, /^\/admin\/conversations/, /\/export$/,
-  /^\/documents\/:id\/file$/];
+  /^\/documents\/:id\/file$/, /^\/support-requests/];
 
 async function authenticateAssistance(request: FastifyRequest, grantId: string): Promise<void> {
   const { db } = request.server;

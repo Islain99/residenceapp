@@ -63,6 +63,12 @@ export const ROUTE_FEATURES: Record<string, RouteRule> = {
   'GET /assistance': 'always',
   'POST /assistance': 'always',
   'POST /assistance/:id/revoke': 'always',
+  'GET /support-requests': 'always',              // écrire aux administrateurs : tous les rôles
+  'GET /support-requests/summary': 'always',
+  'GET /support-requests/:id': 'always',
+  'POST /support-requests': 'always',
+  'POST /support-requests/:id/messages': 'always',
+  'POST /support-requests/:id/read': 'always',
   'GET /note-categories': 'always',               // liste de libellés (journal, statistiques)
 
   // Journal

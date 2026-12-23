@@ -34,6 +34,10 @@ export default {
       title: 'Privacy (Quebec Law 25)',
       body: 'Only record what is useful for the resident’s care and safety.\nEvery time a file is viewed, it is written to the audit log.\nNothing is deleted: a note is corrected or cancelled with a reason, and the history stays.',
     },
+    contact: {
+      title: 'Write to the administrators',
+      body: 'Contact menu (in “More” on a phone): report a problem with the app or suggest an improvement.\nYour request is private: neither your colleagues nor the manager see it. The reply arrives on the same page.\nDon’t name any resident: the administrators have no access to files.',
+    },
     language: {
       title: 'Language and appearance',
       body: 'My profile › Appearance: French or English, light or dark theme.',
@@ -188,6 +192,10 @@ export default {
       audit: {
         title: 'Platform log',
         body: 'All administrators’ actions; they also appear in the log of the residence concerned.',
+      },
+      requests: {
+        title: 'Requests from residences',
+        body: 'Requests menu: problems and suggestions sent by people in the residences. The badge counts requests with news; once read by one administrator, a request is read for all.\nReplying moves the request to “In progress” and notifies its author. “Close the request” when it’s settled; it reopens if the author writes again.\nOnly the author sees the request in their residence; the manager doesn’t.',
       },
       assistance: {
         title: 'Help a residence',

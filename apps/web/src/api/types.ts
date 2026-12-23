@@ -1087,3 +1087,28 @@ export interface UploadTarget {
   fileId: string;
   upload: { method: 'PUT'; url: string; headers: Record<string, string>; expiresAt: string };
 }
+
+// Demandes aux administrateurs de la plateforme
+export type SupportKind = 'problem' | 'suggestion';
+export type SupportStatus = 'open' | 'in_progress' | 'closed';
+
+export interface SupportSummary {
+  id: string;
+  kind: SupportKind;
+  subject: string;
+  status: SupportStatus;
+  unread: boolean;               // du nouveau pour moi (ou pour l'administration)
+  createdAt: string;
+  lastMessageAt: string;
+  author: Person & { role: Role };
+  residence: { id: string; name: string };
+}
+
+export interface SupportRequest extends SupportSummary {
+  messages: { id: string; body: string; createdAt: string; fromAdmin: boolean; author: Person }[];
+}
+
+export interface SupportPage {
+  items: SupportSummary[];
+  nextOffset: number | null;
+}

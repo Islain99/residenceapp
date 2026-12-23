@@ -116,8 +116,9 @@ export class Notifier {
     return this.sender !== null;
   }
 
-  // À appeler après la réponse : ne bloque pas, n'échoue jamais
-  notify(userIds: string[], kind: NotificationKind, notice: Notice): void {
+  // À appeler après la réponse : ne bloque pas, n'échoue jamais.
+  // kind null : avis sans préférence ni module (demandes aux administrateurs)
+  notify(userIds: string[], kind: NotificationKind | null, notice: Notice): void {
     if (!this.sender || userIds.length === 0) return;
     this.track(() => this.deliver([...new Set(userIds)], kind, notice));
   }

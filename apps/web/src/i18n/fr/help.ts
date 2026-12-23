@@ -33,6 +33,10 @@ export default {
       title: 'Confidentialité (Loi 25)',
       body: 'Ne noter que ce qui est utile aux soins et à la sécurité du résident.\nChaque consultation d’un dossier est inscrite au journal d’audit.\nRien n’est effacé : une note se corrige ou s’annule avec un motif, l’historique reste.',
     },
+    contact: {
+      title: 'Écrire aux administrateurs',
+      body: 'Menu Contact (dans « Plus » sur téléphone) : signaler un problème avec l’application ou proposer une amélioration.\nVotre demande est privée : ni vos collègues ni la responsable ne la voient. La réponse arrive sur la même page.\nNe nommez aucun résident : les administrateurs n’ont pas accès aux dossiers.',
+    },
     language: {
       title: 'Langue et apparence',
       body: 'Mon profil › Apparence : français ou anglais, thème clair ou sombre.',
@@ -187,6 +191,10 @@ export default {
       audit: {
         title: 'Journal de la plateforme',
         body: 'Toutes les actions des administrateurs ; elles figurent aussi au journal de la résidence concernée.',
+      },
+      requests: {
+        title: 'Demandes des résidences',
+        body: 'Menu Demandes : les problèmes et les propositions envoyés par les personnes des résidences. La pastille compte les demandes avec du nouveau ; lue par un administrateur, une demande l’est pour tous.\nRépondre passe la demande « En cours » et prévient son auteur. « Fermer la demande » quand c’est réglé ; elle se rouvre si l’auteur écrit de nouveau.\nSeul l’auteur voit la demande dans sa résidence ; la responsable ne la voit pas.',
       },
       assistance: {
         title: 'Aider une résidence',

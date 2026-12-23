@@ -236,8 +236,8 @@ const KIND_NEEDS: Record<(typeof KINDS)[number], Need> = {
 // Avis envoyés seulement à l'infirmière et à la responsable
 const SUPERVISOR_KINDS: (typeof KINDS)[number][] = ['incidents'];
 
-// Administration de la plateforme : aucun avis à recevoir, mais l'essai
-// permet de vérifier les notifications (clés VAPID) sur un appareil
+// Administration de la plateforme : aucun avis à régler (seulement ceux des
+// demandes des résidences) ; l'essai vérifie les notifications sur un appareil
 function NotificationsSection({ forResidence }: { forResidence: boolean }) {
   const { t } = useTranslation();
   const { can } = useAccess();

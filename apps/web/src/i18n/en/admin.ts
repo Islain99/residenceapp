@@ -187,6 +187,7 @@ export default {
       unassign: 'removed an assignment of',
       record: 'recorded',
       revoke: 'cancelled',
+      reply: 'replied to',
     },
     entities: {
       resident: 'a resident’s file',
@@ -219,6 +220,7 @@ export default {
       absence_blackout: 'a blackout period',
       vacation: 'a vacation bank',
       shift_offer: 'a shift offer',
+      support_request: 'a request to the administrators',
     },
     reasons: {
       bad_password: 'wrong password',
