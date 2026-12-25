@@ -24,6 +24,7 @@ import { LoginPage } from './pages/LoginPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { NoteDetailPage } from './pages/NoteDetailPage';
 import { ForgotPasswordPage, SetPasswordPage } from './pages/PasswordPages';
+import { ResidenceExportPage } from './pages/ResidenceExportPage';
 import { ResidentPage } from './pages/ResidentPage';
 import { ResidentStatsPage } from './pages/ResidentStatsPage';
 import { ResidentsPage } from './pages/ResidentsPage';
@@ -169,6 +170,7 @@ const router = createBrowserRouter([
                   { path: 'messagerie', element: <AdminMessagesPage /> },
                   { path: 'fonctionnalites', element: <ResidenceFeaturesPage /> },
                   { path: 'assistance', element: <AssistancePage /> },
+                  { path: 'export', element: <ResidenceExportPage /> },
                   { path: 'audit', element: <AuditPage /> },
                 ],
               },

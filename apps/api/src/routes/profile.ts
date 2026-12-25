@@ -10,10 +10,11 @@ import { Type, type FastifyPluginAsyncTypebox } from '@fastify/type-provider-typ
 import { sql } from 'kysely';
 import { authenticate } from '../auth.js';
 import { audit } from '../lib/audit.js';
+import { ACCOUNT_LOCKED, confirmPassword } from '../lib/confirm-password.js';
 import { badRequest } from '../lib/errors.js';
 import { passwordChangedMail } from '../lib/account-tokens.js';
 import { LocaleSchema } from '../lib/locale.js';
-import { hashPassword, verifyPassword } from '../lib/passwords.js';
+import { hashPassword } from '../lib/passwords.js';
 import { Nullable } from '../lib/schemas.js';
 import { hashToken } from '../lib/tokens.js';
 import { Avatar, AvatarColor, toUserBody, USER_COLUMNS, UserBody } from '../lib/user-view.js';
@@ -99,30 +100,11 @@ const profileRoutes: FastifyPluginAsyncTypebox = async (app) => {
     const { db } = request;
     const b = request.body;
     const user = await db.selectFrom('users')
-      .select(['id', 'email', 'first_name', 'residence_id', 'password_hash', 'locked_until', 'locale'])
+      .select(['id', 'email', 'first_name', 'residence_id', 'locale'])
       .where('id', '=', request.user.sub).executeTakeFirstOrThrow();
-    // 429 envoyé directement, comme à la connexion : le gestionnaire d'erreurs
-    // (app.ts) remplacerait le code par « too_many_requests »
-    const locked = () => reply.code(429).send({
-      error: 'account_locked', message: 'Trop de mots de passe erronés : compte bloqué quelques minutes.',
-    });
-    if (user.locked_until && user.locked_until > new Date()) return locked();
-
-    if (!user.password_hash || !await verifyPassword(user.password_hash, b.currentPassword)) {
-      const max = config.LOGIN_MAX_ATTEMPTS;
-      const row = await db.updateTable('users')
-        .set({
-          failed_login_count: sql<number>`CASE WHEN failed_login_count + 1 >= ${max} THEN 0 ELSE failed_login_count + 1 END`,
-          locked_until: sql<Date | null>`CASE WHEN failed_login_count + 1 >= ${max}
-            THEN now() + make_interval(mins => ${config.LOGIN_LOCK_MINUTES}) ELSE locked_until END`,
-        })
-        .where('id', '=', user.id).returning(['locked_until']).executeTakeFirstOrThrow();
-      const nowLocked = row.locked_until !== null && row.locked_until > new Date();
-      await audit(db, {
-        action: 'password_change_failed', entity: 'user', entityId: user.id, userId: user.id,
-        residenceId: user.residence_id, ...(nowLocked ? { details: { locked: true } } : {}), ip: request.ip,
-      });
-      if (nowLocked) return locked();
+    const check = await confirmPassword(request, b.currentPassword, 'password_change_failed');
+    if (check === 'locked') return reply.code(429).send(ACCOUNT_LOCKED);
+    if (check === 'wrong') {
       // keepWrites : l'échec et son audit restent enregistrés (lib/rls.ts)
       throw keepWrites(badRequest('invalid_current_password', 'Le mot de passe actuel est incorrect.'));
     }

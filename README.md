@@ -21,7 +21,7 @@
 - **Mon profil** : chacun choisit son avatar (galerie de personnages illustrés, ou ses initiales ; affiché en haut à droite), modifie son nom et son téléphone, et change son mot de passe (avec l'actuel ; option « déconnecter mes autres appareils » ; avis par courriel).
 - **Messagerie** : messages privés, groupes, fil de toute l'équipe et annonces de la direction avec confirmation de lecture. Un message se corrige ou se retire pendant 15 minutes, rien n'est supprimé.
 - **Écrire aux administrateurs** : chacun signale un problème ou fait une proposition à l'administration de la plateforme et suit la réponse (menu Contact) ; la demande reste privée, même pour la responsable. L'administration répond dans Plateforme › Demandes.
-- **Administration** : catégories de notes, journal d'audit (qui a consulté quoi), export complet du dossier d'un résident (Loi 25).
+- **Administration** : catégories de notes, journal d'audit (qui a consulté quoi), export complet du dossier d'un résident (Loi 25), export complet de la résidence dans un fichier chiffré (fin de contrat).
 - **Intervenants externes** (physiothérapeute, ergothérapeute…) : invités par la responsable, qui choisit leurs résidents ; ils ne voient aucun autre dossier.
 - **Plateforme** (plusieurs résidences) : l'administrateur crée les résidences et leurs responsables, suspend une résidence, débloque un compte, surveille la sécurité ; il ne voit que des chiffres. Le **super administrateur** a les mêmes droits et gère, lui seul, les comptes administrateurs. La responsable peut lui accorder un **accès d'assistance** limité dans le temps, en lecture seule et tracé.
 
@@ -115,7 +115,7 @@ Les mots de passe ne sont stockés nulle part en clair, seulement sous forme hac
 
 L'administration de la plateforme choisit, pour chaque résidence, ce que chaque rôle voit et peut faire (Plateforme › une résidence › **Fonctionnalités**). Trois niveaux par module : **Masqué**, **Consultation** (lire sans écrire), **Complet**. Formules prêtes : Complète (par défaut), Essentielle, Journal infirmier ; exceptions possibles pour une personne précise.
 
-- **Dix-huit modules** : Relève, Journal, Consignes prioritaires, Suivis, Messagerie, Annonces, Agenda, Horaires, Absences et remplacements, Formations, Résidents, Statistiques, Dictée, Dossier de santé, Médicaments, Administration des médicaments, Documents, Incidents et accidents. Toujours actifs : journal d'audit, export d'un dossier (Loi 25), équipe, Mon profil, Aide.
+- **Dix-huit modules** : Relève, Journal, Consignes prioritaires, Suivis, Messagerie, Annonces, Agenda, Horaires, Absences et remplacements, Formations, Résidents, Statistiques, Dictée, Dossier de santé, Médicaments, Administration des médicaments, Documents, Incidents et accidents. Toujours actifs : journal d'audit, export d'un dossier (Loi 25), export de la résidence, équipe, Mon profil, Aide.
 - **Un réglage ne donne jamais plus que le rôle**, et les dépendances sont appliquées (sans Journal, pas de Relève ni de Dictée).
 - **L'API décide** : chaque route est rattachée à un module (`apps/api/src/lib/feature-routes.ts`) ; une route sans règle empêche l'API de démarrer. L'interface cache ce que l'API refuserait (navigation, boutons, sections, visite guidée, aide, notifications).
 - **Rien n'est effacé** : réactiver un module rend ses données. Chaque changement est tracé et la responsable est prévenue par courriel ; elle voit les réglages dans Admin › Fonctionnalités (lecture seule).

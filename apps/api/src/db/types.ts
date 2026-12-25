@@ -447,6 +447,28 @@ export interface RefreshTokens {
   user_id: string;
 }
 
+export interface ResidenceExports {
+  error: string | null;
+  expires_at: Timestamp | null;
+  file_count: number | null;
+  file_deleted_at: Timestamp | null;
+  file_name: string;
+  heartbeat_at: Generated<Timestamp>;
+  id: Generated<string>;
+  include_messaging: Generated<boolean>;
+  include_training_files: Generated<boolean>;
+  missing_file_count: number | null;
+  ready_at: Timestamp | null;
+  requested_at: Generated<Timestamp>;
+  requested_by: string;
+  residence_id: string;
+  resident_count: number | null;
+  sha256: string | null;
+  size_bytes: Int8 | null;
+  status: Generated<string>;
+  storage_key: string;
+}
+
 export interface ResidenceFeatures {
   feature: string;
   level: string | null;
@@ -785,6 +807,7 @@ export interface DB {
   platform_settings: PlatformSettings;
   push_subscriptions: PushSubscriptions;
   refresh_tokens: RefreshTokens;
+  residence_exports: ResidenceExports;
   residence_features: ResidenceFeatures;
   residences: Residences;
   resident_document_files: ResidentDocumentFiles;

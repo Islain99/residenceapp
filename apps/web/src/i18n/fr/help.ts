@@ -141,7 +141,7 @@ export default {
       },
       compliance: {
         title: 'Conformité et plaintes',
-        body: 'Administration › Journal d’audit : qui a consulté ou modifié quoi.\nExport complet du dossier d’un résident (Loi 25) depuis sa fiche.\nAdministration › Messagerie : consulter une conversation en cas de plainte, avec un motif (tracé).',
+        body: 'Administration › Journal d’audit : qui a consulté ou modifié quoi.\nExport complet du dossier d’un résident (Loi 25) depuis sa fiche.\nAdministration › Export : toutes les données de la résidence dans un fichier chiffré, par exemple à la fin du contrat. Son mot de passe n’est montré qu’une fois.\nAdministration › Messagerie : consulter une conversation en cas de plainte, avec un motif (tracé).',
       },
       features: {
         title: 'Fonctionnalités de la résidence',

@@ -448,6 +448,23 @@ L'export d'un dossier (`GET /residents/:id/export`, version 2) contient aussi le
 | `GET /audit` | Journal d'audit de ma résidence, plus récent d'abord. Filtres : `from`, `to`, `userId`, `action`, `entity` (un type, ou plusieurs séparés par des virgules), `entityId` ; chaque ligne a `target`, la personne visée (compte, employé d'une absence ou d'une banque de vacances, remplaçant) ; pagination `limit` (50, max 200) et `cursor` (= `nextCursor`) |
 | `GET /residents/:id/export` | Dossier complet en JSON, en pièce jointe (`Content-Disposition`) : fiche avec champs réservés, toutes les notes (annulées comprises) et leurs corrections, suivis, historique des consultations et modifications. Pour une demande d'accès (Loi 25). L'export est audité (`export`) |
 
+### Export complet de la résidence
+
+Toutes les données de la résidence dans un ZIP chiffré (AES-256), par exemple à la fin du contrat. Rien n'est supprimé.
+
+| Route | Rôle |
+| --- | --- |
+| `GET /residence-exports` | Les 20 derniers exports : `running`, `ready`, `failed` (`internal`, `interrupted`, `too_large`), `expired`, `deleted` |
+| `POST /residence-exports` | `{ password, includeMessaging, messagingReason?, includeTrainingFiles }` → 201 `{ export, archivePassword }`. Mot de passe du compte redemandé (400 `wrong_password` ; blocage comme à la connexion) ; `messagingReason` obligatoire avec les échanges entre employés ; un seul à la fois (409 `export_running`) |
+| `GET /residence-exports/:id/url` | Adresse de téléchargement signée, 5 min, auditée ; 409 `export_not_available` |
+| `POST /residence-exports/:id/delete` | Supprime le fichier tout de suite ; la ligne reste |
+
+- **Contenu** (`src/lib/residence-export/`) : un PDF par résident avec ses documents joints et ses consultations, registre des incidents et notes générales en PDF, toutes les tables en CSV et en JSON, fichiers des formations de la résidence, `inventaire.csv` (taille et SHA-256 de chaque fichier).
+- **Nouvelle table** : l'ajouter à `REGISTRIES` (ou `MESSAGING`) ou à `NOT_EXPORTED`, avec une raison, dans `tables.ts` ; sinon `test/residence-export.test.ts` échoue.
+- **Mot de passe du fichier** : renvoyé une seule fois, jamais enregistré. Les noms de fichiers restent visibles dans un ZIP chiffré : ils ne contiennent aucun nom de personne.
+- **Stockage** : même bucket que les formations, sous `exports/`. La clé ou le rôle de l'API doit aussi permettre `s3:DeleteObject`, et `s3:ListBucket` pour distinguer un fichier absent (signalé dans l'export) d'un accès refusé (l'export échoue). Bucket avec versions : ajouter une règle de cycle de vie qui supprime les anciennes versions de `exports/`, sinon un fichier supprimé y reste.
+- **Réglages** : `EXPORT_KEEP_DAYS` (7), `EXPORT_JOBS_INTERVAL_SECONDS` (900). La préparation écrit un fichier temporaire (chiffré, 4 Go au plus) sur le disque du service.
+
 Qui a consulté un dossier : `GET /audit?entity=resident&entityId=<id>&action=view`.
 
 ## Messagerie interne

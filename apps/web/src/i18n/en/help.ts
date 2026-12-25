@@ -142,7 +142,7 @@ export default {
       },
       compliance: {
         title: 'Compliance and complaints',
-        body: 'Administration › Audit log: who viewed or changed what.\nFull export of a resident’s file (Law 25) from their file.\nAdministration › Messaging: view a conversation in case of a complaint, with a reason (logged).',
+        body: 'Administration › Audit log: who viewed or changed what.\nFull export of a resident’s file (Law 25) from their file.\nAdministration › Export: all of the residence’s data in an encrypted file, for example at the end of the contract. Its password is shown only once.\nAdministration › Messaging: view a conversation in case of a complaint, with a reason (logged).',
       },
       features: {
         title: 'The residence’s features',

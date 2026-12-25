@@ -75,7 +75,7 @@ const ROUTES: Record<string, keyof Audit['routes']> = {
 // Actions que la personne fait sur son propre compte (pas de « compte de X »)
 const SELF_ACTIONS = ['login', 'logout', 'login_failed', 'refresh_reuse', 'session_idle', 'session_max', 'account_activated', 'password_reset',
   'password_reset_requested', 'handover', 'mfa_enabled', 'mfa_backup_codes', 'password_change',
-  'password_change_failed', 'profile_update'];
+  'password_change_failed', 'export_password_failed', 'profile_update'];
 
 export function describeAudit(entry: AuditEntry): string {
   const d = entry.details ?? {};
@@ -166,6 +166,12 @@ function describeModules(entry: AuditEntry): string | null {
       return d.history ? t('admin.audit.healthHistoryView') : null;
     case 'incident_register:export':
       return t('admin.audit.registerExport', { year: d.year });
+    case 'residence_export:create':
+      return d.messaging ? t('admin.audit.residenceExportMessaging', { reason: d.reason }) : t('admin.audit.residenceExport');
+    case 'residence_export:download':
+      return t('admin.audit.residenceExportDownload');
+    case 'residence_export:delete':
+      return t('admin.audit.residenceExportDelete');
   }
   if (entry.entity === 'absence') {
     return withTarget(t('admin.audit.entityAction', { action: action(entry.action), entity: entity(entry.entity) }), entry);

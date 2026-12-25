@@ -9,6 +9,7 @@ export default {
     messaging: 'Messagerie',
     features: 'Fonctionnalités',
     assistance: 'Assistance',
+    export: 'Export',
     audit: 'Journal d’audit',
   },
   features: {
@@ -151,6 +152,7 @@ export default {
       password_reset: 'a changé son mot de passe',
       password_change: 'a changé son mot de passe',
       password_change_failed: 'changement de mot de passe refusé (mot de passe actuel incorrect)',
+      export_password_failed: 'export de la résidence refusé (mot de passe incorrect)',
       profile_update: 'a modifié son profil',
       deactivate: 'a désactivé',
       reactivate: 'a réactivé',
@@ -208,6 +210,7 @@ export default {
       document: 'un document',
       incident: 'un incident ou accident',
       incident_register: 'le registre des incidents',
+      residence_export: 'l’export complet de la résidence',
       absence: 'une absence',
       absence_settings: 'les réglages des absences',
       training: 'une formation',
@@ -305,5 +308,9 @@ export default {
     outcomes: { refused: 'refusée', held: 'retenue', missed: 'omise' },
     healthHistoryView: 'a consulté l’historique d’un profil de santé',
     registerExport: 'a exporté le registre des incidents {{year}}',
+    residenceExport: 'a demandé un export complet de la résidence',
+    residenceExportMessaging: 'a demandé un export complet de la résidence, échanges entre employés inclus (motif : {{reason}})',
+    residenceExportDownload: 'a téléchargé l’export complet de la résidence',
+    residenceExportDelete: 'a supprimé le fichier d’un export de la résidence',
   },
 };

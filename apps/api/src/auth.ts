@@ -108,14 +108,14 @@ export function requireRole(...roles: Role[]) {
 // coupent l'accès immédiatement.
 //   * lecture seule : toute requête autre que GET est refusée ;
 //   * jamais la messagerie (échanges privés entre employés), l'export
-//     d'un dossier ni le contenu des documents joints ;
+//     d'un dossier ou de la résidence, ni le contenu des documents joints ;
 //   * chaque consultation est inscrite au journal de la résidence
 //     (une ligne par page consultée et par tranche de 5 minutes).
 // ---------------------------------------------------------------------
 // Ni le contenu des documents joints au dossier d'un résident, ni les demandes
 // aux administrateurs (chacun voit les siennes, hors assistance)
 const ASSISTANCE_BLOCKED = [/^\/conversations/, /^\/messages/, /^\/messaging/, /^\/admin\/conversations/, /\/export$/,
-  /^\/documents\/:id\/file$/, /^\/support-requests/];
+  /^\/documents\/:id\/file$/, /^\/support-requests/, /^\/residence-exports/];
 
 async function authenticateAssistance(request: FastifyRequest, grantId: string): Promise<void> {
   const { db } = request.server;
